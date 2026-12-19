@@ -20,19 +20,19 @@ export function stored<T>(key: string, fallback: T): T {
 export function store(key: string, value: unknown): void { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } }
 
 /** The furthest arcade round reached. */
-export const FURTHEST = 'interlock.furthest', ARCADE_SKIP = 'interlock.arcadeSkip';
-export const BEST = 'interlock.best', LOG = 'interlock.rounds', TAUGHT = 'interlock.taught', PAINTINGS = 'interlock.paintings', MUSIC = 'interlock.music';
+export const FURTHEST = 'paintlock.furthest', ARCADE_SKIP = 'paintlock.arcadeSkip';
+export const BEST = 'paintlock.best', LOG = 'paintlock.rounds', TAUGHT = 'paintlock.taught', PAINTINGS = 'paintlock.paintings', MUSIC = 'paintlock.music';
 /** The last custom setup, as an address. */
-export const CUSTOM = 'interlock.custom';
-const SAVE = 'interlock.save', GALLERY = 'interlock.gallery', LOOKS = 'interlock.looks', KEEPSAKE = 'interlock.keepsake', PAINTBOX = 'interlock.paintbox', PACK = 'interlock.pack', TIPS = 'interlock.tips', CHOICE = 'interlock.campaign', NOTES = 'interlock.notes', DAILY = 'interlock.daily';
+export const CUSTOM = 'paintlock.custom';
+const SAVE = 'paintlock.save', GALLERY = 'paintlock.gallery', LOOKS = 'paintlock.looks', KEEPSAKE = 'paintlock.keepsake', PAINTBOX = 'paintlock.paintbox', PACK = 'paintlock.pack', TIPS = 'paintlock.tips', CHOICE = 'paintlock.campaign', NOTES = 'paintlock.notes', DAILY = 'paintlock.daily';
 
 export const readSave = (): Save | null => stored<Save | null>(SAVE, null);
 export const writeSave = (s: Save | null): void => store(SAVE, s);
 /** A campaign painting left mid-level: which campaign, painting and level, and the round as it was. */
 export interface MidSave { seed: number; index: number; art: number; level: number; round: RoundSnap }
-const MID = 'interlock.midlevel';
+const MID = 'paintlock.midlevel';
 export const readMid = (): MidSave | null => stored<MidSave | null>(MID, null);
-export const writeMid = (m: MidSave | null): void => { if (m || localStorage.getItem(MID) !== null) store(MID, m); };
+export const writeMid = (m: MidSave | null): void => { if (m || readMid()) store(MID, m); };
 
 /** Tools kept for good. An older version kept a single one under another name. */
 export function paintbox(): string[] {
@@ -108,16 +108,16 @@ export function bossDown(): LookId | null {
   return now.length > had ? now[now.length - 1]! : null;
 }
 
-/** What counts toward the paintbox points: bosses beaten, paintings hung, those hung in gold, and letters answered. */
+/** What counts toward the paintbox points: bosses beaten, paintings hung, those and those hung in gold. */
 export function progress(): Progress {
   const g = Object.values(gallery());
-  return { bosses: wardrobe().bosses, hung: g.length, gold: g.filter((f) => f === 'gold').length, letters: lettersAnswered() };
+  return { bosses: wardrobe().bosses, hung: g.length, gold: g.filter((f) => f === 'gold').length };
 }
 
 /** Custom is offered once there is something to pack it with: a tool kept, or points earned. */
 export const canPack = (): boolean => { const p = progress(); return paintbox().length > 0 || p.bosses > 0 || p.hung > 0; };
 
-const FEATS = 'interlock.feats', KEPT_OPEN = 'interlock.presets', SEEN = 'interlock.presets-seen';
+const FEATS = 'paintlock.feats', KEPT_OPEN = 'paintlock.presets', SEEN = 'paintlock.presets-seen';
 /** Before v0.47 presets opened by what a player had done. */
 const OLD_OPENS: Record<StartId, (f: { bosses: number; gold: number; furthest: number; clean: boolean }) => boolean> = {
   apprentice: () => true, mosaicist: () => true, miniaturist: (f) => f.furthest >= 1, watercolourist: (f) => f.furthest >= 2,
@@ -137,7 +137,7 @@ export function keptOpen(): StartId[] {
   return kept;
 }
 // ---- deeds that open presets (v0.110)
-const DEEDS = 'interlock.deeds', TOLD = 'interlock.presets-told';
+const DEEDS = 'paintlock.deeds', TOLD = 'paintlock.presets-told';
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0);
 /** What has been done, for the presets' deeds. */
 export function feats(): Feats {
@@ -174,7 +174,7 @@ export function newPresets(): StartId[] {
   return Array.isArray(seen) ? open.filter((id) => !seen.includes(id)) : [];
 }
 
-const PAST = 'interlock.past', WON = 'interlock.won', BEFORE = 'interlock.before', STEP = 'interlock.step';
+const PAST = 'paintlock.past', WON = 'paintlock.won', BEFORE = 'paintlock.before', STEP = 'paintlock.step';
 /** One more than the highest step won, so 0 before any; past the top step, the ladder is climbed. Before the ladder, a Studio win opens step 1 and an Old Master win step 5. */
 function climbed(): number {
   const v = stored<unknown>(STEP, null);
@@ -195,7 +195,7 @@ export function climb(step: number): number | 'top' | null {
   if (c.difficulty === 'studio' && c.step === step && step < TOP_STEP) store(CHOICE, { ...c, step: step + 1 });
   return step < TOP_STEP ? step + 1 : 'top';
 }
-const FRAMED = 'interlock.framed', BEST_STEP = 'interlock.best-step';
+const FRAMED = 'paintlock.framed', BEST_STEP = 'paintlock.best-step';
 /** Steps kept by key, from 1 to the top step. */
 const steps = (key: string): Record<string, number> => {
   const v = stored<unknown>(key, {});
@@ -205,7 +205,7 @@ const raise = (key: string, id: string, step: number): boolean => { const s = st
 /** The best step each painting was hung at, for its frame in the gallery. */
 export const framed = (): Record<string, number> => steps(FRAMED);
 // ---- seals (v0.112): a painting hung in a campaign begun with a seal carries that seal
-const SEALED = 'interlock.sealed';
+const SEALED = 'paintlock.sealed';
 /** The seal on each painting hung with one: the latest. */
 export const sealed = (): Record<string, string> => { const v = stored<Record<string, unknown>>(SEALED, {}); return Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter((e): e is [string, string] => typeof e[1] === 'string' && !!sealOf(e[1]))); };
 export const sealHung = (id: string, seal: string): void => { if (sealOf(seal)) store(SEALED, { ...sealed(), [id]: seal }); };
@@ -230,20 +230,19 @@ export const logPainting = (entry: object): void => store(PAINTINGS, [...stored<
 export function playRecord(version: string): object {
   const hung = gallery();
   return {
-    game: 'Interlock', version, saved: new Date().toISOString(),
+    game: 'Paintlock', version, saved: new Date().toISOString(),
     ladder: { open: topStep(), climbed: ladderClimbed() },
     gallery: { hung: Object.keys(hung).length, gold: Object.values(hung).filter((f) => f === 'gold').length },
     campaigns: pastCampaigns(), paintings: stored<unknown[]>(PAINTINGS, []), rounds: stored<unknown[]>(LOG, []),
   };
 }
 
-/** The ideas every campaign has. The idea on trial (briefs) is hidden now: switches kept in an old save
- *  (interlock.twists) are left alone and ignored, and only the address can still try one, with ?try=. */
+/** The ideas every campaign has. The idea on trial (briefs) is hidden now: only the address can still try one, with ?try=. */
 export const twists = (): Set<TwistId> => new Set([...readTwists([], typeof location === 'undefined' ? '' : location.search), ...BUILT_IN]);
 
-const OPENED = 'interlock.opened', OPENED_NEW = 'interlock.opened-new';
+const OPENED = 'paintlock.opened', OPENED_NEW = 'paintlock.opened-new';
 /** Played here before the ways to play opened one at a time (v0.107): a campaign set up, a painting hung, an Arcade round, a daily or a game of Custom. The tutorial alone is not playing before. */
-const playedBefore = (): boolean => [CHOICE, LOG, DAILY, PAST, BEST, CUSTOM, FURTHEST, PAINTBOX, WON, STEP, 'interlock.museum2'].some((k) => { try { return localStorage.getItem(k) !== null; } catch { return false; } }) || Object.keys(gallery()).length > 0;
+const playedBefore = (): boolean => [CHOICE, LOG, DAILY, PAST, BEST, CUSTOM, FURTHEST, PAINTBOX, WON, STEP].some((k) => { try { return localStorage.getItem(k) !== null; } catch { return false; } }) || Object.keys(gallery()).length > 0;
 /** What is open. The first time it is asked, players from before get everything, for nothing earned is taken away. */
 export function opened(): Opened {
   const v = readOpened(stored<unknown>(OPENED, null));
@@ -267,7 +266,7 @@ export const freshlyOpened = (): string[] => { const v = stored<unknown>(OPENED_
 export const tried = (id: string): void => { const f = freshlyOpened(); if (f.includes(id)) store(OPENED_NEW, f.filter((x) => x !== id)); };
 
 // ---- choose what opens next (v0.109)
-const OFFER = 'interlock.offer', KEPT_PLAYED = 'interlock.opened-played';
+const OFFER = 'paintlock.offer', KEPT_PLAYED = 'paintlock.opened-played';
 /** The choice a campaign's end gave: what it offers, how many may still be chosen, and what was. `from` is the campaign's seed, so one end gives one choice. */
 export interface OpenChoice { from: number; ids: string[]; left: number; chosen: string[] }
 const readOffer = (): OpenChoice | null => {
@@ -285,7 +284,7 @@ export function openedNow(): Opened {
   store(OPENED, now); store(KEPT_PLAYED, true);
   return now;
 }
-const CANVASES = 'interlock.canvases';
+const CANVASES = 'paintlock.canvases';
 /** What is open, as a list: for a player from before, everything but the canvases, and those they chose (v0.111). */
 export function openedList(): readonly string[] {
   const o = openedNow();
@@ -332,5 +331,15 @@ export const shopSchools = () => schoolsOpen(openedNow());
 /** Whether a campaign's shop can offer this tool now: one of its schools is open. */
 export const canKeep = (tool: string): boolean => { const s = shopSchools(); return !s || shelvesOf(tool).some((x) => s.includes(x)); };
 
-/** Letters answered in the museum before it was put away (v0.106): their paintbox points are kept, since nothing earned is taken away. */
-const lettersAnswered = (): number => { const a = stored<{ letters?: { answered?: unknown } }>('interlock.museum2', {}).letters?.answered; return Array.isArray(a) ? a.length : 0; };
+/** The game was called Interlock before v0.113. Its saves do not carry over (the user's call): what is left of them is cleared,
+ *  and News is marked New until it is read, for it says why the gallery is empty. */
+export function dropOldName(): void {
+  try {
+    const old = Object.keys(localStorage).filter((k) => k.startsWith('interlock.'));
+    for (const k of old) localStorage.removeItem(k);
+    if (old.length) store(RENAMED, true);
+  } catch { /* storage closed: nothing to clear */ }
+}
+const RENAMED = 'paintlock.renamed';
+export const newsToRead = (): boolean => stored(RENAMED, false);
+export const newsRead = (): void => { if (newsToRead()) store(RENAMED, false); };

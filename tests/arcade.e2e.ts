@@ -12,7 +12,7 @@ const learn = async (page: import('@playwright/test').Page, part = 0) => {
 type Pt = { x: number; y: number };
 const open = async (page: Page, query: string, intro = false) => {
   const errors: string[] = [];
-  if (!intro) await page.addInitScript(() => localStorage.setItem('interlock.arcadeSkip', 'true'));
+  if (!intro) await page.addInitScript(() => localStorage.setItem('paintlock.arcadeSkip', 'true'));
   page.on('pageerror', (e) => errors.push(e.message));
   // The browser itself reports a starved audio device on a machine too busy to feed it.
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('The AudioContext encountered an error')) errors.push(`${m.text()} ${m.location().url}`); });
@@ -468,7 +468,7 @@ test('Show me alone walks through the whole tutorial: three paintings, the shop 
   expect(at).not.toContain(-1);
   expect(seen).toEqual(expect.arrayContaining(['1-place', '1-join', '2-block', '3-supply', '3-goal']));
   await expect(page.locator('#card h2')).toHaveText('The rules in short');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.lessons') ?? '[]'))).toEqual(expect.arrayContaining(['splash', 'swatch']));
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.lessons') ?? '[]'))).toEqual(expect.arrayContaining(['splash', 'swatch']));
   await page.click('#go'); // from the title's Tutorial, it leads back there
   await expect(page.locator('#menu')).toBeVisible();
   // Played once, the guide still plays any of its paintings.
@@ -480,7 +480,7 @@ test('Show me alone walks through the whole tutorial: three paintings, the shop 
 
 test('in the tutorial’s last painting, time running out offers another go', async ({ page }) => {
   const errors = await open(page, '');
-  await page.evaluate(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); });
+  await page.evaluate(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); });
   await learn(page, 2);
   await expect(page.locator('#card h2')).toHaveText('The shop');
   await page.click('#go');
@@ -540,7 +540,7 @@ test('a custom game: the form, no clock, the result, and the same setup from its
   await expect(page.locator('[name=board]')).toHaveValue('3x4');
   await expect(page.locator('[name=curio] >> nth=0')).toHaveValue('glue');
   await page.click('#home');
-  expect(await page.evaluate(() => localStorage.getItem('interlock.save'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('paintlock.save'))).toBeNull();
   // The same game, from an address.
   await page.goto('/?auto=custom&board=3x4&levels=1&secs=0&seed=8&curios=glue&boosters=ice');
   await page.waitForFunction(() => '__game' in window);
@@ -654,7 +654,7 @@ test('the patch notes open from News on the menu and lead back to it', async ({ 
   const errors = await open(page, '');
   await visit(page, '#patches');
   await page.click('#patches');
-  const version = (await page.locator('#card').textContent())!.match(/Interlock (v\d+\.\d+|next)/)![1]; // 'next' on a branch, until it is numbered
+  const version = (await page.locator('#card').textContent())!.match(/Paintlock (v\d+\.\d+|next)/)![1]; // 'next' on a branch, until it is numbered
   expect(await page.locator('#card h2').textContent()).toBe('Patch notes');
   expect(await page.locator('.patch.now b').textContent()).toBe(version);
   expect(await page.locator('.patch b').last().textContent()).toBe('v0.1');

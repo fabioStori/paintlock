@@ -1,6 +1,6 @@
-# Interlock
+# Paintlock
 
-A fast jigsaw roguelite in the browser, played on public domain paintings. Prototype, made for a mouse. The name is a placeholder.
+A fast jigsaw roguelite in the browser, played on public domain paintings. Prototype, made for a mouse.
 
 - `npm ci`, then `npm run dev` to play locally
 - `npm test` for unit tests, `npm run e2e` for browser tests (needs Microsoft Edge)

@@ -10,7 +10,7 @@ export const CURSORS = ['hand', 'system'] as const;
 export type Cursor = (typeof CURSORS)[number];
 /** The text sizes offered. */
 export const TEXT_SIZES = [[1, 'Usual'], [1.15, 'Large'], [1.3, 'Largest']] as const;
-const KEY = 'interlock.settings', EFFECTS = 0.6;
+const KEY = 'paintlock.settings', EFFECTS = 0.6;
 const share = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
 
 /** What was kept, or the defaults. The music starts off (16 Dec 2026): a player turns it up if they want it; music switched on with the old switch stays on. */

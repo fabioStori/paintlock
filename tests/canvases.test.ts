@@ -117,7 +117,7 @@ describe('the new canvases open by choice, for players from before too', () => {
     for (const k of CANVAS_KINDS) { expect(isOpened(`canvas:${k}`, 'all')).toBe(false); expect(isOpened(`canvas:${k}`, [])).toBe(false); }
   });
   it('a player from before is offered the canvases, keeps "all", and has the one chosen', async () => {
-    localStorage.setItem('interlock.opened', JSON.stringify('all'));
+    localStorage.setItem('paintlock.opened', JSON.stringify('all'));
     const s = await import('../src/store');
     expect(s.canvasKindsOpen()).toEqual([]);
     const o = s.offerAfter(77, false)!;
@@ -135,7 +135,7 @@ describe('the new canvases open by choice, for players from before too', () => {
   });
   it('a new player meets them among the other things still closed', async () => {
     const s = await import('../src/store');
-    for (let seed = 1; seed < 200; seed++) { const o = s.offerAfter(seed, false); if (o?.ids.some((id) => id.startsWith('canvas:'))) { const id = o.ids.find((x) => x.startsWith('canvas:'))!; s.chooseOpen(id); expect(s.canvasKindsOpen()).toEqual([id.slice(7)]); return; } localStorage.removeItem('interlock.offer'); }
+    for (let seed = 1; seed < 200; seed++) { const o = s.offerAfter(seed, false); if (o?.ids.some((id) => id.startsWith('canvas:'))) { const id = o.ids.find((x) => x.startsWith('canvas:'))!; s.chooseOpen(id); expect(s.canvasKindsOpen()).toEqual([id.slice(7)]); return; } localStorage.removeItem('paintlock.offer'); }
     throw new Error('no canvas offered in 200 campaigns');
   });
 });

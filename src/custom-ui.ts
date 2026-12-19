@@ -149,7 +149,7 @@ export class CustomUi {
     host.card(dailyResultHtml(r, this.art!, snapshot(this.picture!, r), met, dailyLog(day), date, best, hung));
     stageWall();
     $('home').onclick = () => host.title();
-    $('copy').onclick = () => void this.copy(`Interlock daily challenge, ${date}: ${num(r.score)} of ${num(r.spec.target)}${met ? ', goal reached' : ''}\n${location.origin}${location.pathname}?mode=daily`);
+    $('copy').onclick = () => void this.copy(`Paintlock daily challenge, ${date}: ${num(r.score)} of ${num(r.spec.target)}${met ? ', goal reached' : ''}\n${location.origin}${location.pathname}?mode=daily`);
     $('go').onclick = () => this.playDaily(day);
     $('go').focus();
   }

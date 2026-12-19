@@ -10,8 +10,8 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('set')) return;
     sessionStorage.setItem('set', '1');
-    localStorage.setItem('interlock.taught', 'true');
-    localStorage.setItem('interlock.settings', '{"lessons":false}');
+    localStorage.setItem('paintlock.taught', 'true');
+    localStorage.setItem('paintlock.settings', '{"lessons":false}');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
   }, setup);
   await page.goto('/' + query);
@@ -32,13 +32,13 @@ const slam = async (page: Page) => {
 const started = (page: Page) => page.waitForFunction(() => { const g = (window as any).__game; return g.round && g.view.round === g.round && !g.view.blocked && !g.round.over; });
 
 test('a closed preset names both ways it opens, with how far its deed is; the deed done opens it', async ({ page }) => {
-  const errors = await open(page, { 'interlock.deeds': JSON.stringify({ group: 3, hung: 0 }), 'interlock.presets': '[]', 'interlock.paintbox': '[]' });
+  const errors = await open(page, { 'paintlock.deeds': JSON.stringify({ group: 3, hung: 0 }), 'paintlock.presets': '[]', 'paintlock.paintbox': '[]' });
   await page.click('#campaign');
   const mosaicist = page.locator('#card [data-start="mosaicist"]');
   await expect(mosaicist).toBeDisabled();
   await expect(mosaicist).toContainText('Opens: keep Strong Glue and Block Print in your paintbox; or place a group of 6 joined pieces');
   await expect(page.locator('#card [data-start="framer"]')).toContainText('or hang 5 paintings in gold (0 of 5)');
-  await page.evaluate(() => localStorage.setItem('interlock.deeds', JSON.stringify({ group: 6 })));
+  await page.evaluate(() => localStorage.setItem('paintlock.deeds', JSON.stringify({ group: 6 })));
   await page.reload();
   await page.waitForSelector('#campaign');
   await page.click('#campaign');
@@ -48,7 +48,7 @@ test('a closed preset names both ways it opens, with how far its deed is; the de
 
 test('deeds count in play, and a preset a deed opened is told on the next card', async ({ page }) => {
   // the deed is done; no card has told it yet
-  const errors = await open(page, { 'interlock.deeds': JSON.stringify({ spare: 25, clean: 2 }), 'interlock.presets': '[]', 'interlock.paintbox': '[]', 'interlock.presets-told': '[]' }, '?target=200');
+  const errors = await open(page, { 'paintlock.deeds': JSON.stringify({ spare: 25, clean: 2 }), 'paintlock.presets': '[]', 'paintlock.paintbox': '[]', 'paintlock.presets-told': '[]' }, '?target=200');
   await page.click('#campaign');
   await page.click('#go');
   await page.click('[data-door="0"]');
@@ -63,9 +63,9 @@ test('deeds count in play, and a preset a deed opened is told on the next card',
   await expect(page.locator('#card')).toContainText(/A preset opens: The (Miniaturist|Mosaicist)/);
   await expect(page.locator('#card .unlock.big')).toHaveCount(1);
   // pieces placed count toward the Mosaicist's deed
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.deeds')!).group)).toBeGreaterThanOrEqual(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.deeds')!).group)).toBeGreaterThanOrEqual(1);
   // the level that reached the goal counts its time left, and a painting hung with no mistakes is counted (the third)
-  const d = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.deeds')!));
+  const d = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.deeds')!));
   expect(d.spare).toBeGreaterThan(0);
   expect(d.clean).toBe(3);
   expect(errors).toEqual([]);

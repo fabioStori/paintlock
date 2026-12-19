@@ -15,12 +15,12 @@ async function open(browser: Browser, size: keyof typeof SIZES): Promise<Page> {
   const context = await browser.newContext(SIZES[size]);
   const page = await context.newPage();
   await page.addInitScript(() => {
-    localStorage.setItem('interlock.won', JSON.stringify(['blue']));
-    localStorage.setItem('interlock.taught', 'true');
-    localStorage.setItem('interlock.arcadeSkip', 'true');
-    localStorage.setItem('interlock.step', '3');
-    localStorage.setItem('interlock.gallery', JSON.stringify({ irises: 'gold', sunflowers: 'patched', 'great-wave': 'gold', 'wheat-field': 'gold' }));
-    localStorage.setItem('interlock.settings', JSON.stringify({ lessons: false, text: 1.3 }));
+    localStorage.setItem('paintlock.won', JSON.stringify(['blue']));
+    localStorage.setItem('paintlock.taught', 'true');
+    localStorage.setItem('paintlock.arcadeSkip', 'true');
+    localStorage.setItem('paintlock.step', '3');
+    localStorage.setItem('paintlock.gallery', JSON.stringify({ irises: 'gold', sunflowers: 'patched', 'great-wave': 'gold', 'wheat-field': 'gold' }));
+    localStorage.setItem('paintlock.settings', JSON.stringify({ lessons: false, text: 1.3 }));
   });
   await page.goto('/');
   await page.waitForFunction(() => '__game' in window);
@@ -79,8 +79,8 @@ test('the home menu fits the screen on every phone, at every text size', async (
     const page = await context.newPage();
     for (const text of [1, 1.15, 1.3]) {
       await page.addInitScript((text) => {
-        localStorage.setItem('interlock.taught', 'true');
-        localStorage.setItem('interlock.settings', JSON.stringify({ lessons: false, text }));
+        localStorage.setItem('paintlock.taught', 'true');
+        localStorage.setItem('paintlock.settings', JSON.stringify({ lessons: false, text }));
       }, text);
       await page.goto('/');
       await page.waitForFunction(() => '__game' in window);
@@ -144,9 +144,9 @@ test('the bars around the table can be read mid-campaign on every screen', async
     const context = await browser.newContext(size);
     const page = await context.newPage();
     await page.addInitScript((text) => {
-      localStorage.setItem('interlock.taught', 'true');
-      localStorage.setItem('interlock.arcadeSkip', 'true');
-      localStorage.setItem('interlock.settings', JSON.stringify({ lessons: false, text }));
+      localStorage.setItem('paintlock.taught', 'true');
+      localStorage.setItem('paintlock.arcadeSkip', 'true');
+      localStorage.setItem('paintlock.settings', JSON.stringify({ lessons: false, text }));
     }, text);
     await page.goto('/?seed=12');
     await page.waitForFunction(() => '__game' in window);

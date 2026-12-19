@@ -584,7 +584,7 @@ export function labelHtml(a: Art, frame: Frame, base: string, step = 0, seal: st
 /** Every version so far, newest first. */
 export function patchesHtml(): string {
   const list = PATCHES.map((p) => `<section class="patch${p.version === VERSION ? ' now' : ''}"><h3><b>${p.version}</b> ${esc(p.title)}<small>${p.date}</small></h3><ul>${p.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>`).join('');
-  return `<h2>Patch notes</h2><p>You are playing Interlock ${VERSION}.</p><div class="patches">${list}</div><div class="row"><button class="big-btn" id="home">Back</button></div>`;
+  return `<h2>Patch notes</h2><p>You are playing Paintlock ${VERSION}.</p><div class="patches">${list}</div><div class="row"><button class="big-btn" id="home">Back</button></div>`;
 }
 
 /** Campaigns played to their end, newest first. */

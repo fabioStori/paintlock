@@ -14,7 +14,7 @@ const watch = (page: Page) => {
 };
 const open = async (page: Page, query = '') => {
   const errors = watch(page);
-  await page.addInitScript(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', '{"lessons":false}'); });
+  await page.addInitScript(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":false}'); });
   await page.goto('/' + query);
   await page.waitForFunction(() => '__game' in window);
   return errors;
@@ -108,9 +108,9 @@ test('two players at one computer: the plan, the second hand, a painting, the pl
   expect(await page.locator('.duo-plan .kicker').textContent()).toBe('Halves');
   expect(await page.locator('#card .act').textContent()).toBe('Act 1 of 3, ahead of The Corners Turn.');
   // The campaign is the one saved for one player, with the friend's challenges.
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!));
   expect([saved.together, saved.duo, saved.index, saved.pair]).toEqual([true, undefined, 1, ['halves', 'relay', 'sweep']]);
-  expect(await page.evaluate(() => localStorage.getItem('interlock.duo'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('paintlock.duo'))).toBeNull();
   expect(errors).toEqual([]);
 });
 
@@ -126,7 +126,7 @@ test('two devices: the host opens a game, the guest joins with the code, and bot
   await a.bringToFront(); // the guest's page was opened on top
   await a.waitForTimeout(500); // the card fades in
   await shot(a, 'duo-host-code');
-  await b.addInitScript(() => localStorage.setItem('interlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
+  await b.addInitScript(() => localStorage.setItem('paintlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
   const errorsB = await open(b, `?duo=tab&join=${code}`);
   // The doors open at once on both devices.
   await a.waitForSelector('.duo-plan');
@@ -174,13 +174,13 @@ test('two devices: the host opens a game, the guest joins with the code, and bot
   await b.close();
   await a.waitForSelector('#card h2:has-text("Waiting for Ben")', { timeout: 15000 });
   expect(await a.locator('#card .code').textContent()).toBe(code);
-  expect(await a.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!).together)).toBe(true);
+  expect(await a.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!).together)).toBe(true);
   await a.waitForTimeout(1500);
   expect((await table(a)).left).toBe(before.left); // the clock waits too
   await shot(a, 'duo-waiting');
   // The guest opens the link again: the same painting, just as it was, on both devices.
   const c = await context.newPage();
-  await c.addInitScript(() => localStorage.setItem('interlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
+  await c.addInitScript(() => localStorage.setItem('paintlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
   const errorsC = await open(c, `?duo=tab&join=${code}`);
   await started(c);
   await started(a);
@@ -206,7 +206,7 @@ test('two devices: the host opens a game, the guest joins with the code, and bot
   await c.waitForSelector('#card #quit');
   await c.click('#quit');
   await a.waitForSelector('#card h2:has-text("Ben left")', { timeout: 15000 });
-  expect(await a.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!).together)).toBe(true);
+  expect(await a.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!).together)).toBe(true);
   await shot(a, 'duo-left');
   await a.click('#go'); // Go on alone: the same campaign, for one player again
   await a.waitForFunction(() => (window as any).__game.camp.c?.duo === false && !(window as any).__game.duo.session);
@@ -223,7 +223,7 @@ test('the menu offers a friend joining, and the second hand keys can be changed 
   await page.click('[data-bind="grab"]');
   await page.keyboard.press('KeyO');
   expect(await page.locator('[data-bind="grab"]').textContent()).toBe('O');
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('interlock.keys')))!).grab).toBe('KeyO');
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.keys')))!).grab).toBe('KeyO');
   await page.click('[data-keys-reset]');
   expect(await page.locator('[data-bind="grab"]').textContent()).toBe('J');
   expect(errors).toEqual([]);
@@ -248,7 +248,7 @@ test('a friend joins the campaign at one computer and leaves between paintings; 
   await page.click('#alone'); // the friend goes; the same doors, for one player
   await page.waitForSelector('#friend-joins');
   expect(await page.evaluate(() => { const c = (window as any).__game.camp.c; return [c.duo, c.seed, c.plan().goal]; })).toEqual([false, 7, alone]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!).together)).toBeUndefined();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!).together)).toBeUndefined();
   // The pause card asks for a friend at the next painting.
   await page.click('[data-door="0"]');
   await page.locator('#lesson-ok').click({ timeout: 3000 }).catch(() => {});
@@ -275,7 +275,7 @@ test('an old campaign for two is offered once to finish, and is let go', async (
   old.useActs(['halves', 'relay', 'sweep']);
   old.index = 2;
   const errors = await open(page);
-  await page.evaluate((camp) => localStorage.setItem('interlock.duo', JSON.stringify({ camp })), JSON.parse(JSON.stringify(old.toJSON())));
+  await page.evaluate((camp) => localStorage.setItem('paintlock.duo', JSON.stringify({ camp })), JSON.parse(JSON.stringify(old.toJSON())));
   await page.click('#duo');
   await page.waitForSelector('#card h2:has-text("Your campaign for two")');
   await expect(page.locator('#card')).toContainText('painting 3 of ');
@@ -285,13 +285,13 @@ test('an old campaign for two is offered once to finish, and is let go', async (
   await page.waitForSelector('.duo-plan');
   expect(await page.evaluate(() => (window as any).__game.duo.c.forTwo)).toBe(true);
   await expect(page.locator('#alone')).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save') ?? 'null'))).toBeNull(); // the campaign alone is not touched
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save') ?? 'null'))).toBeNull(); // the campaign alone is not touched
   await page.click('#quit');
   await page.waitForSelector('#duo');
   await page.click('#duo');
   await page.click('#drop'); // Let it go
   await page.waitForSelector('#mine');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.duo') ?? 'null'))).toBeNull();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.duo') ?? 'null'))).toBeNull();
   expect(errors).toEqual([]);
 });
 
@@ -347,7 +347,7 @@ test('at one computer, Swap parts before a painting changes who sorts, and is ke
   expect(await page.locator('.duo-plan li').first().textContent()).toMatch(/^Player 1 files/);
   await page.click('#swap-parts');
   await page.waitForFunction(() => /^Player 2 files/.test(document.querySelector('.duo-plan li')?.textContent ?? ''));
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('interlock.duo.swap')))!)).toEqual({ seed: 7, index: 4 });
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.duo.swap')))!)).toEqual({ seed: 7, index: 4 });
   await shot(page, 'duo-swapped-plan');
   await page.click('[data-door="0"]');
   await page.waitForSelector('#lesson-ok');
@@ -412,10 +412,10 @@ test('a campaign played with a friend counts on this device: listed among past c
   await expect.poll(async () => { if (await page.evaluate(() => (window as any).__game.round.over)) return true; await slam(page); return false; }, { timeout: 45000, intervals: [500] }).toBe(true);
   await page.waitForSelector('#card .which:has-text("Counted on this device")', { timeout: 15000 });
   await shot(page, 'duo-counted');
-  const past = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.past') ?? '[]'));
+  const past = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.past') ?? '[]'));
   expect(past).toHaveLength(1);
   expect(past[0]).toMatchObject({ won: false, rules: 'Studio Painter, with a friend' });
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save') ?? 'null'))).toBeNull(); // the campaign is over
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save') ?? 'null'))).toBeNull(); // the campaign is over
   await page.goto('/');
   await page.waitForFunction(() => '__game' in window);
   await visit(page, '#hall');
@@ -435,7 +435,7 @@ test('two devices: the guest drops on the lesson card after the doors, and comes
   await a.click('#host-net');
   await a.waitForSelector('#card .code');
   const code = (await a.locator('#card .code').textContent())!.trim();
-  await b.addInitScript(() => localStorage.setItem('interlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
+  await b.addInitScript(() => localStorage.setItem('paintlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
   const errorsB = await open(b, `?duo=tab&join=${code}`);
   await b.waitForSelector('[data-door="0"]');
   await a.click('[data-door="0"]');
@@ -445,7 +445,7 @@ test('two devices: the guest drops on the lesson card after the doors, and comes
   await b.close();
   await a.waitForSelector('#card h2:has-text("Waiting for Ben")', { timeout: 15000 });
   const c = await context.newPage();
-  await c.addInitScript(() => localStorage.setItem('interlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
+  await c.addInitScript(() => localStorage.setItem('paintlock.duo.names', JSON.stringify({ me: 'Ben', friend: 'x' })));
   const errorsC = await open(c, `?duo=tab&join=${code}`);
   await c.waitForSelector('.lesson-wait'); // Ben has read it already
   await a.waitForSelector('#lesson-ok');

@@ -11,10 +11,10 @@ for (const [w, h, label, mobile] of [[1280, 720, 'desktop', false], [390, 844, '
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.addInitScript(() => {
-      localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true');
-      localStorage.setItem('interlock.settings', '{"lessons":false}');
-      localStorage.setItem('interlock.past', JSON.stringify([{ day: '2026-12-05', collection: 'all', begun: 'bare', rules: 'Studio Painter', reached: 4, won: false, score: 41000, tools: ['oils'] }]));
-      localStorage.setItem('interlock.paintings', JSON.stringify([{ painting: 1, id: 'x', boss: null, goal: 6000, score: 7200, met: true, gold: false, mistakes: 2 }]));
+      localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true');
+      localStorage.setItem('paintlock.settings', '{"lessons":false}');
+      localStorage.setItem('paintlock.past', JSON.stringify([{ day: '2026-12-05', collection: 'all', begun: 'bare', rules: 'Studio Painter', reached: 4, won: false, score: 41000, tools: ['oils'] }]));
+      localStorage.setItem('paintlock.paintings', JSON.stringify([{ painting: 1, id: 'x', boss: null, goal: 6000, score: 7200, met: true, gold: false, mistakes: 2 }]));
     });
     await page.goto('/');
     await page.waitForFunction(() => '__game' in window);
@@ -23,9 +23,9 @@ for (const [w, h, label, mobile] of [[1280, 720, 'desktop', false], [390, 844, '
     await expect(page.locator('#record')).toBeVisible();
     await page.screenshot({ path: `test-results/record-${label}.png` });
     const [file] = await Promise.all([page.waitForEvent('download'), page.click('#record')]);
-    expect(file.suggestedFilename()).toMatch(/^interlock-play-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(file.suggestedFilename()).toMatch(/^paintlock-play-\d{4}-\d{2}-\d{2}\.json$/);
     const record = JSON.parse(readFileSync((await file.path())!, 'utf8'));
-    expect(record.game).toBe('Interlock');
+    expect(record.game).toBe('Paintlock');
     expect(record.version).toMatch(/^v\d+\.\d+$/);
     expect(record.campaigns).toHaveLength(1);
     expect(record.campaigns[0].score).toBe(41000);

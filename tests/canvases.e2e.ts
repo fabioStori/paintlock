@@ -10,8 +10,8 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('set')) return;
     sessionStorage.setItem('set', '1');
-    localStorage.setItem('interlock.taught', 'true');
-    localStorage.setItem('interlock.settings', '{"lessons":false}');
+    localStorage.setItem('paintlock.taught', 'true');
+    localStorage.setItem('paintlock.settings', '{"lessons":false}');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
   }, setup);
   await page.goto('/' + query);
@@ -21,7 +21,7 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
 const started = (page: Page) => page.waitForFunction(() => { const g = (window as any).__game; return g.round && g.view.round === g.round && !g.view.blocked && !g.round.over; });
 
 test('a Study on a door says what it is, its lesson comes once before it starts, the banner names it, and the pause card keeps it', async ({ page }) => {
-  const errors = await open(page, { 'interlock.settings': '{"lessons":true}' }, '?seed=9&auto=campaign&painting=2&door=study');
+  const errors = await open(page, { 'paintlock.settings': '{"lessons":true}' }, '?seed=9&auto=campaign&painting=2&door=study');
   await page.waitForSelector('[data-door]');
   const door = page.locator('[data-door][data-kind="study"]');
   await expect(door).toHaveCount(1);
@@ -35,7 +35,7 @@ test('a Study on a door says what it is, its lesson comes once before it starts,
   await expect(page.locator('#banner')).toContainText('A Study: a smaller canvas on shorter clocks');
   await started(page);
   expect(await page.evaluate(() => (window as any).__game.round.layout.cells.length)).toBeLessThan(5 * 6);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.lessons')!))).toContain('study');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.lessons')!))).toContain('study');
   await page.click('#pause');
   await page.locator('#card details.lessons summary').click();
   await expect(page.locator('#card [data-lesson="study"]')).toBeVisible();
@@ -45,7 +45,7 @@ test('a Study on a door says what it is, its lesson comes once before it starts,
 test('on a small phone at the largest text, the lesson card opens at its top: the new canvas first', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
-  const errors = await open(page, { 'interlock.settings': '{"lessons":true,"text":1.3}' }, '?seed=9&auto=campaign&painting=2&door=under');
+  const errors = await open(page, { 'paintlock.settings': '{"lessons":true,"text":1.3}' }, '?seed=9&auto=campaign&painting=2&door=under');
   await page.waitForSelector('[data-door]');
   await page.locator('[data-door][data-kind="under"]').tap();
   await page.waitForSelector('#card [data-lesson="under"]');
@@ -85,7 +85,7 @@ test('an Underpainting begins each level with pieces painted in', async ({ page 
 });
 
 test('a player from before is offered the new canvases at a campaign’s end, and Your progress counts them', async ({ page }) => {
-  const errors = await open(page, { 'interlock.opened': '"all"' }, '?seed=9&time=1&auto=campaign');
+  const errors = await open(page, { 'paintlock.opened': '"all"' }, '?seed=9&time=1&auto=campaign');
   await page.waitForSelector('[data-door]');
   await page.click('[data-door="0"]');
   await started(page);
@@ -99,8 +99,8 @@ test('a player from before is offered the new canvases at a campaign’s end, an
   expect(ids).toEqual(['canvas:copy', 'canvas:study', 'canvas:under']);
   await page.click('#card [data-open-pick="canvas:study"]');
   await expect(page.locator('#card [data-open-pick="canvas:study"]')).toContainText('Open now');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.canvases')!))).toEqual(['canvas:study']);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.opened')!))).toBe('all');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.canvases')!))).toEqual(['canvas:study']);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.opened')!))).toBe('all');
   await page.goto('/');
   await page.waitForSelector('#ledger');
   await page.click('#ledger');

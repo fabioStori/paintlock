@@ -7,7 +7,7 @@ const open = async (page: Page, settings = '{"lessons":false}') => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${m.location().url}`); });
-  await page.addInitScript((s) => { localStorage.setItem('interlock.taught', 'true'); if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', s); }, settings);
+  await page.addInitScript((s) => { localStorage.setItem('paintlock.taught', 'true'); if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', s); }, settings);
   await page.goto('/');
   await page.waitForFunction(() => '__game' in window);
   await page.waitForSelector('#campaign');
@@ -39,7 +39,7 @@ test('a collection’s way is shown as it is chosen, as the campaign begins, and
 test('two players see the way too: in the banner and on the pause card', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.settings', '{"lessons":false}'); });
+  await page.addInitScript(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.settings', '{"lessons":false}'); });
   await page.goto('/?auto=duo&seed=7&target=2500&acts=halves,relay,sweep&collection=japan');
   await page.waitForSelector('.duo-plan');
   await page.click('[data-door="0"]');
@@ -55,7 +55,7 @@ test('two players see the way too: in the banner and on the pause card', async (
 test.describe('on a phone held sideways', () => {
   test.use({ viewport: { width: 800, height: 412 }, hasTouch: true, isMobile: true });
   test('the pause card for two fits, with its one fold for the way and the rules', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.settings', '{"lessons":false}'); });
+    await page.addInitScript(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.settings', '{"lessons":false}'); });
     await page.goto('/?auto=duo&seed=7&target=2500&acts=halves,relay,sweep&collection=japan');
     await page.waitForSelector('.duo-plan');
     await page.click('[data-door="0"]');

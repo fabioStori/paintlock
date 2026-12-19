@@ -29,7 +29,7 @@ import { markSeen, rulesHtml } from './lessons';
 import { bindSettings, readSettings, settingsHtml, startSettings } from './settings';
 import { quality, resolutionFor } from './view/quality';
 import { startPad } from './pad';
-import { ARCADE_SKIP, BEST, openedList, sealed, canKeep, feats, noteFeat, seedTold, choiceWaiting, deeds, openedNow, FURTHEST, framed, freshlyOpened, ladderClimbed, opened, openNow, topStep, dailyLog, firstTip, gallery, keepLook, keepMine, keptOpen, LOG, openPresets, paintbox, pastCampaigns, playRecord, progress, store, stored, TAUGHT, tried, wardrobe, wonIn } from './store';
+import { ARCADE_SKIP, BEST, dropOldName, newsRead, newsToRead, openedList, sealed, canKeep, feats, noteFeat, seedTold, choiceWaiting, deeds, openedNow, FURTHEST, framed, freshlyOpened, ladderClimbed, opened, openNow, topStep, dailyLog, firstTip, gallery, keepLook, keepMine, keptOpen, LOG, openPresets, paintbox, pastCampaigns, playRecord, progress, store, stored, TAUGHT, tried, wardrobe, wonIn } from './store';
 import { CHOOSABLE, isOpened, nextToOpen, OPENINGS } from './core/opens';
 import { bindChoice } from './opens-ui';
 import { Menu, type MenuWay } from './menu';
@@ -44,7 +44,7 @@ import { startCursor, useHand } from './view/cursor';
 import { startLessonPager } from './lesson-pager';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const EXPLAINED = 'interlock.explained', EXPLAIN_FOR = 3;
+const EXPLAINED = 'paintlock.explained', EXPLAIN_FOR = 3;
 /** Coins to try the shop with, in the tutorial. */
 const TUTOR_COINS = 10;
 const fmtMult = (v: number) => (v >= 100 ? num(v) : String(Math.round(v * 10) / 10));
@@ -58,7 +58,8 @@ async function main(): Promise<void> {
   $('stage').append(app.canvas);
   warmSparks(app.renderer); // under the menu, before anything is played
   opened(); // the first time v0.107 or later runs: players from before keep every way to play open
-seedTold(); // the first time v0.110 or later runs: presets a deed opened already are not news
+  dropOldName();
+  seedTold(); // the first time v0.110 or later runs: presets a deed opened already are not news
   const fx = new Fx($('words')), view = new TableView(app, fx);
   const art = (await (await fetch(`${base}puzzles/puzzles.json`)).json()) as Art[];
 
@@ -553,7 +554,7 @@ seedTold(); // the first time v0.110 or later runs: presets a deed opened alread
     if (m === 'ledger') { ledger(); return; }
     if (m === 'hall') { hall(); return; }
     if (m === 'looks') { looks(); return; }
-    if (m === 'patches') { patches(); return; }
+    if (m === 'patches') { newsRead(); patches(); return; }
     if ((m === 'daily' || m === 'arcade' || m === 'custom') && !isOpened(m, opened())) return; // closed: not a button, but a key could still ask
     tried(m);
     menu.close();
@@ -575,7 +576,7 @@ seedTold(); // the first time v0.110 or later runs: presets a deed opened alread
         arcade: best ? `Arcade · best ${num(best)}` : 'Arcade',
         progress: `Paintbox ${budget(progress())} of ${MOST_POINTS} · ${ladderClimbed() ? 'Ladder climbed' : `Step ${top} of ${TOP_STEP}`}`,
         hung: Object.keys(hung).length, of: art.length,
-        closed: Object.fromEntries(OPENINGS.filter((o) => !isOpened(o.id, opened())).map((o) => [o.id, o.short])), fresh: freshlyOpened(),
+        closed: Object.fromEntries(OPENINGS.filter((o) => !isOpened(o.id, opened())).map((o) => [o.id, o.short])), fresh: freshlyOpened(), news: newsToRead(),
       };
     },
   });
@@ -810,7 +811,7 @@ seedTold(); // the first time v0.110 or later runs: presets a deed opened alread
       const url = URL.createObjectURL(new Blob([JSON.stringify(playRecord(VERSION), null, 2)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `interlock-play-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `paintlock-play-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.append(a);
       a.click();
       a.remove();

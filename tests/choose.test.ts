@@ -89,7 +89,7 @@ describe('the choice, kept in storage', () => {
   });
   it('one choice per campaign ended, two for a win; a reload does not draw it again; a waiting choice gains the next one’s', async () => {
     const s = await import('../src/store');
-    localStorage.setItem('interlock.opened', '[]');
+    localStorage.setItem('paintlock.opened', '[]');
     const first = s.offerAfter(5, false)!;
     expect(first.left).toBe(1);
     expect(s.offerAfter(5, false)).toEqual(first); // the same card drawn again
@@ -111,11 +111,11 @@ describe('the choice, kept in storage', () => {
   });
   it('players from before choose only among the new kinds of canvas (v0.111); collections played before v0.109 stay open', async () => {
     const s = await import('../src/store');
-    localStorage.setItem('interlock.opened', '"all"');
+    localStorage.setItem('paintlock.opened', '"all"');
     expect(s.offerAfter(5, true)!.ids.every((id) => id.startsWith('canvas:'))).toBe(true);
-    localStorage.removeItem('interlock.offer');
-    localStorage.setItem('interlock.opened', '[]');
-    localStorage.setItem('interlock.past', JSON.stringify([{ day: '2026-12-17', collection: 'monet', begun: 'bare', rules: 'Step 0', score: 1, reached: 3, won: false, tools: [] }]));
+    localStorage.removeItem('paintlock.offer');
+    localStorage.setItem('paintlock.opened', '[]');
+    localStorage.setItem('paintlock.past', JSON.stringify([{ day: '2026-12-17', collection: 'monet', begun: 'bare', rules: 'Step 0', score: 1, reached: 3, won: false, tools: [] }]));
     expect(isOpened('collection:monet', s.openedNow())).toBe(true);
   });
 });

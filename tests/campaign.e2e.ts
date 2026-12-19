@@ -14,8 +14,8 @@ const open = async (page: Page, query = '', taught = true, lessons = false) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${m.location().url}`); });
-  if (taught) await page.addInitScript(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); });
-  if (!lessons) await page.addInitScript(() => { if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', '{"lessons":false}'); });
+  if (taught) await page.addInitScript(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); });
+  if (!lessons) await page.addInitScript(() => { if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":false}'); });
   await page.goto('/' + query);
   await page.waitForFunction(() => '__game' in window);
   return errors;
@@ -68,7 +68,7 @@ test('a first campaign: practice, two doors, three levels, the result, the shop 
   expect(await page.locator('#card h2').textContent()).toBe('New campaign');
   expect(await page.locator('#card').textContent()).toContain('Miss it and the campaign ends');
   expect(await page.locator('[data-level][aria-pressed=true]').getAttribute('data-level')).toBe('studio');
-  expect(await page.evaluate(() => localStorage.getItem('interlock.save'))).toBeNull(); // not until it starts
+  expect(await page.evaluate(() => localStorage.getItem('paintlock.save'))).toBeNull(); // not until it starts
   await page.waitForTimeout(400);
   await shot(page, 'c0-intro');
   await page.click('#go');
@@ -202,7 +202,7 @@ test('past the goal the painting completes itself, and a win is kept when it is 
   const win = async () => { await slam(page); const at = await page.evaluate(() => { const { round: r, view: v } = (window as any).__game; return { settled: r.settled, loose: r.loose().length, gliding: v.gliding }; }); expect(at).toMatchObject({ settled: true, loose: 0 }); expect(at.gliding).toBeGreaterThan(1); };
   await win();
   // Read at once: on a slow machine the painting can complete itself within a second or two, and clear the save.
-  const score = (await state(page)).score, save = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!));
+  const score = (await state(page)).score, save = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!));
   expect(save.resume.score).toBe(score);
   expect(await page.locator('#banner').textContent()).toContain('Goal reached!');
   expect(await page.locator('#levels .past').count()).toBe(3);
@@ -369,7 +369,7 @@ test('odd shapes are played, and an Eye lights pieces and can be switched off', 
 });
 
 test('a themed campaign by your own rules: its paintings only, the label beside each, and the rules kept', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('interlock.step', '4'));
+  await page.addInitScript(() => localStorage.setItem('paintlock.step', '4'));
   const errors = await open(page, '?seed=11&target=3000');
   await page.click('#campaign');
   await page.click('[data-theme=japan]');
@@ -438,7 +438,7 @@ test('the daily challenge: the same game twice, kept as today’s best, and the 
     await page.waitForSelector('#overlay:not([hidden]) #go', { state: 'visible', timeout: 30_000 });
     await page.waitForTimeout(800);
     await shot(page, 'd3-over');
-    const [met, hung] = await page.evaluate(() => { const r = (window as any).__game.round; return [r.targetHit, Object.keys(JSON.parse(localStorage.getItem('interlock.gallery') ?? '{}')).length]; });
+    const [met, hung] = await page.evaluate(() => { const r = (window as any).__game.round; return [r.targetHit, Object.keys(JSON.parse(localStorage.getItem('paintlock.gallery') ?? '{}')).length]; });
     expect(hung).toBe(met ? 1 : 0); // a goal reached hangs the painting
     if (met) await expect(page.locator('#card')).toContainText('in your gallery');
     const best = (await state(page)).score;
@@ -587,7 +587,7 @@ test('presets: the Apprentice open, the rest locked until their tools are kept; 
   await expect(page.locator('[data-start="apprentice"]')).toBeEnabled();
   await expect(page.locator('[data-start="custom"]')).toBeDisabled();
   expect(await page.locator('[data-start="copyist"]').textContent()).toContain('Opens: keep Face Eye and Colour Eye in your paintbox');
-  await page.evaluate(() => localStorage.setItem('interlock.paintbox', JSON.stringify(['glue', 'block'])));
+  await page.evaluate(() => localStorage.setItem('paintlock.paintbox', JSON.stringify(['glue', 'block'])));
   await page.goto('/?seed=7');
   await page.waitForFunction(() => '__game' in window);
   await page.click('#campaign');
@@ -603,12 +603,12 @@ test('presets: the Apprentice open, the rest locked until their tools are kept; 
   await page.click('#go');
   await page.waitForSelector('[data-door]');
   expect(await page.evaluate(() => (window as any).__game.run.curios)).toEqual(['glue', 'block']);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.campaign')!).start)).toBe('mosaicist');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.campaign')!).start)).toBe('mosaicist');
   await page.click('[data-door="0"]');
   await started(page);
   const mods = await page.evaluate(() => { const m = (window as any).__game.round.mods; return [m.joinPaint, m.capacity]; });
   expect(mods).toEqual([10, 7]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!).start)).toBe('mosaicist');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!).start)).toBe('mosaicist');
   expect(errors).toEqual([]);
 });
 
@@ -645,7 +645,7 @@ test('levels a painting: one level puts the whole painting on one clock, with a 
   expect(await page.locator('#round-note').textContent()).toContain('Level 1 of 1');
   expect(await page.evaluate(() => (window as any).__game.round.spec.levels.length)).toBe(1);
   await shot(page, 'c19-one-level');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.save')!).levels)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!).levels)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -723,7 +723,7 @@ test('picture lessons: once a painting is chosen, its rules, the Sunday helper o
   expect(onDoors).toBe(rules - 2); // the Sunday helper and look-alikes are shown once, on the lesson card
   await page.click('#lesson-ok');
   await started(page);
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('interlock.lessons')))!)).toContain('sunday');
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.lessons')))!)).toContain('sunday');
   await page.click('#plate');
   await expect(page.locator('#card details.lessons[open] .lesson')).toHaveCount(rules - 2);
   await page.waitForTimeout(300);
@@ -737,7 +737,7 @@ test('picture lessons: once a painting is chosen, its rules, the Sunday helper o
   await expect(page.locator('#card h2')).toHaveText('Settings');
   await page.uncheck('#card [data-set=lessons]');
   await page.click('#go');
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('interlock.settings')))!).lessons).toBe(false);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.settings')))!).lessons).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -780,7 +780,7 @@ test('look-alikes on Sunday: their places outlined while one is held, and a drop
 });
 
 test('the Exhibition: locked until 5 collections are won, then three of them, one an act, and a closing card', async ({ page }) => {
-  await page.addInitScript(() => { localStorage.setItem('interlock.won', localStorage.getItem('interlock.won') ?? '["all","monet","vangogh","japan","water"]'); localStorage.setItem('interlock.paintbox', '["glue"]'); });
+  await page.addInitScript(() => { localStorage.setItem('paintlock.won', localStorage.getItem('paintlock.won') ?? '["all","monet","vangogh","japan","water"]'); localStorage.setItem('paintlock.paintbox', '["glue"]'); });
   const errors = await open(page, '?seed=5&target=600&painting=10');
   await visit(page, '#ledger');
   await page.click('#ledger');
@@ -789,7 +789,7 @@ test('the Exhibition: locked until 5 collections are won, then three of them, on
   await expect(page.locator('[data-theme=exhibition]')).toBeDisabled();
   await expect(page.locator('[data-theme=exhibition]')).toContainText('4 of 5 collections won');
   await page.click('#home');
-  await page.evaluate(() => localStorage.setItem('interlock.won', '["all","monet","vangogh","japan","water","blue"]'));
+  await page.evaluate(() => localStorage.setItem('paintlock.won', '["all","monet","vangogh","japan","water","blue"]'));
   await page.reload();
   await page.waitForFunction(() => '__game' in window);
   await visit(page, '#ledger');
@@ -810,12 +810,12 @@ test('the Exhibition: locked until 5 collections are won, then three of them, on
   await painting(page);
   await expect(page.locator('#card h2')).toHaveText('The Exhibition is hung!');
   await shot(page, 'c15b-exhibition-hung');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.won')!))).toContain('exhibition');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.won')!))).toContain('exhibition');
   expect(errors).toEqual([]);
 });
 
 test('boss encores: on the Old Master’s rules the boss comes with its encore, told once on its lesson card', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('interlock.step', '4'));
+  await page.addInitScript(() => localStorage.setItem('paintlock.step', '4'));
   const errors = await open(page, '?seed=11&target=600&painting=4', true, true);
   await page.click('#campaign');
   await page.click('[data-level=studio]');
@@ -832,14 +832,14 @@ test('boss encores: on the Old Master’s rules the boss comes with its encore, 
   await shot(page, 'c16-encore-lesson');
   await page.click('#lesson-ok');
   await started(page);
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('interlock.lessons')))!)).toContain(`encore:${id}`);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.lessons')))!)).toContain(`encore:${id}`);
   expect(await page.evaluate(() => { const g = (window as any).__game; return JSON.stringify(g.round.rules) === JSON.stringify(g.camp.c.boss().rules); })).toBe(true);
   await painting(page);
   expect(errors).toEqual([]);
 });
 
 test('the ladder: the setup shows the step and what it adds, a win at the highest step opens the next, the menu counts it', async ({ page }) => {
-  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('interlock.step', '3'); sessionStorage.setItem('seeded', '1'); } });
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('paintlock.step', '3'); sessionStorage.setItem('seeded', '1'); } });
   const errors = await open(page, '?seed=3&painting=10&target=3000');
   await visit(page, '#ledger');
   await page.click('#ledger');
@@ -866,11 +866,11 @@ test('the ladder: the setup shows the step and what it adds, a win at the highes
   await expect(page.locator('.unlock.big .step-mark')).toHaveText('4');
   await page.waitForTimeout(300);
   await shot(page, 'c18-ladder-opened');
-  expect(await page.evaluate(() => localStorage.getItem('interlock.step'))).toBe('4');
+  expect(await page.evaluate(() => localStorage.getItem('paintlock.step'))).toBe('4');
   await expect(page.locator('.tracks')).toContainText('1 painting now in the Cassetta frame');
-  const id: string = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('interlock.framed')!))[0]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.framed')!))).toEqual({ [id]: 3 });
-  const begun: Record<string, number> = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.best-step')!));
+  const id: string = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('paintlock.framed')!))[0]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.framed')!))).toEqual({ [id]: 3 });
+  const begun: Record<string, number> = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.best-step')!));
   expect(Object.values(begun)).toEqual([3]);
   await page.click('#home');
   await visit(page, '#ledger');
@@ -926,7 +926,7 @@ const leaveAndReturn = async (page: Page, name: string) => {
   // Finished or left at a level's end, nothing mid-level is kept.
   await page.evaluate(() => { const r = (window as any).__game.round; r.clock = 0.05; });
   await page.waitForFunction(() => (window as any).__game.round.level === 1 || (window as any).__game.round.between);
-  expect(await page.evaluate(() => localStorage.getItem('interlock.midlevel'))).toBe('null');
+  expect(await page.evaluate(() => localStorage.getItem('paintlock.midlevel'))).toBe('null');
   expect(errors).toEqual([]);
 };
 test('save and quit mid-level: a boss with timers comes back as it was left', async ({ page }) => leaveAndReturn(page, 'c40-welcome-back'));

@@ -9,11 +9,11 @@ test('the paintbox: points from all you have done, and a tool packed polished', 
     sessionStorage.setItem('seeded', '1');
     const g: Record<string, string> = {};
     ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].forEach((k, i) => { g['p' + k] = i < 5 ? 'gold' : 'patched'; });
-    localStorage.setItem('interlock.gallery', JSON.stringify(g));
-    localStorage.setItem('interlock.looks', JSON.stringify({ bosses: 3 }));
-    localStorage.setItem('interlock.paintbox', JSON.stringify(['glue', 'hot', 'solo']));
-    localStorage.setItem('interlock.campaign', JSON.stringify({ difficulty: 'studio', own: null, collection: 'all' }));
-    { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', '{"lessons":false}'); };
+    localStorage.setItem('paintlock.gallery', JSON.stringify(g));
+    localStorage.setItem('paintlock.looks', JSON.stringify({ bosses: 3 }));
+    localStorage.setItem('paintlock.paintbox', JSON.stringify(['glue', 'hot', 'solo']));
+    localStorage.setItem('paintlock.campaign', JSON.stringify({ difficulty: 'studio', own: null, collection: 'all' }));
+    { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":false}'); };
   });
   await page.goto('/?seed=7');
   await page.waitForFunction(() => '__game' in window);
@@ -36,7 +36,7 @@ test('the paintbox: points from all you have done, and a tool packed polished', 
 test('Edge Eye numbers the first border piece picked up, and no more at level 1', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', '{"lessons":false}'); });
+  await page.addInitScript(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":false}'); });
   await page.goto('/?curios=edge-eye');
   await page.waitForFunction(() => '__game' in window);
   await page.evaluate(() => {
@@ -76,14 +76,14 @@ test.describe('on a phone', () => {
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
-      localStorage.setItem('interlock.looks', JSON.stringify({ bosses: 30 }));
+      localStorage.setItem('paintlock.looks', JSON.stringify({ bosses: 30 }));
       const g: Record<string, string> = {};
       for (let i = 0; i < 40; i++) g['p' + i] = i < 20 ? 'gold' : 'patched';
-      localStorage.setItem('interlock.gallery', JSON.stringify(g));
-      localStorage.setItem('interlock.paintbox', JSON.stringify(['glue', 'hot', 'solo']));
-      localStorage.setItem('interlock.campaign', JSON.stringify({ difficulty: 'sunday', own: null, collection: 'all' }));
-      localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true');
-      localStorage.setItem('interlock.settings', '{"lessons":false}');
+      localStorage.setItem('paintlock.gallery', JSON.stringify(g));
+      localStorage.setItem('paintlock.paintbox', JSON.stringify(['glue', 'hot', 'solo']));
+      localStorage.setItem('paintlock.campaign', JSON.stringify({ difficulty: 'sunday', own: null, collection: 'all' }));
+      localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true');
+      localStorage.setItem('paintlock.settings', '{"lessons":false}');
     });
     await page.goto('/?seed=7');
     await page.waitForFunction(() => '__game' in window);

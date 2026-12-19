@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const BOSS = '/?auto=custom&board=6x8&levels=1&secs=0&goal=99999&seed=4&boss=crows';
 const prime = (page: Page, graphics?: string) => page.addInitScript((g) => {
-  localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true');
-  if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', JSON.stringify(g ? { lessons: false, graphics: g } : { lessons: false }));
+  localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true');
+  if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', JSON.stringify(g ? { lessons: false, graphics: g } : { lessons: false }));
 }, graphics);
 const open = async (page: Page, url: string) => {
   const errors: string[] = [];
@@ -29,7 +29,7 @@ test('the Graphics choice saves, comes back after a reload and draws Light at 1Ã
   await page.click('#prefs');
   await expect(page.locator('input[name=graphics][value=auto]')).toBeChecked();
   await page.locator('label:has(input[name=graphics][value=light])').click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.settings')!).graphics)).toBe('light');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.settings')!).graphics)).toBe('light');
   expect(await page.evaluate(() => (window as any).__game.quality.light)).toBe(true);
   expect(await page.evaluate(() => (window as any).__game.resolution)).toBe(1);
   await page.reload();

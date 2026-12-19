@@ -73,7 +73,7 @@ describe('seals kept in storage', () => {
     vi.resetModules();
   });
   it('the setup keeps a seal only of a collection won', async () => {
-    localStorage.setItem('interlock.campaign', JSON.stringify({ collection: 'vangogh', seal: 'water' }));
+    localStorage.setItem('paintlock.campaign', JSON.stringify({ collection: 'vangogh', seal: 'water' }));
     const s = await import('../src/store');
     expect(s.lastChoice().seal).toBeNull();
     s.winIn('water');
@@ -87,8 +87,8 @@ describe('seals kept in storage', () => {
     expect(s.sealed()).toEqual({ a1: 'japan' });
   });
   it('a preset opened by its deed stays chosen on the setup', async () => {
-    localStorage.setItem('interlock.campaign', JSON.stringify({ start: 'action' }));
-    localStorage.setItem('interlock.deeds', JSON.stringify({}));
+    localStorage.setItem('paintlock.campaign', JSON.stringify({ start: 'action' }));
+    localStorage.setItem('paintlock.deeds', JSON.stringify({}));
     const s = await import('../src/store');
     expect(s.lastChoice().start).toBeNull();
     for (let i = 0; i < 5; i++) s.bossDown();

@@ -12,7 +12,7 @@ export const ACTIONS: readonly (readonly [Action, string, string?])[] = [
 /** Physical keys, so W A S D sit in the same place on every keyboard. */
 export type Keys = Record<Action, string>;
 export const DEFAULT_KEYS: Readonly<Keys> = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', grab: 'KeyJ', next: 'KeyK', act: 'KeyL', supply: 'KeyI' };
-const KEY = 'interlock.keys';
+const KEY = 'paintlock.keys';
 
 /** Escape pauses, Tab moves between buttons, and the rest belong to the browser or the system. */
 export const free = (code: string): boolean => /^[A-Za-z0-9]{1,24}$/.test(code) && !/^(Escape|Tab|Meta|OS|ContextMenu|F\d+$)/.test(code);

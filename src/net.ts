@@ -11,7 +11,7 @@ export interface Link {
 
 /** Letters that cannot be mistaken for others when read out. */
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-const PREFIX = 'interlock-duo-';
+const PREFIX = 'paintlock-duo-';
 export const newCode = (): string => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 export const cleanCode = (s: string): string => s.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 

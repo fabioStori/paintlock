@@ -3,6 +3,14 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.113', date: '19 December 2026', title: 'A new name: Paintlock',
+    notes: [
+      'The game is now called Paintlock. It was Interlock until today.',
+      'Everyone starts afresh with the new name: nothing saved as Interlock is kept, from campaigns and the gallery to looks and settings.',
+      'To play with a friend, both of you need this version: reload the page on both devices.',
+    ],
+  },
+  {
     version: 'v0.112', date: '17 December 2026', title: 'Seals',
     notes: [
       'Win a campaign in a collection and its seal is yours. On the setup, under How you begin, choose one seal, or none: it lends that collection’s way to a campaign in another collection, lighter, with its numbers halved. One piece in hand, one supply or one bonus piece cannot be halved, so it stays whole. The seal of Waters, for one: the flow takes 0.6 seconds longer to dry, but clocks are 5% shorter.',

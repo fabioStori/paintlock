@@ -30,6 +30,8 @@ export interface MenuFacts {
   closed: Partial<Record<'daily' | 'arcade' | 'custom', string>>;
   /** Ways opened and not yet tried. */
   fresh: readonly string[];
+  /** The patch notes have something this player should read: News is marked. */
+  news?: boolean;
 }
 
 export interface MenuHost {
@@ -58,8 +60,8 @@ export function menuHtml(f: MenuFacts): string {
     const fresh = f.fresh.includes(id) ? '<i class="home-new">New</i>' : '';
     return `<button class="home-way${cls}" id="${id}">${ICON[icon]}<span><b>${name}${fresh}</b><small>${esc(sub)}</small></span></button>`;
   };
-  return `<div class="home-top"><div><h1 class="home-title">Interlock</h1><p class="home-sub">${f.hung} of ${f.of} paintings hung</p></div>
-      <button class="quiet home-news" id="patches">News</button></div>
+  return `<div class="home-top"><div><h1 class="home-title">Paintlock</h1><p class="home-sub">${f.hung} of ${f.of} paintings hung</p></div>
+      <button class="quiet home-news" id="patches">News${f.news ? '<i class="home-new">New</i>' : ''}</button></div>
     <section class="home-hero" aria-label="The campaign">
       <div class="home-canvas">${pic ? `<div class="home-art"><img src="${pic}" alt="" draggable="false"><img class="under" src="${pic}" alt="" draggable="false"></div>` : ''}</div>
       <div class="home-foot"><div><span class="home-kicker">${esc(going ? `Campaign · painting ${f.campaign.replace(/^Continue · /, '')}` : 'Campaign · ten paintings')}</span>

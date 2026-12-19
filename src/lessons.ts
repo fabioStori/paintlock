@@ -15,7 +15,7 @@ interface Lesson { title: string; steps: [string, string][] }
 /** What a lesson needs to know about the painting it comes before. */
 export interface At { rules: BossRules; by?: Boss['by']; helper: number; gift: number; /** Help with look-alikes, as in `Rules.alike`. */ alike: number }
 
-const SEEN = 'interlock.lessons', HAND = '#e0568a', GOLD = '#e0a91f', OFF = '#b4cde4';
+const SEEN = 'paintlock.lessons', HAND = '#e0568a', GOLD = '#e0a91f', OFF = '#b4cde4';
 const RULES: readonly Topic[] = ['forgeries', 'thief', 'shuffle', 'dark', 'veil', 'fog', 'planes', 'earlier', 'facedown', 'mirror', 'dusk', 'sweep', 'wake', 'heat', 'mistakeTime', 'solo', 'capacity', 'stroke', 'palette', 'grow', 'chaos'];
 
 // ---- what each painting brings

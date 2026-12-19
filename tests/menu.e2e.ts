@@ -7,7 +7,7 @@ const open = async (page: Page, settings = '{"lessons":false}') => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${m.location().url}`); });
-  await page.addInitScript((s) => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); if (s && !localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', s); }, settings);
+  await page.addInitScript((s) => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); if (s && !localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', s); }, settings);
   await page.goto('/?seed=5');
   await page.waitForFunction(() => '__game' in window);
   await settled(page);
@@ -38,7 +38,7 @@ const laidOut = (page: Page) => page.evaluate(() => {
 });
 
 test('the menu takes the colours of the look worn', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('interlock.looks', JSON.stringify({ bosses: 9, look: 'vermeer' })));
+  await page.addInitScript(() => localStorage.setItem('paintlock.looks', JSON.stringify({ bosses: 9, look: 'vermeer' })));
   const errors = await open(page);
   expect(await page.evaluate(() => document.body.dataset.worn)).toBe('vermeer');
   await page.screenshot({ path: 'test-results/m-desk-look.png' });

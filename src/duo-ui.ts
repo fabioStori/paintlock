@@ -31,7 +31,7 @@ import { loadImage, preparePicture, type Picture } from './view/picture';
 
 const $ = (id: string) => document.getElementById(id)!;
 /** SAVE: an old campaign for two, kept only until it is finished. SWAP: the painting of the campaign whose parts the pair swapped. */
-const SAVE = 'interlock.duo', NAMES = 'interlock.duo.names', SWAP = 'interlock.duo.swap';
+const SAVE = 'paintlock.duo', NAMES = 'paintlock.duo.names', SWAP = 'paintlock.duo.swap';
 /** Seconds in which the other player can undo a buy. */
 const DUO_ON: ReadonlySet<TwistId> = new Set(DUO_TWISTS);
 const ASKS = new Set<string>(['buy', 'shelf', 'take', 'sell', 'polish', 'counter', 'reroll', 'move', 'undo', 'ready']);

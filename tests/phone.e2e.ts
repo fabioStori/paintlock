@@ -8,7 +8,7 @@ const open = async (page: Page, query: string) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${m.location().url}`); });
-  await page.addInitScript(() => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', '{"lessons":false}'); });
+  await page.addInitScript(() => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":false}'); });
   await page.goto('/' + query);
   await page.waitForFunction(() => '__game' in window);
   return errors;
@@ -122,7 +122,7 @@ test('the largest board and the smallest phone: pieces stay large enough to touc
 });
 
 test('picture lessons on a phone: the card once a door is chosen, and the plate opens the rules while playing', async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('interlock.settings')) localStorage.setItem('interlock.settings', '{"lessons":true}'); });
+  await page.addInitScript(() => { if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":true}'); });
   const errors = await open(page, '?seed=11&auto=campaign');
   await page.tap('[data-door="0"]');
   await page.waitForSelector('#lesson-ok');

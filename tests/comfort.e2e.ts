@@ -17,7 +17,7 @@ const open = async (page: Page, query = '', settings = LARGEST) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${m.location().url}`); });
-  await page.addInitScript((s) => { localStorage.setItem('interlock.taught', 'true'); localStorage.setItem('interlock.arcadeSkip', 'true'); localStorage.setItem('interlock.settings', s); }, settings);
+  await page.addInitScript((s) => { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); localStorage.setItem('paintlock.settings', s); }, settings);
   await page.goto('/' + query);
   await page.waitForFunction(() => '__game' in window);
   return errors;

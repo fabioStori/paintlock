@@ -11,8 +11,8 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('set')) return;
     sessionStorage.setItem('set', '1');
-    localStorage.setItem('interlock.taught', 'true');
-    localStorage.setItem('interlock.settings', '{"lessons":false}');
+    localStorage.setItem('paintlock.taught', 'true');
+    localStorage.setItem('paintlock.settings', '{"lessons":false}');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
   }, setup);
   await page.goto('/' + query);
@@ -53,10 +53,10 @@ test('a new player sees the daily, Arcade and Custom closed, each saying how it 
 });
 
 test('a player from before keeps every way to play, and sees no Next to open', async ({ page }) => {
-  const errors = await open(page, { 'interlock.gallery': JSON.stringify({ irises: 'gold' }) });
+  const errors = await open(page, { 'paintlock.gallery': JSON.stringify({ irises: 'gold' }) });
   for (const id of ['daily', 'arcade', 'custom']) await expect(page.locator(`#${id}`)).toBeVisible();
   await expect(page.locator('.home-way.closed')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('interlock.opened'))).toBe('"all"');
+  expect(await page.evaluate(() => localStorage.getItem('paintlock.opened'))).toBe('"all"');
   await page.click('#ledger');
   await expect(page.locator('#card .next-open')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -90,7 +90,7 @@ test('the first painting hung opens the daily: told on the result card, marked N
 });
 
 test('deeds done away from the cards open on the way to the menu', async ({ page }) => {
-  const errors = await open(page, { 'interlock.opened': '[]', 'interlock.looks': JSON.stringify({ bosses: 1 }) });
+  const errors = await open(page, { 'paintlock.opened': '[]', 'paintlock.looks': JSON.stringify({ bosses: 1 }) });
   // a boss beaten opens Arcade at once, marked New
   await expect(page.locator('#arcade .home-new')).toHaveText('New');
   await expect(page.locator('#custom-closed')).toBeVisible();
@@ -101,7 +101,7 @@ for (const [name, size] of [['phone', { width: 360, height: 640 }], ['side', { w
   test(`closed ways can be read on a ${name} at the largest text, and the menu still fits`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
-    const errors = await open(page, { 'interlock.settings': '{"lessons":false,"text":1.3}' });
+    const errors = await open(page, { 'paintlock.settings': '{"lessons":false,"text":1.3}' });
     await page.screenshot({ path: `test-results/o-${name}.png` });
     for (const id of ['daily', 'arcade', 'custom']) {
       const fits = await page.locator(`#${id}-closed`).evaluate((el) => {

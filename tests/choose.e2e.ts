@@ -11,8 +11,8 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('set')) return;
     sessionStorage.setItem('set', '1');
-    localStorage.setItem('interlock.taught', 'true');
-    localStorage.setItem('interlock.settings', '{"lessons":false}');
+    localStorage.setItem('paintlock.taught', 'true');
+    localStorage.setItem('paintlock.settings', '{"lessons":false}');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
   }, setup);
   await page.goto('/' + query);
@@ -78,7 +78,7 @@ test('a campaign ended offers three things to open; one is chosen, then it is op
   await expect(page.locator('#card .choose-open > :first-child')).toHaveText('Opened');
   for (const id of ids.filter((x) => x !== pick)) await expect(page.locator(`#card [data-open-pick="${id}"]`)).toBeDisabled();
   // a reload does not offer it again
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.offer')!).left)).toBe(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.offer')!).left)).toBe(0);
   // on the setup, the collection chosen is open and marked New
   await page.goto('/');
   await page.waitForSelector('#campaign');
@@ -92,8 +92,8 @@ test('a choice left waiting is made later from Your progress, and fits a small p
   const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   const errors = await open(page, {
-    'interlock.settings': '{"lessons":false,"text":1.3}', 'interlock.opened': '[]', 'interlock.opened-played': 'true',
-    'interlock.offer': JSON.stringify({ from: 4, ids: ['collection:monet', 'school:makers', 'collection:people'], left: 2, chosen: [] }),
+    'paintlock.settings': '{"lessons":false,"text":1.3}', 'paintlock.opened': '[]', 'paintlock.opened-played': 'true',
+    'paintlock.offer': JSON.stringify({ from: 4, ids: ['collection:monet', 'school:makers', 'collection:people'], left: 2, chosen: [] }),
   });
   await page.waitForSelector('#campaign');
   await page.tap('#ledger');
@@ -113,7 +113,7 @@ test('a choice left waiting is made later from Your progress, and fits a small p
   await expect(page.locator('#card .choose-open > :first-child')).toHaveText('Opened');
   await page.tap('#back');
   await expect(page.locator('#choose-open')).toHaveCount(0);
-  const opened = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.opened')!));
+  const opened = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.opened')!));
   expect(opened).toEqual(expect.arrayContaining(['school:makers', 'collection:monet']));
   expect(errors).toEqual([]);
   await ctx.close();
@@ -123,8 +123,8 @@ test('Your progress with a choice waiting on a tall touch phone: every button 44
   const ctx = await browser.newContext({ viewport: { width: 412, height: 800 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   const errors = await open(page, {
-    'interlock.settings': '{"lessons":false,"text":1.3}', 'interlock.opened': '[]', 'interlock.opened-played': 'true',
-    'interlock.offer': JSON.stringify({ from: 4, ids: ['collection:monet', 'school:makers', 'collection:people'], left: 1, chosen: [] }),
+    'paintlock.settings': '{"lessons":false,"text":1.3}', 'paintlock.opened': '[]', 'paintlock.opened-played': 'true',
+    'paintlock.offer': JSON.stringify({ from: 4, ids: ['collection:monet', 'school:makers', 'collection:people'], left: 1, chosen: [] }),
   });
   await page.waitForSelector('#campaign');
   await page.tap('#ledger');
@@ -138,7 +138,7 @@ test('Your progress with a choice waiting on a tall touch phone: every button 44
 });
 
 test('a player from before is offered only the new kinds of canvas (v0.111), and every collection stays open', async ({ page }) => {
-  const errors = await open(page, { 'interlock.gallery': JSON.stringify({ irises: 'gold' }) });
+  const errors = await open(page, { 'paintlock.gallery': JSON.stringify({ irises: 'gold' }) });
   await page.waitForSelector('#campaign');
   await page.click('#campaign');
   await expect(page.locator('#card .stock.theme.closed')).toHaveCount(0);

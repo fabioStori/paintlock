@@ -10,8 +10,8 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('set')) return;
     sessionStorage.setItem('set', '1');
-    localStorage.setItem('interlock.taught', 'true');
-    localStorage.setItem('interlock.settings', '{"lessons":false}');
+    localStorage.setItem('paintlock.taught', 'true');
+    localStorage.setItem('paintlock.settings', '{"lessons":false}');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
   }, setup);
   await page.goto('/' + query);
@@ -40,7 +40,7 @@ test('before any collection is won, the setup has no seals yet: one thing at a t
 });
 
 test('a seal is chosen on the setup, named as the campaign begins and on the pause card, and stamps the painting hung', async ({ page }) => {
-  const errors = await open(page, { 'interlock.won': JSON.stringify(['water']), 'interlock.campaign': JSON.stringify({ collection: 'water' }) }, '?target=200');
+  const errors = await open(page, { 'paintlock.won': JSON.stringify(['water']), 'paintlock.campaign': JSON.stringify({ collection: 'water' }) }, '?target=200');
   await page.click('#campaign');
   // its own collection's way plays in full already: its seal is not offered
   await expect(page.locator('#card [data-seal="water"]')).toHaveCount(0);
@@ -69,8 +69,8 @@ test('a seal is chosen on the setup, named as the campaign begins and on the pau
     if (over) break;
     if (!(await slam(page))) await page.waitForTimeout(300);
   }
-  await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('interlock.sealed') ?? '{}')).length > 0, null, { timeout: 60000 });
-  const sealed = await page.evaluate(() => JSON.parse(localStorage.getItem('interlock.sealed')!));
+  await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('paintlock.sealed') ?? '{}')).length > 0, null, { timeout: 60000 });
+  const sealed = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.sealed')!));
   const id = Object.keys(sealed)[0]!;
   expect(sealed[id]).toBe('water');
   // in the gallery, the painting carries the seal

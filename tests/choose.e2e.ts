@@ -42,13 +42,17 @@ test('a new player begins with the whole gallery, Waters and Gold; the rest say 
   const errors = await open(page);
   await page.waitForSelector('#campaign');
   await page.click('#campaign');
+  await page.click('[data-to="paintings"]');
   await expect(page.locator('#card [data-theme="all"]')).toHaveAttribute('aria-pressed', 'true');
   for (const id of ['water', 'gold']) await expect(page.locator(`#card button[data-theme="${id}"]`)).toBeVisible();
   for (const id of ['monet', 'vangogh', 'japan']) {
-    await expect(page.locator(`#card [data-theme="${id}"]`)).toHaveCount(0);
-    await expect(page.locator(`#card [data-closed="${id}"]`)).toContainText('Opens: your choice after a campaign');
+    await expect(page.locator(`#card [data-theme="${id}"]`)).toHaveClass(/closed/);
+    await page.click(`#card [data-theme="${id}"]`);
+    await expect(page.locator('.setup-tell')).toContainText('Opens: your choice after a campaign');
+    await expect(page.locator('#card [data-theme="all"]')).toHaveAttribute('aria-pressed', 'true');
   }
-  await expect(page.locator('#card [data-theme="exhibition"]')).toContainText('Opens: win a campaign in');
+  await page.click('#card [data-theme="exhibition"]');
+  await expect(page.locator('.setup-tell')).toContainText('Opens: win a campaign in');
   await page.click('#card [data-theme="water"]');
   await page.click('#go');
   await page.waitForSelector('[data-door]');
@@ -83,8 +87,11 @@ test('a campaign ended offers three things to open; one is chosen, then it is op
   await page.goto('/');
   await page.waitForSelector('#campaign');
   await page.click('#campaign');
+  await page.click('[data-to="paintings"]');
   const key = pick.slice('collection:'.length);
-  await expect(page.locator(`#card button[data-theme="${key}"] .new-mark`)).toHaveText('New');
+  await expect(page.locator(`#card button[data-theme="${key}"] .new-dot`)).toHaveCount(1);
+  await page.click(`#card button[data-theme="${key}"]`);
+  await expect(page.locator('.setup-tell .new-mark')).toHaveText('New');
   expect(errors).toEqual([]);
 });
 
@@ -141,7 +148,8 @@ test('a player from before is offered only the new kinds of canvas (v0.111), and
   const errors = await open(page, { 'paintlock.gallery': JSON.stringify({ irises: 'gold' }) });
   await page.waitForSelector('#campaign');
   await page.click('#campaign');
-  await expect(page.locator('#card .stock.theme.closed')).toHaveCount(0);
+  await page.click('[data-to="paintings"]');
+  await expect(page.locator('#card [data-theme].closed')).toHaveCount(1); // the Exhibition alone
   await page.click('#home');
   await page.click('#ledger');
   await expect(page.locator('#card .choose-row')).toContainText('3 kinds of canvas still closed');

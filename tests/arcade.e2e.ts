@@ -662,3 +662,12 @@ test('the patch notes open from News on the menu and lead back to it', async ({ 
   expect(await page.locator('#campaign').isVisible()).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 412, height: 800 }, hasTouch: true, isMobile: true });
+  test('each card to pick between rounds shows its name', async ({ page }) => {
+    await open(page, '?auto=1&seed=5&target=1');
+    await page.evaluate(() => { const c = document.getElementById('card')!; document.getElementById('overlay')!.hidden = false; c.innerHTML = '<div class="picks"><div class="offers"><button class="offer pick"><b>Strong Glue</b></button></div></div>'; });
+    await expect(page.locator('.offer.pick b')).toBeVisible(); // the setup’s tiles once hid it
+  });
+});

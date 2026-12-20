@@ -64,9 +64,10 @@ test('a first campaign: practice, two doors, three levels, the result, the shop 
   await page.waitForSelector('#skip', { state: 'visible' });
   await page.click('#skip');
   await page.click('#go'); // the rules
-  await page.waitForSelector('.route');
+  await page.waitForSelector('.route'); // a newcomer is told how a campaign works first
   expect(await page.locator('#card h2').textContent()).toBe('New campaign');
-  expect(await page.locator('#card').textContent()).toContain('Miss it and the campaign ends');
+  expect(await page.locator('#card').textContent()).toContain('miss the painting’s goal and the campaign ends');
+  await page.click('[data-to="difficulty"]');
   expect(await page.locator('[data-level][aria-pressed=true]').getAttribute('data-level')).toBe('studio');
   expect(await page.evaluate(() => localStorage.getItem('paintlock.save'))).toBeNull(); // not until it starts
   await page.waitForTimeout(400);
@@ -281,7 +282,8 @@ test('time runs out: grey patches, the campaign ends at the first missed goal, t
   await page.goto('/');
   await page.waitForFunction(() => '__game' in window);
   await page.click('#campaign');
-  await expect(page.locator('[data-start="mosaicist"]')).toBeDisabled(); // Block is not kept
+  await page.click('[data-to="painter"]');
+  await expect(page.locator('[data-start="mosaicist"]')).toHaveClass(/closed/); // Block is not kept
   await page.click('[data-start="custom"]');
   await expect(page.locator('#go')).toHaveText('Pack your paintbox');
   await page.click('#go');
@@ -372,7 +374,9 @@ test('a themed campaign by your own rules: its paintings only, the label beside 
   await page.addInitScript(() => localStorage.setItem('paintlock.step', '4'));
   const errors = await open(page, '?seed=11&target=3000');
   await page.click('#campaign');
+  await page.click('[data-to="paintings"]');
   await page.click('[data-theme=japan]');
+  await page.click('[data-to="difficulty"]');
   await page.click('[data-level=studio]'); // the ladder, at its highest open step: 4, the Old Master
   await page.click('[data-level=own]'); // starts from step 4
   await page.click('[data-rule="supplies,1"]');
@@ -580,24 +584,25 @@ test('presets: the Apprentice open, the rest locked until their tools are kept; 
   await page.waitForSelector('#skip', { state: 'visible' });
   await page.click('#skip');
   await page.click('#go'); // the rules
-  await page.waitForSelector('[data-start]');
+  await page.click('[data-to="painter"]');
   expect(await page.locator('[data-start]').count()).toBe(10); // bare, eight presets, Custom
   expect(await page.locator('[data-start="none"]').getAttribute('aria-pressed')).toBe('true');
-  expect(await page.locator('[data-start]:disabled').count()).toBe(8);
-  await expect(page.locator('[data-start="apprentice"]')).toBeEnabled();
-  await expect(page.locator('[data-start="custom"]')).toBeDisabled();
-  expect(await page.locator('[data-start="copyist"]').textContent()).toContain('Opens: keep Face Eye and Colour Eye in your paintbox');
+  expect(await page.locator('[data-start].closed').count()).toBe(8);
+  await expect(page.locator('[data-start="apprentice"]')).not.toHaveClass(/closed/);
+  await expect(page.locator('[data-start="custom"]')).toHaveClass(/closed/);
+  await page.click('[data-start="copyist"]'); // looked at, not chosen
+  expect(await page.locator('[data-start="none"]').getAttribute('aria-pressed')).toBe('true');
+  expect(await page.locator('.setup-tell').textContent()).toContain('Opens: keep Face Eye and Colour Eye in your paintbox');
   await page.evaluate(() => localStorage.setItem('paintlock.paintbox', JSON.stringify(['glue', 'block'])));
   await page.goto('/?seed=7');
   await page.waitForFunction(() => '__game' in window);
   await page.click('#campaign');
-  await page.waitForSelector('[data-start]');
-  await expect(page.locator('[data-start="mosaicist"]')).toBeEnabled();
-  await expect(page.locator('[data-start="mosaicist"] .fresh')).toHaveText('New');
-  await expect(page.locator('[data-start="custom"]')).toBeEnabled();
+  await page.click('[data-to="painter"]');
+  await expect(page.locator('[data-start="mosaicist"]')).not.toHaveClass(/closed/);
+  await expect(page.locator('[data-start="mosaicist"] .new-dot')).toHaveCount(1);
+  await expect(page.locator('[data-start="custom"]')).not.toHaveClass(/closed/);
   await page.click('[data-start="mosaicist"]');
   expect(await page.locator('[data-start="mosaicist"]').getAttribute('aria-pressed')).toBe('true');
-  await page.locator('[data-start]').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await shot(page, 'c16-starts');
   await page.click('#go');
@@ -630,11 +635,10 @@ test('levels a painting: one level puts the whole painting on one clock, with a 
   await page.waitForSelector('#skip', { state: 'visible' });
   await page.click('#skip');
   await page.click('#go'); // the rules
-  await page.waitForSelector('[data-levels]');
+  await page.click('[data-to="difficulty"]');
   expect(await page.locator('[data-levels="3"]').getAttribute('aria-pressed')).toBe('true');
   await page.click('[data-levels="1"]');
-  expect(await page.locator('#card .how').textContent()).toContain('One level');
-  await page.locator('[data-levels]').first().scrollIntoViewIfNeeded();
+  await expect(page.locator('#card .parts')).toContainText('on one clock');
   await page.waitForTimeout(300);
   await shot(page, 'c18-levels');
   await page.click('#go');
@@ -652,6 +656,7 @@ test('levels a painting: one level puts the whole painting on one clock, with a 
 test('the Sunday Painter: a helper paints pieces in, a loose piece is given a bonus mark, and more pay', async ({ page }) => {
   const errors = await open(page, '?seed=11&target=3000');
   await page.click('#campaign');
+  await page.click('[data-to="difficulty"]');
   await page.click('[data-level=sunday]');
   await expect(page.locator('#card .rules')).toContainText('A piece is painted in every 15s');
   await page.waitForTimeout(300);
@@ -702,6 +707,7 @@ test('briefs: a lesson once the first painting with them is chosen, then a card 
 test('picture lessons: once a painting is chosen, its rules, the Sunday helper once, the plate opens them again, and Settings turns them off', async ({ page }) => {
   const errors = await open(page, '?seed=11', true, true);
   await page.click('#campaign');
+  await page.click('[data-to="difficulty"]');
   await page.click('[data-level=sunday]');
   await page.click('#go');
   await page.waitForSelector('[data-door]');
@@ -744,6 +750,7 @@ test('picture lessons: once a painting is chosen, its rules, the Sunday helper o
 test('look-alikes on Sunday: their places outlined while one is held, and a drop on the wrong one goes back at no cost', async ({ page }) => {
   const errors = await open(page, '?seed=11&target=99999');
   await page.click('#campaign');
+  await page.click('[data-to="difficulty"]');
   await page.click('[data-level=sunday]');
   await page.click('#go');
   await page.click('[data-door="0"]');
@@ -786,8 +793,11 @@ test('the Exhibition: locked until 5 collections are won, then three of them, on
   await page.click('#ledger');
   await expect(page.locator('.next-steps')).toContainText('4 of 5 collections won for the Exhibition');
   await page.click('#ledger-go');
-  await expect(page.locator('[data-theme=exhibition]')).toBeDisabled();
-  await expect(page.locator('[data-theme=exhibition]')).toContainText('4 of 5 collections won');
+  await page.click('[data-to="paintings"]');
+  await expect(page.locator('[data-theme=exhibition]')).toHaveClass(/closed/);
+  await page.click('[data-theme=exhibition]');
+  await expect(page.locator('.setup-tell')).toContainText('4 of 5 collections won');
+  await expect(page.locator('[data-theme=exhibition]')).toHaveAttribute('aria-pressed', 'false');
   await page.click('#home');
   await page.evaluate(() => localStorage.setItem('paintlock.won', '["all","monet","vangogh","japan","water","blue"]'));
   await page.reload();
@@ -796,8 +806,8 @@ test('the Exhibition: locked until 5 collections are won, then three of them, on
   await page.click('#ledger');
   await expect(page.locator('.next-steps')).toContainText('The Exhibition is open');
   await page.click('#ledger-go');
+  await page.click('[data-to="paintings"]');
   await page.click('[data-theme=exhibition]');
-  await page.locator('[data-theme=exhibition]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await shot(page, 'c15-exhibition-setup');
   await page.click('#go');
@@ -818,6 +828,7 @@ test('boss encores: on the Old Master’s rules the boss comes with its encore, 
   await page.addInitScript(() => localStorage.setItem('paintlock.step', '4'));
   const errors = await open(page, '?seed=11&target=600&painting=4', true, true);
   await page.click('#campaign');
+  await page.click('[data-to="difficulty"]');
   await page.click('[data-level=studio]');
   await expect(page.locator('#card .ladder b')).toHaveText('Step 4 · Old Master');
   await expect(page.locator('#card .ladder')).toContainText('Each boss comes with its encore');
@@ -845,6 +856,7 @@ test('the ladder: the setup shows the step and what it adds, a win at the highes
   await page.click('#ledger');
   await expect(page.locator('.next-steps')).toContainText('Step 3 of 8 open: win there to open Step 4');
   await page.click('#ledger-go');
+  await page.click('[data-to="difficulty"]');
   await page.click('[data-level=studio]');
   const step = page.locator('#card .ladder b');
   await expect(step).toHaveText('Step 3');
@@ -888,7 +900,9 @@ test('the ladder: the setup shows the step and what it adds, a win at the highes
   await page.goto('/');
   await page.waitForFunction(() => '__game' in window);
   await page.click('#campaign');
+  await page.click('[data-to="difficulty"]');
   await expect(step).toHaveText('Step 4 · Old Master');
+  await page.click('[data-to="painter"]');
   await expect(page.locator('.step-won')).toHaveText('Won to Step 3');
   expect(errors).toEqual([]);
 });

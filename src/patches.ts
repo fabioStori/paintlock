@@ -3,6 +3,16 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.114', date: '20 December 2026', title: 'A campaign in four steps',
+    notes: [
+      'A new campaign is set up in four short steps: the paintings, the painter, a seal and the difficulty. Each fits the screen; only the thirteen rules of Your own scroll. Your last choices are kept, so Start now is always one press away.',
+      'Pick from the pictures, and the panel tells you about the one you look at. What is not open yet can be looked at too: it says how it opens. The seals are there from the start.',
+      'End campaign, on the pause card, and on Your progress in place of New campaign, ends it for good after a second press. With a painting hung, it counts as any campaign that ends: you keep a tool, and choose what opens next.',
+      'News has its close button at the top, always in sight, and the New mark goes as soon as you open it.',
+      'The game has a new address, ending in /paintlock/. Old links and bookmarks no longer work: save the new one. Your progress comes along in the same browser.',
+    ],
+  },
+  {
     version: 'v0.113', date: '19 December 2026', title: 'A new name: Paintlock',
     notes: [
       'The game is now called Paintlock. It was Interlock until today.',

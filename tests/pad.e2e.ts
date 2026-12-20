@@ -73,7 +73,7 @@ for (const [w, h, label, mobile] of [[1280, 720, 'desktop', false], [390, 844, '
   test(`a whole campaign painting and the shop with the pad alone, on a ${label}`, async ({ page }) => {
     const errors = await open(page, '?seed=7');
     await choose(page, '#campaign');
-    await page.waitForSelector('.route');
+    await page.waitForSelector('.setup');
     expect(await page.evaluate(() => document.body.classList.contains('pad'))).toBe(true);
     await choose(page, '#go');
     await page.waitForSelector('[data-door]');

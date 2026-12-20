@@ -1,0 +1,184 @@
+/* The start of a campaign, in steps (v0.114). One size whatever the step, so nothing jumps and the card never scrolls;
+   only the thirteen rules of Your own may, as settings do. */
+#card:has(> .setup) { width: min(1040px, calc(100vw - 32px)); height: min(680px, calc(100dvh - 32px)); padding: 18px 24px 20px; overflow: hidden; text-align: left; }
+.setup button { margin: 0; }
+.setup { height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 10px; }
+/* each part keeps its row, also when a small screen leaves the question out */
+.setup > header { grid-row: 1; }
+.setup > .setup-steps { grid-row: 2; }
+.setup > .setup-ask { grid-row: 3; }
+.setup > .setup-body { grid-row: 4; }
+.setup > .setup-foot { grid-row: 5; }
+.setup > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#card .setup > header h2 { margin: 0; text-align: left; font-size: calc(30px * var(--ts, 1)); }
+.setup .shut, .news-head .shut { width: 44px; height: 44px; }
+.setup-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.setup-steps button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; text-align: left; line-height: 1.15; background: none; color: var(--text); border-radius: var(--radius); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 25%, transparent); }
+.setup-steps button[aria-current] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--head); }
+.setup-steps i { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--inset); font-style: normal; font-weight: 700; font-size: calc(14px * var(--ts, 1)); }
+.setup-steps [aria-current] i { background: var(--head); color: var(--panel); }
+.setup-steps span { min-width: 0; }
+.setup-steps b, .setup-steps small { display: block; }
+.setup-steps b { font-size: calc(15px * var(--ts, 1)); }
+.setup-steps small { font-size: calc(12.5px * var(--ts, 1)); font-weight: 400; opacity: .85; }
+#card .setup-ask { margin: 2px 0 0; max-width: none; font-size: calc(17px * var(--ts, 1)); font-weight: 600; color: var(--head); }
+.setup-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
+.setup-body:has(> .hard), .setup-body:has(> .setup-how) { grid-template-columns: minmax(0, 1fr); }
+.picks-grid { --cols: 6; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; min-height: 0; padding: 4px; }
+.picks-grid.painters { --cols: 5; }
+.picks-grid.seals { --cols: 4; }
+.setup-pick { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 5px; background: var(--paper); color: var(--ink); border-radius: var(--radius); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent), 0 2px 0 #0003; line-height: 1.1; }
+.setup-pick img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 4px; }
+.setup-pick b { font-size: calc(12.5px * var(--ts, 1)); font-weight: 600; text-align: center; max-width: 100%; }
+.setup-pick .tile { --size: 48px; }
+.painters .setup-pick .tile { --size: 76px; }
+.setup-pick .seal-mark, .setup-pick .setup-mark { width: 48px; height: 48px; flex: 0 1 auto; min-height: 0; }
+.painters .setup-pick .setup-mark { width: 76px; height: 76px; }
+.no-seal { width: 40px; height: 40px; border: 2px dashed currentColor; border-radius: 8px; opacity: .5; }
+.setup-pick[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--go); }
+.setup-pick.closed { background: none; color: var(--text); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--text) 38%, transparent); outline-offset: -1.5px; }
+.setup-pick.closed > :not(b) { filter: grayscale(.85); opacity: .45; }
+.setup-pick.closed b { opacity: .8; }
+.setup-pick.seen:not([aria-pressed="true"]) { outline: 2.5px solid var(--head); outline-offset: 0; }
+.new-dot { position: absolute; top: 3px; right: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--head); border: 2px solid var(--paper); }
+body.big-text .picks-grid.themes { --cols: 5; }
+body.big-text .painters .setup-pick b { font-size: 14px; }
+.setup-tell { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--inset); border-radius: var(--radius); }
+.setup-tell > img { width: 100%; flex: 0 1 190px; min-height: 0; object-fit: cover; border: 4px solid #d9a02b; box-sizing: border-box; }
+.setup .kicker { display: block; font-size: calc(12px * var(--ts, 1)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+#card .setup-tell h3 { margin: 1px 0 5px; text-align: left; font-size: calc(21px * var(--ts, 1)); line-height: 1.15; color: var(--head); }
+#card .setup :is(p, dd) { text-align: left; text-wrap: pretty; }
+#card .setup-tell p { margin: 0 0 6px; max-width: none; font-size: calc(14.5px * var(--ts, 1)); line-height: 1.32; }
+#card .setup .count { font-size: calc(13.5px * var(--ts, 1)); opacity: .85; }
+#card .setup-tell .kit { list-style: none; margin: 0 0 6px; padding: 0; max-width: none; display: grid; gap: 6px; font-size: calc(14px * var(--ts, 1)); line-height: 1.28; }
+.setup-tell .kit li { display: flex; align-items: center; gap: 9px; }
+.setup-tell .kit .tile { --size: 34px; flex: none; }
+.setup-tell .kit b { display: block; }
+.hard { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 3px; }
+.tab { min-height: 46px; padding: 5px 6px; background: var(--paper); color: var(--ink); border-radius: var(--radius); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent), 0 2px 0 #0003; font-weight: 600; font-size: calc(16px * var(--ts, 1)); line-height: 1.1; }
+.tab[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--go); }
+body.big-text:not(.phone, .short) #card .setup :is(p.rules, .setup-tell p, .kit) { line-height: 1.24; }
+.ladder, .easy { min-height: 0; padding: 10px 16px; background: var(--inset); border-radius: var(--radius); }
+.ladder .stock.step { max-width: 620px; margin: 0 auto 8px; }
+.ladder .stock.step > span { text-align: center; }
+#card .setup .ladder > .count { text-align: center; margin: 0 auto 10px; }
+#card .setup p.rules, #card .easy p { margin: 0 auto; max-width: 68ch; font-size: calc(15px * var(--ts, 1)); line-height: 1.35; }
+#card .setup .stock.step button { min-width: 46px; min-height: 46px; }
+#card .setup .rules.own { margin: 0; min-height: 0; overflow: auto; align-content: start; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); padding: 8px; background: var(--inset); border-radius: var(--radius); }
+#card .parts h4 { margin: 0 0 4px; }
+#card .parts .count { margin: 6px 0 0; max-width: none; }
+/* what the other steps hold, where the steps are too small to say it */
+.setup-sum { display: none; }
+#card p.setup-sum { margin: 4px 0 0; max-width: none; font-size: min(calc(13.5px * var(--ts, 1)), 4.1vw); font-weight: 600; line-height: 1.2; color: var(--head); }
+.setup-how .quiet { min-height: 44px; }
+.setup-how { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+#card .setup-how .route { margin: 0; }
+#card .setup-how dl { margin: 0; max-width: 620px; font-size: calc(16px * var(--ts, 1)); line-height: 1.35; }
+.setup-foot { display: flex; align-items: stretch; justify-content: flex-end; gap: 10px; }
+.setup-foot button { min-height: 48px; }
+.setup-foot > :first-child:not(#go) { margin-right: auto; }
+.setup-foot .big-btn { padding: 8px 40px; }
+
+/* on a phone, upright: the pictures alone (their names are in the panel below), one panel under them */
+body.phone #card:has(> .setup) { height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-height: none; padding: 8px 12px 12px; }
+body.phone .setup { gap: 8px; }
+body.phone #card .setup > header h2 { font-size: calc(23px * var(--ts, 1)); }
+body.phone .setup-steps { gap: 4px; }
+body.phone .setup-steps button { min-height: 44px; padding: 3px 1px; justify-content: center; text-align: center; }
+body.phone .setup-steps :is(i, small) { display: none; }
+body.phone .setup-steps b { font-size: min(calc(13.5px * var(--ts, 1)), 4.05vw); }
+body.phone .setup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content minmax(0, 1fr); gap: 8px; }
+body.phone .setup-body:has(> .hard), body.phone .setup-body:has(> .setup-how) { grid-template-rows: minmax(0, 1fr); }
+body.phone .picks-grid { --cols: 6; grid-auto-rows: min(8dvh, 70px); gap: 6px; padding: 3px; }
+body.phone .picks-grid.painters { --cols: 4; grid-auto-rows: 64px; }
+body.phone .painters .setup-pick { gap: 1px; padding: 2px 1px; }
+body.phone .painters .setup-pick b { font-size: min(calc(12px * var(--ts, 1)), 3.15vw); }
+body.phone .picks-grid.painters .setup-pick :is(.tile, .setup-mark) { --size: 34px; width: 34px; height: 34px; }
+body.phone .picks-grid.seals { --cols: 6; }
+body:is(.phone, .short) .picks-grid:not(.painters) .setup-pick b { display: none; } /* pictures and lettered seals speak for themselves; the panel names them */
+body.phone .setup-pick { padding: 3px; min-height: 44px; }
+body:is(.phone, .short) .setup-sum { display: block; }
+body.phone .setup-pick img, body.short .setup-pick img { height: 100%; }
+body:is(.phone, .short) .picks-grid .setup-pick .tile { --size: 38px; }
+body:is(.phone, .short) .picks-grid .setup-pick :is(.seal-mark, .setup-mark, .no-seal) { width: 36px; height: 36px; }
+body.phone .setup-tell { padding: 10px 12px; }
+body.phone .setup-tell > img { flex: 0 1 150px; }
+body.phone .setup-tell > div { flex: none; }
+body.phone.big-text :is(.setup-tell > img, .kit.names .does) { display: none; }
+body.phone .hard { gap: 8px; }
+body.phone .tab { font-size: min(calc(15px * var(--ts, 1)), 4.6vw); }
+body.phone :is(.ladder, .easy) { padding: 8px 10px; }
+body.phone #card .setup p.rules, body.phone #card .easy p { font-size: calc(13.5px * var(--ts, 1)); line-height: 1.28; }
+body.phone #card .setup .rules.own { grid-template-columns: minmax(0, 1fr); height: 0; min-height: 100%; }
+body.phone #card .setup-how dl { font-size: calc(14.5px * var(--ts, 1)); }
+body.phone .setup-foot { gap: 6px; }
+body.phone .setup-foot .quiet { padding: 4px 9px; font-size: min(calc(15px * var(--ts, 1)), 4.6vw); line-height: 1.1; }
+body.phone .setup-foot .big-btn { padding: 6px 20px; font-size: min(calc(20px * var(--ts, 1)), 6vw); }
+@media (max-height: 700px) {
+  body.phone .picks-grid.painters { grid-auto-rows: 54px; }
+  body.phone.big-text .setup-tell .kicker { display: none; }
+  body.phone :is(.parts .count.usual, .setup-how .quiet, .parts h4, .kit.names .does) { display: none; }
+  body.phone .setup { gap: 5px; }
+  body.phone #card .setup :is(p.rules, .easy p, .setup-tell p, .setup-tell .kit, .count) { font-size: min(calc(13.5px * var(--ts, 1)), 4.1vw); line-height: 1.2; }
+  body.phone .hard { gap: 5px; }
+  body.phone #card .setup-how dl { font-size: min(calc(14.5px * var(--ts, 1)), 4.3vw); line-height: 1.2; }
+  body.phone .setup-how { gap: 6px; }
+}
+@media (max-height: 700px) { body.phone .setup-ask { display: none; } body.phone .picks-grid { grid-auto-rows: 46px; gap: 5px; } body.phone .setup-tell > img { display: none; } }
+
+/* a phone on its side: the steps beside the title's close button, the panel beside the pictures */
+body.short #card:has(> .setup) { height: calc(100dvh - 12px); padding: 8px 14px 10px; }
+body.short .setup { gap: 6px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
+body.short .setup > header { grid-column: 2; grid-row: 1; }
+body.short .setup > .setup-body { grid-row: 2; }
+body.short .setup > .setup-foot { grid-row: 3; }
+body.short .setup > header h2, body.short .setup-ask, body.short .setup-steps small { display: none; }
+body.short .setup > .setup-steps { grid-column: 1; grid-row: 1; }
+body.short .setup-steps button { min-height: 44px; padding: 2px 8px; gap: 6px; }
+body.short .setup-steps b { font-size: min(calc(14px * var(--ts, 1)), 17px); }
+body.short :is(.setup-body, .setup-foot) { grid-column: 1 / -1; }
+body.short .setup-body { gap: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+body.short .setup-body:has(> .hard), body.short .setup-body:has(> .setup-how) { grid-template-columns: minmax(0, 1fr); }
+body.short :is(.kit.names .does, .setup-how .quiet) { display: none; }
+body.short .picks-grid { gap: 5px; padding: 3px; }
+body.short .picks-grid.seals { --cols: 6; }
+body.short .picks-grid.painters { --cols: 4; }
+body.short .painters .setup-pick b { font-size: min(calc(12px * var(--ts, 1)), 1.45vw); }
+body.short .setup-pick { padding: 3px; }
+body.short .setup-tell { padding: 8px 12px; }
+body.short .setup-tell > img { display: none; }
+body.short #card .setup-tell p, body.short #card .setup-tell .kit { font-size: min(calc(13px * var(--ts, 1)), 3.9vh); line-height: 1.22; margin-bottom: 3px; }
+body.short #card .setup-tell h3 { font-size: calc(17px * var(--ts, 1)); margin-bottom: 2px; }
+body.short .setup-tell .kicker { font-size: calc(10.5px * var(--ts, 1)); }
+body.short .hard { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px 12px; }
+body.short .hard > .tabs { grid-column: 1; }
+body.short .hard > .parts { grid-column: 2; grid-row: 1 / -1; }
+body.short .tab { min-height: 44px; font-size: min(calc(13.5px * var(--ts, 1)), 2.3vw); }
+@media (max-height: 380px) { body.short .setup-tell .kicker { display: none; } body.short #card .setup p.rules { font-size: 3.5vh; line-height: 1.15; } body.short :is(.ladder > .count, .ladder .stock.step small) { display: none; } body.short .setup-foot button, body.short .setup-steps button { min-height: 44px; } }
+body.short #card .setup .count { font-size: min(calc(13px * var(--ts, 1)), 3.8vh); line-height: 1.2; }
+body.short :is(.ladder, .easy) { padding: 6px 10px; }
+body.short #card .setup p.rules, body.short #card .easy p { max-width: none; margin: 0; font-size: min(calc(12.5px * var(--ts, 1)), 3.8vh); line-height: 1.22; }
+body.short #card .setup .ladder > .count { margin-bottom: 3px; }
+body.short .ladder .stock.step { margin-bottom: 3px; padding: 2px 6px; }
+body.short #card .setup .stock.step button { min-height: 44px; }
+body.short .setup-how { gap: 5px; }
+body.short #card .setup-how dl { max-width: none; font-size: calc(13.5px * var(--ts, 1)); line-height: 1.22; }
+body.short .setup-foot button { min-height: 44px; }
+body.short .setup-foot .big-btn { padding: 4px 30px; }
+
+@media (max-width: 720px) { body.short .painters .setup-pick b { display: none; } body.short .picks-grid.painters { --cols: 5; } body.short .picks-grid:is(.themes, .seals) { --cols: 5; } }
+
+/* News: the title and its close button stay put, and the notes scroll under them */
+#card:has(> .news-head) { width: min(760px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; padding-bottom: 14px; }
+.news-head { display: flex; align-items: center; gap: 12px; text-align: left; }
+#card .news-head h2 { flex: 1; margin: 0; }
+.news-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 4px 0 8px; }
+#card .news-sub p { flex: 1 1 200px; margin: 0; text-align: left; max-width: none; }
+#card .quiet-link { color: var(--head); font-weight: 600; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+body.phone #card .news-sub p { flex-basis: 100%; }
+.news-sub .quiet { font-size: calc(14px * var(--ts, 1)); padding: 8px 14px; min-height: 44px; }
+#card:has(> .news-head) .patches { flex: 1; min-height: 0; overflow: auto; max-width: none; margin: 0; padding-right: 8px; }
+#card .patch:first-child { margin-top: 0; }
+/* what scrolls fades at its foot, so it is plain there is more */
+#card:has(> .news-head) .patches, #card .setup .rules.own { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); padding-bottom: 26px; }

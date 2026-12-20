@@ -171,19 +171,13 @@ body.short #card:not(:has(.shop)) .foot-row { bottom: -10px; }
 .studies { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 8px auto; padding: 8px 16px; width: fit-content; max-width: 100%; background: var(--inset); border-radius: var(--radius); text-align: left; font-weight: 400; }
 
 /* Before a campaign: how hard, and which paintings. */
-#card:has(.themes) { width: min(1060px, 100vw - 32px); }
-.stocks.four { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.stock.level { padding: 8px 10px; }
-.stock.level b { font-size: calc(18px * var(--ts, 1)); }
 #card .rules { max-width: none; margin: -4px 0 14px; font-size: calc(14px * var(--ts, 1)); text-align: left; }
 .rules.own { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; }
 .stock.step { padding: 5px 9px 5px 11px; }
 .stock.step > span b { font-size: calc(18px * var(--ts, 1)); }
-.themes h4 { margin: 0 0 5px; font-size: calc(14px * var(--ts, 1)); text-align: left; font-weight: 700; }
 .stock.theme { padding: 5px 9px 5px 5px; }
 .stock.theme img { width: 76px; height: 60px; object-fit: cover; border: 3px solid #d9a02b; flex: none; }
 .stock .count { opacity: .75; margin-top: 2px; }
-.stock .fresh { display: inline; color: var(--hint); }
 .giftbox .opened:empty { display: none; }
 .how { text-align: left; margin: 4px 0 14px; padding: 6px 12px; background: var(--inset); border-radius: var(--radius); }
 .how summary, .label summary { cursor: pointer; }
@@ -208,7 +202,6 @@ body.short #card:not(:has(.shop)) .foot-row { bottom: -10px; }
 .plainbtn:hover .hung img { filter: brightness(1.08); }
 .wall .plainbtn { width: 128px; }
 .hung.close img { max-height: min(400px, 46vh); }
-body.phone .stocks.four { grid-template-columns: 1fr 1fr; }
 body.phone .rules.own { grid-template-columns: 1fr 1fr; }
 body.phone .wall .plainbtn { width: calc(33% - 8px); }
 body.phone .wall .plainbtn .hung { width: 100%; }
@@ -363,8 +356,6 @@ body.phone .rooms { gap: 5px; }
 body.phone .rooms .room { min-width: 0; flex: 1 1 auto; padding: 5px 8px; } /* each as wide as its name, so a long one (Impressionism and after) never spills at the largest text */
 body.phone .rooms .room b { font-size: calc(12px * var(--ts, 1)); }
 .unlock.big .step-mark { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: calc(30px * var(--ts, 1)); font-weight: 700; line-height: 1; background: var(--head); color: var(--panel); }
-.rules.ladder { max-width: 640px; margin: 8px auto; }
-.rules.ladder .stock.step { margin: 0 auto; max-width: 520px; }
 /* The ladder: a painting in the frame of its best step, the rings drawn outside its slip. */
 .hung.framed { box-sizing: border-box; }
 .hung.framed img { border-width: 4px; }
@@ -423,11 +414,6 @@ body.phone details.lessons .sheet-box { padding: 12px 12px 10px; }
 .unlock.big .way-mark svg { width: 34px; height: 34px; }
 /* each collection's way (v0.108): named on its chip, told in full above the collections and on the pause card */
 .stock.theme small.way { font-weight: 600; color: var(--head); opacity: 1; }
-/* v0.109: a collection still closed is a pale, dashed note, not a button (DESIGN-RULES §2e) */
-.stock.theme.closed { background: transparent; box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--ink) 40%, transparent); cursor: default; }
-.stock.theme.closed img { filter: grayscale(.85) opacity(.55); border-color: color-mix(in srgb, var(--ink) 25%, transparent); }
-.stock.theme.closed b, .stock.theme.closed small:not(.way) { opacity: .7; }
-.stock.theme.closed small.way { font-weight: 500; color: var(--ink); opacity: .85; }
 .new-mark { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: var(--head); color: var(--paper, #fff); font: 700 calc(10px * var(--ts, 1))/1.6 var(--font, sans-serif); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; font-style: normal; }
 /* Choose what opens next: three tiles like the setup's collections; a school shows its mark where a collection shows a painting */
 .choose-open { margin: 12px auto 4px; max-width: 900px; }

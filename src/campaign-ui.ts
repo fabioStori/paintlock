@@ -3,7 +3,8 @@ import { sounds } from './audio/sounds';
 import { atOf, beforeAt, encoreSeen, lessonHtml, markEncore, markSeen, rulesAt, type Topic } from './lessons';
 import { lessonsOn } from './settings';
 import { noParts } from './core/marks';
-import { adviceFor, sealLineHtml, choiceHtml, openedHtml, wayHtml, esc, noteHtml, num, opensHtml, overHtml, packHtml, prizeOf, prizeText, resultHtml, routeHtml, setupHtml, standingHtml, wallLabel, type Service, type Tracks } from './cards';
+import { chosenKey, SETUP_STEPS, setupHtml, type StepId } from './setup';
+import { adviceFor, sealLineHtml, choiceHtml, openedHtml, wayHtml, esc, noteHtml, num, opensHtml, overHtml, packHtml, prizeOf, prizeText, resultHtml, routeHtml, standingHtml, wallLabel, type Service, type Tracks } from './cards';
 import { collection, COLLECTIONS, EXHIBITION, exhibitionOpen, paintingsIn } from './core/collections';
 import { dayKey } from './core/daily';
 import { difficultyOf } from './core/difficulty';
@@ -113,6 +114,7 @@ export class CampaignUi {
 
   /** With `intro`, the rules of a campaign are told first, and nothing is saved until it starts. */
   fresh(seed: number, intro = false): void {
+    this.friendNext = false;
     const owned = paintbox(), have = progress(), asked = ask.curiosAsked(CURIO_SLOTS);
     const packs = !asked && canPack();
     let choice = lastChoice();
@@ -139,21 +141,34 @@ export class CampaignUi {
     };
     if (!intro) { start(EMPTY); return; }
     document.body.classList.add('title');
-    let first = true, open = newcomer();
+    let first = true, at: StepId | 'how' = newcomer() ? 'how' : 'paintings', seen = chosenKey('paintings', choice);
     const sample = new Campaign(seed, this.host.art), hung = gallery();
     // A preset, or the paintbox (Custom), never both.
     const begin = { open: openPresets().map((s) => s.id), owned, fresh: newPresets(), points: packs ? budget(have) : false as const, won: wonIn(), top: topStep(), best: bestSteps(), closed: shut, canKeep, feats: feats(), newly: freshlyOpened().filter((id) => id.startsWith('collection:')).map((id) => id.slice(11)) };
     const draw = (focus = '') => {
       sample.levelCount = choice.levels;
-      const html = setupHtml(sample, choice, hung, this.host.base, begin, open);
-      if (first) this.host.card(html); else $('card').innerHTML = html;
+      const html = setupHtml(sample, choice, hung, this.host.base, begin, at, seen);
+      const card = $('card'), scrolled = card.querySelector('.rules.own')?.scrollTop ?? 0, kept = [...card.querySelectorAll<HTMLImageElement>('.setup img')];
+      if (first) this.host.card(html); else card.innerHTML = html;
       first = false;
-      $('card').querySelector<HTMLElement>(focus || '#go')?.focus();
-      $('card').querySelector('details')!.ontoggle = (e) => { open = (e.target as HTMLDetailsElement).open; };
+      // the pictures already shown are used again, and the thirteen rules stay where they were scrolled to
+      for (const img of card.querySelectorAll<HTMLImageElement>('.setup img')) { const i = kept.findIndex((k) => k.src === img.src); if (i >= 0) img.replaceWith(kept.splice(i, 1)[0]!); }
+      const own = card.querySelector('.rules.own');
+      if (own) own.scrollTop = scrolled;
+      ($('card').querySelector<HTMLElement>(focus || '.setup-foot .big-btn') ?? $('go')).focus({ preventScroll: true });
+      const to = (id: StepId | 'how') => { at = id; seen = id === 'how' ? '' : chosenKey(id, choice); sounds.pick(); draw(); };
+      for (const b of $('card').querySelectorAll<HTMLElement>('[data-to]')) b.onclick = () => to(b.dataset.to as StepId | 'how');
+      for (const b of $('card').querySelectorAll<HTMLElement>('[data-go]')) b.onclick = () => to(SETUP_STEPS[SETUP_STEPS.findIndex(([id]) => id === at) + Number(b.dataset.go)]![0]);
       $('home').onclick = () => { keepChoice(choice); this.host.title(); };
       $('go').onclick = () => { keepChoice(choice); if (choice.start === 'custom') this.pack(owned, have, rules(), start); else start(EMPTY); };
       const each = (name: string, act: (v: string) => void) => {
-        for (const b of $('card').querySelectorAll<HTMLElement>(`[data-${name}]`)) b.onclick = () => { const v = b.dataset[name]!; act(v); sounds.pick(); draw(`[data-${name}="${v}"]`); };
+        for (const b of $('card').querySelectorAll<HTMLElement>(`[data-${name}]`)) b.onclick = () => {
+          const v = b.dataset[name]!;
+          if (b.classList.contains('setup-pick')) seen = v; // told in the panel, open or not
+          if (!b.classList.contains('closed')) act(v);
+          sounds.pick();
+          draw(`[data-${name}="${v}"]`);
+        };
       };
       each('theme', (id) => { choice = { ...choice, collection: id, seal: choice.seal === id ? null : choice.seal }; });
       each('seal', (id) => { choice = { ...choice, seal: id === 'none' ? null : id }; });
@@ -243,6 +258,23 @@ export class CampaignUi {
     this.host.stop();
     this.host.title();
   };
+
+  /** Ended by the player. With a painting hung, it is told and counted as any campaign that ends; with none, there is nothing to tell. */
+  end(saved = false): void {
+    if (saved) this.c = this.saved();
+    const c = this.c;
+    this.friendNext = false;
+    this.keepEvery(false);
+    if (this.round) this.round.over = true;
+    this.round = null;
+    this.host.stop();
+    writeMid(null);
+    writeSave(null);
+    if (!c || !c.gallery.some((h) => h.met !== false)) { this.c = null; this.host.title(); return; }
+    c.phase = 'done';
+    const pay = { base: 0, pace: 0, time: 0, whole: 0, clean: 0, rules: 0, total: 0 };
+    this.result({ ended: true, met: false, lost: true, won: false, gold: false, pay, reward: null, score: 0, settled: false, noRoom: false }, c.art[0]!, 0, null, null, null, '');
+  }
 
   private choose(): void {
     const c = this.c!;
@@ -417,7 +449,7 @@ export class CampaignUi {
       host.show(c.run, 'campaign');
       $('go').onclick = () => this.shop();
     }
-    $('go').focus();
+    $('go').focus({ preventScroll: true }); // a long card opens at its top
   }
 
   /** Notes the campaign among those played, and tells what it gave on each track. */

@@ -114,7 +114,7 @@ export interface Save {
   seal?: string;
 }
 export interface Pay { base: number; pace: number; time: number; whole: number; clean: number; /** More, or less, by the rules of the campaign. */ rules: number; total: number }
-export interface Outcome { met: boolean; lost: boolean; won: boolean; gold: boolean; pay: Pay; reward: Reward | null; score: number;
+export interface Outcome { /** Ended by the player, from the pause card or Your progress (v0.114). */ ended?: boolean; met: boolean; lost: boolean; won: boolean; gold: boolean; pay: Pay; reward: Reward | null; score: number;
   /** The goal was reached before the end, so the rest placed itself. */ settled: boolean; /** The prize was a supply, with no room for it. */ noRoom: boolean }
 
 /** A bigger canvas, with clocks and goal to match. */

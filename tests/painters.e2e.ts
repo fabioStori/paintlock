@@ -34,15 +34,19 @@ const started = (page: Page) => page.waitForFunction(() => { const g = (window a
 test('a closed preset names both ways it opens, with how far its deed is; the deed done opens it', async ({ page }) => {
   const errors = await open(page, { 'paintlock.deeds': JSON.stringify({ group: 3, hung: 0 }), 'paintlock.presets': '[]', 'paintlock.paintbox': '[]' });
   await page.click('#campaign');
-  const mosaicist = page.locator('#card [data-start="mosaicist"]');
-  await expect(mosaicist).toBeDisabled();
-  await expect(mosaicist).toContainText('Opens: keep Strong Glue and Block Print in your paintbox; or place a group of 6 joined pieces');
-  await expect(page.locator('#card [data-start="framer"]')).toContainText('or hang 5 paintings in gold (0 of 5)');
+  await page.click('[data-to="painter"]');
+  const mosaicist = page.locator('#card [data-start="mosaicist"]'), tell = page.locator('.setup-tell');
+  await expect(mosaicist).toHaveClass(/closed/);
+  await mosaicist.click();
+  await expect(tell).toContainText('Opens: keep Strong Glue and Block Print in your paintbox; or place a group of 6 joined pieces');
+  await page.click('#card [data-start="framer"]');
+  await expect(tell).toContainText('or hang 5 paintings in gold (0 of 5)');
   await page.evaluate(() => localStorage.setItem('paintlock.deeds', JSON.stringify({ group: 6 })));
   await page.reload();
   await page.waitForSelector('#campaign');
   await page.click('#campaign');
-  await expect(page.locator('#card [data-start="mosaicist"]')).toBeEnabled();
+  await page.click('[data-to="painter"]');
+  await expect(mosaicist).not.toHaveClass(/closed/);
   expect(errors).toEqual([]);
 });
 

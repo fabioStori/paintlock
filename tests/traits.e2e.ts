@@ -17,10 +17,11 @@ const open = async (page: Page, settings = '{"lessons":false}') => {
 test('a collection’s way is shown as it is chosen, as the campaign begins, and on the pause card', async ({ page }) => {
   const errors = await open(page);
   await page.click('#campaign');
-  await expect(page.locator('#card [data-theme="water"] .way')).toHaveText('Still water');
+  await page.click('[data-to="paintings"]');
+  await page.click('#card [data-theme="monet"]');
+  await expect(page.locator('.setup-tell .way')).toContainText('Open air: The flow takes');
   await page.click('#card [data-theme="water"]');
-  await expect(page.locator('#card [data-theme="water"] .way')).toContainText('Still water: The flow takes');
-  await expect(page.locator('#card [data-theme="monet"] .way')).toHaveText('Open air');
+  await expect(page.locator('.setup-tell .way')).toContainText('Still water: The flow takes');
   await page.screenshot({ path: 'test-results/t-setup.png' });
   await page.click('#go');
   await page.click('[data-door="0"]');

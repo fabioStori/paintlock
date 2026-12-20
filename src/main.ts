@@ -16,8 +16,8 @@ import { fromQuery } from './core/custom';
 import { settling } from './levels';
 import { sortable } from './drag';
 import { phone, say, short, touch, watch } from './device';
-import { pips, tile } from './icons';
-import { bindGuide, CROSS, guideHtml, readyHtml, turnTo, type Page } from './guide';
+import { CROSS, pips, tile } from './icons';
+import { bindGuide, guideHtml, readyHtml, turnTo, type Page } from './guide';
 import { ACT_ENDS, STANDARD, START_BOOSTERS, type Art } from './core/campaign';
 import { dayKey, dayNumber } from './core/daily';
 import { booster, bossOf, curio, gentle, veilKind, type BossRules, type Eye, type ShelfId } from './core/items';
@@ -554,7 +554,7 @@ async function main(): Promise<void> {
     if (m === 'ledger') { ledger(); return; }
     if (m === 'hall') { hall(); return; }
     if (m === 'looks') { looks(); return; }
-    if (m === 'patches') { newsRead(); patches(); return; }
+    if (m === 'patches') { newsRead(); document.querySelector('#patches .home-new')?.remove(); patches(); return; }
     if ((m === 'daily' || m === 'arcade' || m === 'custom') && !isOpened(m, opened())) return; // closed: not a button, but a key could still ask
     tried(m);
     menu.close();
@@ -732,16 +732,21 @@ async function main(): Promise<void> {
   function startCampaign(): void {
     if (camp.saved()) { unlockAudio(); camp.resume(); } else taught('campaign', newCampaign);
   }
+  /** A button that ends something asks for a second press. */
+  function twice(b: HTMLElement, act: () => void): void {
+    let since = 0; // a double-click is not a second thought
+    b.onclick = () => { if (b.dataset.sure) { if (performance.now() - since > 400) act(); return; } since = performance.now(); b.dataset.sure = '1'; b.textContent = 'End it? Press again'; sounds.pick(); };
+  }
   /** Your progress: where the campaign stands, and the next step on each track (the paintbox, the gallery, the collections, the ladder). */
   function ledger(): void {
     const save = camp.saved(), owned = paintbox();
     const steps = nextStepsHtml(nearestPreset(owned, openPresets(keptOpen(), owned).map((s) => s.id), canKeep, feats()), budget(progress()), [Object.keys(gallery()).length, art.length], wonIn(), topStep(), ladderClimbed(), nextOpenHtml(nextToOpen(deeds(), opened())) + (choiceWaiting() ? '' : chooseRowHtml(false, ...closedCounts())), choiceWaiting() ? chooseRowHtml(true, 0, 0) : '');
     const where = save ? `Painting ${save.nextUp + 1} of ${STANDARD.length}, ${save.step !== null ? stepName(save.step) : difficultyOf(save.rules).name}` : `${STANDARD.length} paintings, 3 bosses, saved as you go`;
     card(`<h2>Your progress</h2><section class="camp-panel" aria-label="Campaign">${routeHtml(save)}<p${save ? '' : ' class="camp-blurb"'}>${where}</p>${steps}</section>
-      <div class="row"><button class="quiet" id="home">Back</button>${save ? '<button class="quiet" id="fresh">New campaign</button>' : ''}<button class="big-btn" id="ledger-go">${save ? 'Continue the campaign' : 'Start the campaign'}</button></div>`);
+      <div class="row"><button class="quiet" id="home">Back</button>${save ? '<button class="quiet" id="end-campaign">End campaign</button>' : ''}<button class="big-btn" id="ledger-go">${save ? 'Continue the campaign' : 'Start the campaign'}</button></div>`);
     $('home').onclick = title;
     $('ledger-go').onclick = startCampaign;
-    if (save) $('fresh').onclick = () => { if ($('fresh').dataset.sure) newCampaign(); else { $('fresh').dataset.sure = '1'; $('fresh').textContent = 'Give up the saved one? Press again'; } };
+    if (save) twice($('end-campaign'), () => { unlockAudio(); camp.end(true); });
     document.getElementById('book')?.addEventListener('click', () => {
       card(bookHtml(owned, openPresets(keptOpen(), owned).map((s) => s.id), budget(progress()), feats()));
       $('home').onclick = ledger;
@@ -771,7 +776,6 @@ async function main(): Promise<void> {
   /** The notices by the door: the patch notes, a copy of the play log to send, and the credits. */
   function patches(): void {
     card(patchesHtml());
-    $('home').insertAdjacentHTML('beforebegin', '<button class="quiet" id="log">Copy my log</button><a class="quiet-link" href="./licenses.txt" target="_blank" rel="noopener">Credits</a>');
     $('log').onclick = async () => {
       const log = JSON.stringify(playRecord(VERSION));
       $('log').textContent = await navigator.clipboard.writeText(log).then(() => 'Copied. Paste it in a message', () => 'This browser blocked copying');
@@ -1003,10 +1007,12 @@ async function main(): Promise<void> {
     if (s && !quiet) s.send({ t: 'pause', on: true });
     const leave = mode === 'campaign' ? 'Save and quit' : s ? (s.guest ? 'Leave' : s.link ? 'Save and leave' : 'Save and quit') : 'Quit';
     const drawPause = () => {
-      card(`<h2>Paused</h2>${s && quiet ? `<p>${esc(s.names[1 - s.me]!)} paused the game</p>` : ''}${aimOf()}${rulesOf() ? `<details class="how lessons"${rules ? ' open' : ''}><summary>${foldName(rulesOf())}</summary>${rulesOf()}</details>` : ''}${s ? duo.pauseHtml() : ''}${trackLine() ? `<p class="small track-line">${esc(trackLine())}</p>` : ''}<div class="row"><button class="quiet" id="quit">${leave}</button>${mode === 'campaign' ? `<button class="quiet" id="friend-next" aria-pressed="${camp.friendNext}" title="A second player joins this campaign once this painting is done">A friend joins next</button>` : ''}<button class="quiet" id="pause-prefs">Settings</button><button class="quiet" data-guide>Guide</button><button class="big-btn" id="go">Resume</button></div>`, true); // opaque, so pausing gives no free look
+      card(`<h2>Paused</h2>${s && quiet ? `<p>${esc(s.names[1 - s.me]!)} paused the game</p>` : ''}${aimOf()}${rulesOf() ? `<details class="how lessons"${rules ? ' open' : ''}><summary>${foldName(rulesOf())}</summary>${rulesOf()}</details>` : ''}${s ? duo.pauseHtml() : ''}${trackLine() ? `<p class="small track-line">${esc(trackLine())}</p>` : ''}<div class="row"><button class="quiet" id="quit">${leave}</button>${mode === 'campaign' ? `<button class="quiet" id="end-campaign" title="Ends this campaign for good. What you hung stays in the gallery">End campaign</button><button class="quiet" id="friend-next" aria-pressed="${camp.friendNext}" title="A second player joins this campaign once this painting is done">A friend joins next</button>` : ''}<button class="quiet" id="pause-prefs">Settings</button><button class="quiet" data-guide>Guide</button><button class="big-btn" id="go">Resume</button></div>`, true); // opaque, so pausing gives no free look
       $('go').onclick = () => resume();
       $('pause-prefs').onclick = () => { sounds.pick(); drawPrefs(); };
       $('quit').onclick = mode === 'campaign' ? camp.quit : s ? () => duo.leave() : title;
+      const end = document.getElementById('end-campaign');
+      if (end) twice(end, () => camp.end());
       const friend = document.getElementById('friend-next');
       if (friend) friend.onclick = () => { camp.friendNext = !camp.friendNext; friend.setAttribute('aria-pressed', String(camp.friendNext)); sounds.pick(); };
       if (s) duo.bindPause($('card'));

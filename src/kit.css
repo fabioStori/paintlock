@@ -150,8 +150,6 @@ button { font-family: var(--font); font-weight: 600; }
 .hung.close .seal-on .seal-mark { width: 34px; height: 34px; }
 .seal-mark { width: 40px; height: 40px; flex: none; }
 .seal-mark.small { width: 18px; height: 18px; vertical-align: -3px; }
-.stock.seal { align-items: center; }
-.stock.seal > .seal-mark { width: 44px; height: 44px; margin: 0 4px; }
 
 /* ---- choosing the next canvas: a header strip, then the canvases themselves, large, straight on the backdrop */
 #card:has(> .choose) { width: min(1180px, calc(100vw - 32px)); background: none; box-shadow: none; padding: 16px 0 12px; color: var(--on-ground); animation: none; }

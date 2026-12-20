@@ -31,11 +31,16 @@ const slam = async (page: Page) => {
 };
 const started = (page: Page) => page.waitForFunction(() => { const g = (window as any).__game; return g.round && g.view.round === g.round && !g.view.blocked && !g.round.over; });
 
-test('before any collection is won, the setup has no seals yet: one thing at a time', async ({ page }) => {
+test('before any collection is won, the seals are there to see, each saying how it opens (v0.114)', async ({ page }) => {
   const errors = await open(page);
   await page.click('#campaign');
-  await expect(page.locator('#card h3', { hasText: /^Seal/ })).toHaveCount(0);
-  await expect(page.locator('#card [data-seal]')).toHaveCount(0);
+  await page.click('[data-to="seal"]');
+  await expect(page.locator('#card [data-seal]')).toHaveCount(16); // none, and one for each collection with a way
+  await expect(page.locator('#card [data-seal].closed')).toHaveCount(15);
+  await expect(page.locator('.setup-tell')).toContainText('Win a campaign in a collection and its seal is yours');
+  await page.click('#card [data-seal="water"]');
+  await expect(page.locator('.setup-tell')).toContainText('Opens: win a campaign in Waters');
+  await expect(page.locator('#card [data-seal="none"]')).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });
 
@@ -43,17 +48,22 @@ test('a seal is chosen on the setup, named as the campaign begins and on the pau
   const errors = await open(page, { 'paintlock.won': JSON.stringify(['water']), 'paintlock.campaign': JSON.stringify({ collection: 'water' }) }, '?target=200');
   await page.click('#campaign');
   // its own collection's way plays in full already: its seal is not offered
-  await expect(page.locator('#card [data-seal="water"]')).toHaveCount(0);
+  await page.click('[data-to="seal"]');
+  await expect(page.locator('#card [data-seal="water"]')).toHaveClass(/closed/);
+  await page.click('[data-to="paintings"]');
   await page.click('#card [data-theme="vangogh"]');
+  await page.click('[data-to="seal"]');
   await page.click('#card [data-seal="water"]');
   // choosing the seal's own collection puts the seal back
+  await page.click('[data-to="paintings"]');
   await page.click('#card [data-theme="water"]');
-  await expect(page.locator('#card [data-seal="none"]')).toHaveCount(0);
   await page.click('#card [data-theme="vangogh"]');
+  await page.click('[data-to="seal"]');
+
   await expect(page.locator('#card [data-seal="none"]')).toHaveAttribute('aria-pressed', 'true');
   await page.click('#card [data-seal="water"]');
   await expect(page.locator('#card [data-seal="water"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#card [data-seal="water"]')).toContainText('0.6 seconds longer');
+  await expect(page.locator('.setup-tell')).toContainText('0.6 seconds longer');
   await page.click('#go');
   await page.click('[data-door="0"]');
   await expect(page.locator('#banner')).toContainText('Seal of Waters');

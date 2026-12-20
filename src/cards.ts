@@ -4,7 +4,7 @@ import { COLLECTIONS, collection, EXHIBITION, EXHIBITION_OPENS, exhibitionOpen, 
 import { ALL_BOSSES, BOARDS, boardName, SPLITS, type Custom } from './core/custom';
 import { CUT_NAMES, CUTS, type CutStyle } from './core/cut';
 import type { DailyLog } from './core/daily';
-import { DIFFICULTIES, difficultyOf, HELP_SPARES, RULE_NAMES, ruleValue, STEP_ADDS, stepName, STEPS, TOP_STEP, type Rules } from './core/difficulty';
+import { difficultyOf, HELP_SPARES, STEP_ADDS, stepName, TOP_STEP, type Rules } from './core/difficulty';
 import { BOOSTERS, booster, CURIO_SHELVES, curio, shelvesOf, fill, polishCost, practiceText, shelfOf, SHELVES, worth, type Boss, type Booster, type Curio, type ShelfId } from './core/items';
 import { SHAPE_NAMES, type Layout } from './core/layout';
 import { SUBJECTS, type Subject } from './core/marks';
@@ -12,9 +12,9 @@ import { budget, COINS_PER_POINT, cost, levelOf, polishPoints, MOST_COINS, MOST_
 import type { Round } from './core/round';
 import { arcadePlan, BOOSTER_SLOTS, CURIO_SLOTS, SHELF_SIZE, type Offer, type Pick, type Run } from './core/run';
 import { say } from './device';
-import { pips, shelfIcon, tile } from './icons';
+import { CROSS, pips, shelfIcon, tile } from './icons';
 import { PATCHES, VERSION } from './patches';
-import { choiceRules, notesOf, shopSchools as schools, type BeginWith, type Choice, type Frame } from './store';
+import { notesOf, shopSchools as schools, type Frame } from './store';
 import { counted, deedSoFar, missing, NO_FEATS, STARTS, type Feats, type Start, type StartId } from './core/starts';
 import { choosableOf, type Opening, type Toward } from './core/opens';
 import type { OpenChoice } from './store';
@@ -38,7 +38,7 @@ const note = (id: string, text: string): string => `<span class="named">${tile(i
 
 const SUBJECT_NAMES: Record<Subject, string> = { face: 'faces', tree: 'trees or plants' };
 
-const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+export const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** A painting's prize, and what it is. */
 export function prizeText(r: Reward): string {
   switch (r.kind) {
@@ -89,80 +89,13 @@ export function rulesText(r: Rules): string {
 export function alikeText(help: number): string {
   return help ? `A piece dropped on the place of a look-alike goes back at no cost.${help > 1 ? ' While you hold one, the places of its look-alikes are outlined.' : ''}` : 'No help with look-alikes: a wrong place is a mistake.';
 }
-/** Difficulty and collection, before anything is packed. The rules of a campaign are told on the same card. */
-export function setupHtml(c: Campaign, pick: Choice, hung: Record<string, Frame>, base: string, begin: Begins, newcomer: boolean): string {
-  const rules = choiceRules(pick), kinds = [...new Set(COLLECTIONS.map((x) => x.kind))];
-  const chip = (x: Collection) => {
-    const list = paintingsIn(x.id, c.art).map((i) => c.art[i]!), n = list.filter((a) => hung[a.id]).length, face = list.find((a) => hung[a.id]) ?? list[0]!;
-    // closed: a plain note on how it opens, not a button (DESIGN-RULES §2e)
-    if (begin.closed?.includes(x.id)) return `<div class="stock theme closed" data-closed="${x.id}" role="note"><img src="${base}${face.file}" alt="" loading="lazy"><span><b>${esc(x.name)}</b><small>${esc(x.text)}</small><small class="way">Opens: your choice after a campaign</small></span></div>`;
-    return `<button class="stock theme" data-theme="${x.id}" aria-pressed="${x.id === pick.collection}"><img src="${base}${face.file}" alt="" loading="lazy"><span><b>${esc(x.name)}${begin.newly?.includes(x.id) ? ' <i class="new-mark">New</i>' : ''}</b><small>${esc(x.text)}</small>${traitOf(x.id) ? `<small class="way">${esc(traitOf(x.id)!.name)}${x.id === pick.collection ? `: ${esc(traitOf(x.id)!.text)}` : ''}</small>` : ''}<small class="count">${n} of ${list.length} hung${x.notes ? ` · notes ${notesOf(x)} of ${x.notes.length}` : ''}</small></span></button>`;
-  };
-  const won = begin.won ?? [], n = Math.min(EXHIBITION_OPENS, themedWon(won).length), open = exhibitionOpen(won), face = c.art.find((a) => hung[a.id] === 'gold') ?? c.art.find((a) => hung[a.id]) ?? c.art[0]!;
-  const exhibit = `<button class="stock theme exhibit" data-theme="${EXHIBITION.id}" aria-pressed="${pick.collection === EXHIBITION.id}" ${open ? '' : 'disabled'}><img src="${base}${face.file}" alt="" loading="lazy"><span><b>${EXHIBITION.name}</b><small>${open ? `${EXHIBITION.text}. Its paintings come from those three, each act’s boss from its own collection, and painting 10 closes it` : `Opens: win a campaign in ${EXHIBITION_OPENS} different collections`}</small><small class="count">${n} of ${EXHIBITION_OPENS} collections won${won.includes(EXHIBITION.id) ? ' · Won' : ''}</small></span></button>`;
-  const top = begin.top ?? 0, step = pick.step;
-  const level = (d: (typeof DIFFICULTIES)[number]) => d.id === 'studio'
-    ? `<button class="stock level" data-level="studio" aria-pressed="${pick.difficulty === 'studio'}"><span><b>The ladder</b><small>The usual rules at step 0, and a step harder each time you win at the highest open. Step ${top} of ${TOP_STEP} open</small></span></button>`
-    : `<button class="stock level" data-level="${d.id}" aria-pressed="${d.id === pick.difficulty}"><span><b>${d.name}</b><small>${d.text}</small></span></button>`;
-  const ladder = `<div class="rules ladder"><div class="stock step"><span><b>${stepName(step)}</b><small>${step ? STEP_ADDS[step - 1] : 'The usual rules'}</small></span><button data-climb="-1" ${step > 0 ? '' : 'disabled'} aria-label="A step lower">−</button><button data-climb="1" ${step < top ? '' : 'disabled'} aria-label="A step higher">+</button></div>
-    ${step > 1 ? `<p class="small">With the steps below: ${esc(STEP_ADDS.slice(0, step - 1).map((s, i) => (i ? s[0]!.toLowerCase() + s.slice(1) : s)).join('; '))}.</p>` : ''}<p class="small">${step === top ? (top < TOP_STEP ? `Win a campaign here to open Step ${top + 1}. ${esc(STEP_ADDS[top]!)}.` : 'The top step.') : `Step ${top} is open.`}</p><p class="rules">${rulesText(rules)}</p></div>`;
-  const own = pick.difficulty === 'studio' ? ladder : pick.difficulty !== 'own' ? `<p class="rules">${rulesText(rules)}</p>` : `<div class="rules own">${(Object.keys(STEPS) as (keyof typeof STEPS)[]).map((k) => {
-    const [least, most, by] = STEPS[k], v = rules[k];
-    return `<div class="stock step"><span><b>${ruleValue(k, v)}</b><small>${RULE_NAMES[k]}</small></span><button data-rule="${k},${-by}" ${v > least ? '' : 'disabled'} aria-label="${RULE_NAMES[k]}: less">−</button><button data-rule="${k},${by}" ${v < most ? '' : 'disabled'} aria-label="${RULE_NAMES[k]}: more">+</button></div>`;
-  }).join('')}</div>`;
-  return `<h2>New campaign</h2>
-    <details class="how" ${newcomer ? 'open' : ''}><summary>How a campaign works</summary>${howHtml(c)}</details>
-    <h3>Difficulty</h3><div class="stocks four">${DIFFICULTIES.filter((d) => d.id !== 'master').map(level).join('')}</div>${own}
-    <h3>Levels a painting <small>a trial: fewer levels join a painting's parts, and their clocks, a little shorter: more of the canvas open goes faster</small></h3><div class="stocks four">${LEVEL_CHOICES.map(([n, name, text]) => `<button class="stock level" data-levels="${n}" aria-pressed="${n === pick.levels}"><span><b>${name}</b><small>${text}</small></span></button>`).join('')}</div>
-    <h3>How you begin <small>a preset, with its tools and a rule of its own; or Custom, your paintbox packed with points</small></h3>
-    ${startsHtml(pick.start, begin)}
-    ${sealsHtml(pick, won)}
-    <h3>Paintings <small>each collection plays its own way, and each boss beaten in it tells you a little more about its subject</small></h3>
-    ${kinds.map((k) => `<div class="themes" role="group" aria-label="${k}">${k === 'All' ? '' : `<h4>By ${k.toLowerCase()}</h4>`}<div class="stocks">${COLLECTIONS.filter((x) => x.kind === k).map(chip).join('')}${k === 'All' ? exhibit : ''}</div></div>`).join('')}
-    <div class="row foot-row"><button class="quiet" id="home">Menu</button><button class="quiet" data-guide>Guide</button><button class="big-btn" id="go">${pick.start === 'custom' ? 'Pack your paintbox' : 'Start'}</button></div>`;
-}
 /** On the pause card: the seal this campaign was begun with, and the way it lends (v0.112). */
 export const sealLineHtml = (id: string): string => `<p class="way-line seal-line">${sealMark(id, true)} <b>The seal of ${esc(collection(id).name)} · ${esc(sealOf(id)!.name)}.</b> ${esc(sealOf(id)!.text)}.</p>`;
 /** A collection's seal (v0.112): a vermilion seal with its letters, as printers and collectors marked their sheets. */
 export const sealMark = (id: string, small = false): string => `<svg class="seal-mark${small ? ' small' : ''}" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="5" fill="#c8372d"/><rect x="7" y="7" width="26" height="26" rx="3" fill="none" stroke="#fbe9dc" stroke-width="2"/><text x="20" y="${(SEAL_LETTERS[id] ?? '').length > 1 ? 26 : 27.5}" font-size="${(SEAL_LETTERS[id] ?? '').length > 1 ? 15 : 20}" font-weight="700" fill="#fbe9dc" text-anchor="middle" font-family="Georgia, serif">${esc(SEAL_LETTERS[id] ?? '')}</text></svg>`;
-/** The setup's seals (v0.112): one chosen, or none, among the collections won but the one played. Nothing before a win: one system at a time (the win's card tells it). */
-function sealsHtml(pick: Choice, won: readonly string[]): string {
-  const ids = won.filter((id) => sealOf(id) && id !== pick.collection);
-  const head = '<h3>Seal <small>a collection you have won lends its way to this campaign, lighter: its numbers halved</small></h3>';
-  if (!ids.length) return '';
-  const tile = (id: string) => {
-    const s = sealOf(id)!;
-    return `<button class="stock seal" data-seal="${id}" aria-pressed="${pick.seal === id}">${sealMark(id)}<span><b>The seal of ${esc(collection(id).name)}</b><small class="way">${esc(s.name)}: ${esc(s.text)}</small></span></button>`;
-  };
-  return `${head}<div class="stocks seals"><button class="stock seal" data-seal="none" aria-pressed="${!pick.seal}"><span><b>No seal</b><small>The campaign as it is</small></span></button>${ids.map(tile).join('')}</div>`;
-}
 /** On the pause card: the way this painting plays, from the collection it belongs to (v0.108). */
 export const wayHtml = (t: Trait, from: string): string => `<p class="way-line"><b>The way of ${esc(from)} · ${esc(t.name)}.</b> ${esc(t.text)}.</p>`;
-const LEVEL_CHOICES: [number, string, string][] = [[3, '3 levels', 'The usual: a part at a time'], [2, '2 levels', 'The first two parts together on a clock 10% shorter, then the last; goals 10% lower'], [1, '1 level', 'The whole painting on one clock, 20% shorter; goals 35% lower']];
-/** What the ways to begin need to know: the presets open, the tools kept, those opened since last time, and the points for Custom (false: nothing to pack yet; left out: no Custom, as for two players). */
-export interface Begins { open: readonly StartId[]; owned: readonly string[]; fresh?: readonly StartId[]; points?: number | false; /** Collections won, for the Exhibition. */ won?: readonly string[]; /** The highest step of the ladder open. */ top?: number; /** The highest step won with each way of beginning. */ best?: Record<string, number>; /** Collections not yet open (v0.109). */ closed?: readonly string[]; /** Collections opened by a choice and not yet played: marked New. */ newly?: readonly string[]; /** Whether a campaign's shop can offer a tool now (its school open). */ canKeep?: (tool: string) => boolean; /** What has been done, for the presets' deeds. */ feats?: Feats }
-/** The ways to begin: Bare canvas, the presets, and Custom; a locked preset names the tools it still needs. */
-export const startsHtml = (chosen: BeginWith, b: Begins): string => `<div class="stocks starts">${startHtml(null, chosen, b)}${STARTS.map((s) => startHtml(s, chosen, b)).join('')}${b.points === undefined ? '' : ownPackHtml(chosen, b.points, stepWon(b, 'custom'))}</div>`;
-const list = (names: string[]) => names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
-/** A way to begin: its tools, supplies and rule, or what opens it. */
-function startHtml(s: Start | null, chosen: BeginWith, b: Begins): string {
-  if (!s) return `<button class="stock start" data-start="none" aria-pressed="${chosen === null}"><span><b>Bare canvas</b><small>No tools to begin with: buy them all in the shop</small>${stepWon(b, 'bare') ? `<small class="count">${stepWon(b, 'bare')}</small>` : ''}</span></button>`;
-  const open = b.open.includes(s.id), fresh = b.fresh?.includes(s.id) ? '<b class="fresh">New</b> · ' : '';
-  const what = [`${list(s.tools.map((id) => curio(id).name))}${s.polish ? ', polished' : ''}`, s.supplies ? `${list(s.supplies.map((id) => booster(id).name))} in the supplies` : '', s.rule ?? ''].filter(Boolean).join('. ');
-  // a tool whose school is still closed (v0.109) cannot be kept yet: the chip names the school to choose first
-  const need = missing(s, b.owned), shut = [...new Set(need.filter((id) => b.canKeep && !b.canKeep(id)).map((id) => SHELVES[shelvesOf(id)[0] ?? shelfOf(id)].name))];
-  const deed = s.deed ? `; or ${esc(lower(s.deed.text))}${counted(s) ? ` (${deedSoFar(s, b.feats ?? NO_FEATS)} of ${s.deed.need})` : ''}` : '';
-  const how = `Opens: keep ${esc(list(need.map((id) => curio(id).name)))} in your paintbox${shut.length ? `, once ${esc(list(shut))} ${shut.length > 1 ? 'are' : 'is'} open` : ''}${deed}`;
-  return `<button class="stock start" data-start="${s.id}" aria-pressed="${chosen === s.id}" ${open ? '' : 'disabled'}>${tile(s.tools[0]!, s.polish?.[s.tools[0]!] ?? 1)}<span><b>${esc(s.name)}</b><small>${open ? esc(what) : how}</small><small class="count">${fresh}${esc(s.suits)}${stepWon(b, s.id) ? ` · ${stepWon(b, s.id)}` : ''}</small></span></button>`;
-}
-/** The mark of the highest step won with a way of beginning. */
-const stepWon = (b: Begins, id: string): string => (b.best?.[id] ? `<b class="step-won">Won to Step ${b.best[id]}</b>` : '');
-/** Custom: the paintbox, packed with points. */
-function ownPackHtml(chosen: BeginWith, points: number | false, won = ''): string {
-  return `<button class="stock start" data-start="custom" aria-pressed="${chosen === 'custom'}" ${points === false ? 'disabled' : ''}><span><b>Custom</b><small>${points === false ? 'Opens: finish a campaign, won or lost, to keep tools for it' : 'Your paintbox: spend points on tools you have kept, supplies and coins. No rule of its own'}</small>${points === false ? '' : `<small class="count">${points} points${won ? ` · ${won}` : ''}</small>`}</span></button>`;
-}
-/** Presets the tools kept would open, said under the keep buttons. */
-/** Presets the tools chosen would open, each shown as it opens. */
+export const list = (names: string[]) => names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
 /** Ways to play that opened just now (v0.107), each with what it is and where it is. */
 export const openedHtml = (list: readonly Opening[]): string => list.map((o) => `<div class="unlock big opened"><span class="way-mark" aria-hidden="true">${WAY_ICONS[o.id]}</span><div><b>Opens: ${esc(o.name)}</b><span>${esc(o.what)}. It is on the menu now.</span></div></div>`).join('');
 /** A new kind of canvas, drawn small: a Study smaller, a Master copy with its painting, an Underpainting with pieces in. */
@@ -235,18 +168,9 @@ export function tracksHtml(t: Tracks, more: readonly (readonly [string, string])
   const s = t.step, climbLine = s ? (s.won ? `Won at ${stepName(s.at)}.${s.opened === 'top' ? ' The top step: the ladder is climbed.' : s.opened !== null ? ` Step ${s.opened} is open.` : ''}` : `Played at ${stepName(s.at)}.${s.at === s.top && s.top < TOP_STEP ? ` Win here to open Step ${s.top + 1}.` : ''}`) + (s.raised && s.at >= 1 ? ` ${plural(s.raised, 'painting')} now in the ${STEP_FRAMES[s.at - 1]!.name} frame.` : '') : '';
   const opened = s?.opened === 'top' ? `<div class="unlock big"><span class="mini step-mark">${TOP_STEP}</span><div><b>The ladder is climbed</b><span>Every step won, up to Step ${TOP_STEP}</span></div></div>` : s && s.opened !== null ? `<div class="unlock big"><span class="mini step-mark">${s.opened}</span><div><b>Step ${s.opened} opens</b><span>${esc(STEP_ADDS[s.opened - 1]!)}</span></div></div>` : '';
   if (climbLine) more = [['Ladder', climbLine], ...more];
-  return `<section class="tracks" aria-label="What this campaign gave">${opened}${t.won ? `<div class="unlock big"><img class="mini" src="${t.won.img}" alt=""><div><b>Collection won: ${esc(t.won.name)}</b><span>The first campaign you have won with its paintings.${t.won.seal && sealOf(t.won.seal) ? ` ${sealMark(t.won.seal, true)} Its seal is yours: on the setup it lends ${esc(sealOf(t.won.seal)!.name)} to a campaign in another collection, lighter.` : ''}</span></div></div>` : ''}
+  return `<section class="tracks" aria-label="What this campaign gave">${opened}${t.won ? `<div class="unlock big"><img class="mini" src="${t.won.img}" alt=""><div><b>Collection won: ${esc(t.won.name)}</b><span>The first campaign you have won with its paintings.${t.won.seal && sealOf(t.won.seal) ? ` ${sealMark(t.won.seal, true)} Its seal is yours: on the Seal step of a new campaign it lends ${esc(sealOf(t.won.seal)!.name)} to a campaign in another collection, lighter.` : ''}</span></div></div>` : ''}
     ${dl([['Paintbox', t.points], ['Gallery', here + where], ...more])}</section>`;
 }
-function howHtml(c: Campaign): string {
-  const bosses = STANDARD.flatMap((p, i) => (p.boss ? [i + 1] : []));
-  return `${routeHtml(c)}
-    <dl class="plain"><dt>Aim</dt><dd>Finish <b>${STANDARD.length} paintings</b>. Numbers ${bosses.slice(0, -1).join(', ')} and ${bosses[bosses.length - 1]} are bosses.</dd>
-    <dt>Each painting</dt><dd>${c.levelCount === 1 ? '<b>One level</b>, the whole painting on one clock, and <b>one goal</b>.' : `<b>${c.levelCount} levels</b>, each with its own clock, and <b>one goal</b> for all ${c.levelCount === 2 ? 'both' : 'three'} together.`} Out of time? The holes are filled in grey and you play on.</dd>
-    <dt>Goals</dt><dd>Reach the goal to go on to the next painting. <b>Miss it and the campaign ends.</b></dd>
-    <dt>If it ends</dt><dd>You keep looks, the gallery, and <b>a tool for your paintbox</b>, one more for each boss beaten. What is in the paintbox is yours for good: pack it with Custom, and it opens presets.</dd></dl>`;
-}
-
 /** Every tool there is, each once, under the first school it belongs to. */
 export const BOOK: readonly string[] = CURIO_SHELVES.flatMap((s) => SHELVES[s].ids.filter((id) => shelfOf(id) === s));
 /** A tool in the book: kept, with what it does, or a blank in its school's colour. */
@@ -395,10 +319,10 @@ export function overHtml(c: Campaign, o: Outcome, goal: number, unlock: LookId |
   const closing = c.rooms.length ? `<p class="callout"><b>The Exhibition is hung.</b> ${esc(list(c.rooms.map((id) => collection(id).name)))}: three collections, and their three bosses beaten. This is the end of the road. Every campaign stays open, and the paintbox and the gallery still have more to keep.</p>` : '';
   if (o.won) return `<h2>${c.rooms.length ? 'The Exhibition is hung!' : 'The gallery is complete!'}</h2>${routeHtml(c)}${closing}<p>${plural(met.length, 'painting')} hung, ${gold} in gold frames. Campaign score ${num(c.score)}.</p>
     ${wall}${label}${unlock ? unlockHtml(unlock) : ''}${opened}${keepHtml(keep)}${tracks ? tracksHtml(tracks) : ''}<div class="row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">New campaign</button></div>`;
-  return `<h2>${num(Math.max(1, goal - o.score))} short</h2>${routeHtml(c)}
-    <p>${num(o.score)} of ${num(goal)}: the goal was missed, so the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.</p>
+  return `<h2>${o.ended ? 'Campaign ended' : `${num(Math.max(1, goal - o.score))} short`}</h2>${routeHtml(c)}
+    <p>${o.ended ? `You ended it with ${plural(met.length, 'painting')} hung, and a score of ${num(c.score)}.` : `${num(o.score)} of ${num(goal)}: the goal was missed, so the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.`}</p>
     ${advice ? tipHtml(advice) : ''}${opened}${keepHtml(keep)}${tracks ? tracksHtml(tracks, lost) : dl(lost)}
-    ${wall}<div class="row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">Try again</button></div>`;
+    ${wall}<div class="row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">${o.ended ? 'New campaign' : 'Try again'}</button></div>`;
 }
 
 /** Which tools go into the paintbox for good. */
@@ -584,7 +508,9 @@ export function labelHtml(a: Art, frame: Frame, base: string, step = 0, seal: st
 /** Every version so far, newest first. */
 export function patchesHtml(): string {
   const list = PATCHES.map((p) => `<section class="patch${p.version === VERSION ? ' now' : ''}"><h3><b>${p.version}</b> ${esc(p.title)}<small>${p.date}</small></h3><ul>${p.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>`).join('');
-  return `<h2>Patch notes</h2><p>You are playing Paintlock ${VERSION}.</p><div class="patches">${list}</div><div class="row"><button class="big-btn" id="home">Back</button></div>`;
+  // the close button, the log and the credits stay in sight at the top; only the notes scroll (v0.114)
+  return `<div class="news-head"><h2>Patch notes</h2><button class="shut" id="home" aria-label="Close" title="Close">${CROSS}</button></div>
+    <div class="news-sub"><p>You are playing Paintlock ${VERSION}.</p><button class="quiet" id="log">Copy my log</button><a class="quiet-link" href="./licenses.txt" target="_blank" rel="noopener">Credits</a></div><div class="patches" tabindex="0" aria-label="What changed in each version">${list}</div>`;
 }
 
 /** Campaigns played to their end, newest first. */

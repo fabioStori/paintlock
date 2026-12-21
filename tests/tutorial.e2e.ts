@@ -1,6 +1,7 @@
 ﻿// The tutorial is learned by playing: these play it by hand and never press the coach's buttons, on a computer and on a
 // phone, and check at every move that the coach says nothing that isn't on the screen.
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
 const visit = async (_page: import('@playwright/test').Page, _sel?: string) => {};
 /** A painting of the tutorial, from the guide's Try it, opened from the menu (the museum's stool is gone, v0.106). */
@@ -91,7 +92,7 @@ async function playThrough(page: Page, each: (s: string, first: boolean) => Prom
       else await page.click('#go', { timeout: 2000 }).catch(() => {}); // a card fading out may still be read
       continue;
     }
-    if (h2 === 'Acts and bosses') { await page.click('#lesson-ok', { timeout: 2000 }).catch(() => {}); continue; }
+    if (h2 === 'Acts and bosses') { await readAll(page, { timeout: 2000 }).catch(() => {}); continue; }
     if (h2 === 'Time!') { await page.click('#again', { timeout: 2000 }).catch(() => {}); continue; }
     if (h2) { await page.waitForTimeout(300); continue; }
     const s = await step(page);
@@ -140,7 +141,7 @@ test.describe('on a computer', () => {
     const errors = await open(page, true);
     await learn(page, 2);
     await page.click('#go');
-    await page.click('#lesson-ok');
+    await readAll(page);
     await started(page);
     expect(await step(page)).toBe('3-supply');
     expect(await aimed(page)).toBeNull(); // no outline on this step
@@ -221,7 +222,7 @@ test.describe('on a computer', () => {
     const errors = await open(page, true);
     for (const part of [0, 1, 2]) {
       await learn(page, part);
-      if (part === 2) { await page.click('#go'); await page.click('#lesson-ok'); }
+      if (part === 2) { await page.click('#go'); await readAll(page); }
       await started(page);
       await page.click('#skip');
       await expect(page.locator('#card h2')).toHaveText('The rules in short');

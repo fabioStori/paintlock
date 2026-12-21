@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
 const visit = async (_page: import('@playwright/test').Page, _sel?: string) => {};
 /** A painting of the tutorial, from the guide's Try it, opened from the menu (the museum's stool is gone, v0.106). */
@@ -682,9 +683,11 @@ test('briefs: a lesson once the first painting with them is chosen, then a card 
   await page.click('[data-door="0"]');
   await page.waitForSelector('#lesson-ok');
   expect(await page.locator('#card .lesson[data-lesson=briefs]').count()).toBe(1);
-  await page.locator('#card .lesson[data-lesson=briefs]').scrollIntoViewIfNeeded();
+  // several lessons come one at a time (v0.115): page on to the brief's
+  for (let i = 0; i < 8 && !(await page.locator('#card .lesson[data-lesson=briefs]').isVisible()); i++) await page.click('#lesson-ok');
+  await expect(page.locator('#card .lesson[data-lesson=briefs]')).toBeVisible();
   await shot(page, 'c30-briefs-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   await page.evaluate(() => { const r = (window as any).__game.round; r.running = true; r.briefWait = 0; });
   await expect(page.locator('#brief')).toBeVisible();
@@ -727,7 +730,7 @@ test('picture lessons: once a painting is chosen, its rules, the Sunday helper o
   await page.waitForTimeout(300);
   await shot(page, 'c23-lessons');
   expect(onDoors).toBe(rules - 2); // the Sunday helper and look-alikes are shown once, on the lesson card
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.lessons')))!)).toContain('sunday');
   await page.click('#plate');
@@ -841,7 +844,7 @@ test('boss encores: on the Old Master’s rules the boss comes with its encore, 
   await expect(page.locator('#card .callout')).toContainText(line);
   await page.waitForTimeout(300);
   await shot(page, 'c16-encore-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('paintlock.lessons')))!)).toContain(`encore:${id}`);
   expect(await page.evaluate(() => { const g = (window as any).__game; return JSON.stringify(g.round.rules) === JSON.stringify(g.camp.c.boss().rules); })).toBe(true);

@@ -182,3 +182,112 @@ body.phone #card .news-sub p { flex-basis: 100%; }
 #card .patch:first-child { margin-top: 0; }
 /* what scrolls fades at its foot, so it is plain there is more */
 #card:has(> .news-head) .patches, #card .setup .rules.own { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); padding-bottom: 26px; }
+/* Picture lessons, one at a time (v0.115): the card fits, and Next leads through them */
+.lesson-pages > .lesson[hidden] { display: none; }
+.lesson-nav { display: inline-flex; align-items: center; gap: 10px; margin: 0; }
+#card .row:has(> .lesson-nav) { flex-wrap: nowrap; align-items: center; }
+.lesson-nav > span { min-width: 4.5em; font-weight: 600; text-align: center; }
+.lesson-nav button { min-height: 44px; }
+body.short #card .lesson-pages .lesson ol { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+body.short #card .lesson-pages .lesson ol:has(> li:only-child) { grid-template-columns: minmax(0, 640px); justify-content: center; }
+body.short #card .lesson-pages .lesson li:only-child { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; align-items: center; }
+body.short #card .lesson-pages .lesson svg { width: 100%; height: 26vh; }
+body.short #card .lesson-pages .lesson li:only-child svg { height: 34vh; }
+body.short #card .lesson-pages .lesson p { font-size: min(calc(14px * var(--ts, 1)), 3.6vh); line-height: 1.3; }
+body.short #card .lesson-nav { margin: 0; }
+body.short #card:has(.lesson-pages) .row { margin-top: 2px; }
+body.short #card .lesson-off { display: none; }
+body.short #card:has(.lesson-pages) h2 { margin: 0; }
+body.short #card .lesson-pages .lesson li:only-child p { margin: 0; }
+
+/* The play-loop cards keep their main button in sight (v0.115): the result's sits on its paper, the canvas choice tightens on phones */
+#card .result-card .foot-row { background: var(--paper); box-shadow: 0 14px 0 var(--paper); margin: 14px -6px 0; bottom: -8px; }
+body.phone .result .result-art .hung img { max-height: 24vh; }
+body.phone .result .result-art .hung { margin-top: 40px; }
+body.short .result .result-art .hung img { max-height: 46vh; }
+@media (max-height: 860px) {
+  body.phone #card .camp-head .which { display: none; }
+  body.phone .choose .door > :is(.covered, img) { height: clamp(64px, 13vh, 150px); }
+  body.phone .choose .door { gap: 4px 6px; }
+  body.phone .choose .door > :is(span, small, .prize) { font-size: min(calc(12px * var(--ts, 1)), 3.6vw); padding: 2px 8px 3px; }
+  body.phone .choose .door > b { font-size: min(calc(18px * var(--ts, 1)), 5.4vw); }
+  body.phone .camp-head { padding: 8px 12px; gap: 4px 10px; }
+}
+/* where the canvases would not fit side by side over their tags, each lies on its own line: the canvas left, its tags beside it */
+body.phone.big-text .choose .doors:not(.three) > :is(.door, .door-col), body.phone.big-text .choose .doors.three > :is(.door, .door-col) { width: 100%; }
+body.phone.big-text .choose .doors { flex-direction: column; gap: 8px; }
+body.phone.big-text .choose .door { position: relative; padding: 0 0 0 calc(var(--cw, 110px) + 10px); min-height: 84px; justify-content: flex-start; align-content: center; gap: 3px 5px; text-align: left; }
+body.phone.big-text .choose .door > :is(.covered, img) { position: absolute; left: 0; top: 0; width: var(--cw, 110px); height: min(100%, 92px); margin: 0; object-position: top; }
+body.phone.big-text .choose .door > b { text-align: left; }
+body.phone.big-text .choose .door .prize { flex-direction: row; flex-wrap: wrap; gap: 0 5px; text-align: left; border-radius: 12px; }
+body.phone.big-text .choose .door .prize > span { display: inline; }
+body.short .choose .doors:not(.three) > :is(.door, .door-col), body.short .choose .doors.three > :is(.door, .door-col) { width: 100%; }
+body.short .choose .doors { flex-direction: column; gap: 8px; }
+body.short .choose .door { position: relative; padding: 0 0 0 calc(var(--cw, 110px) + 10px); min-height: 84px; justify-content: flex-start; align-content: center; gap: 3px 5px; text-align: left; }
+body.short .choose .door > :is(.covered, img) { position: absolute; left: 0; top: 0; width: var(--cw, 110px); height: min(100%, 92px); margin: 0; object-position: top; }
+body.short .choose .door > b { text-align: left; }
+body.short .choose .door .prize { flex-direction: row; flex-wrap: wrap; gap: 0 5px; text-align: left; border-radius: 12px; }
+body.short .choose .door .prize > span { display: inline; }
+@media (max-height: 700px) {
+body.phone .choose .doors:not(.three) > :is(.door, .door-col), body.phone .choose .doors.three > :is(.door, .door-col) { width: 100%; }
+body.phone .choose .doors { flex-direction: column; gap: 8px; }
+body.phone .choose .door { position: relative; padding: 0 0 0 calc(var(--cw, 110px) + 10px); min-height: 84px; justify-content: flex-start; align-content: center; gap: 3px 5px; text-align: left; }
+body.phone .choose .door > :is(.covered, img) { position: absolute; left: 0; top: 0; width: var(--cw, 110px); height: min(100%, 92px); margin: 0; object-position: top; }
+body.phone .choose .door > b { text-align: left; }
+body.phone .choose .door .prize { flex-direction: row; flex-wrap: wrap; gap: 0 5px; text-align: left; border-radius: 12px; }
+body.phone .choose .door .prize > span { display: inline; }
+}
+body.short .choose .doors:not(.three) { flex-direction: row; }
+body.short .choose .doors:not(.three) > :is(.door, .door-col) { width: calc(50% - 4px); }
+body.short #card .camp-head .which { display: none; }
+body.short .camp-head .route { flex-wrap: nowrap; }
+body.phone #overlay:not(.solid):has(#card > .choose) { background: #0b1430f2; }
+body.short .choose { --cw: 130px; }
+@media (max-height: 700px) {
+  body.phone #card .camp-head .kit-label { display: none; }
+  body.phone #card .camp-head h2 { font-size: min(calc(21px * var(--ts, 1)), 6.4vw); white-space: nowrap; }
+  body.phone #card .camp-head :is(.rules, .act) { font-size: min(calc(13px * var(--ts, 1)), 3.9vw); line-height: 1.3; }
+  body.phone .choose .doors { gap: 6px; }
+}
+/* the canvases' rules in pictures sit in the button row, as one more button */
+#card .choose .foot-row { flex-wrap: wrap; align-items: center; }
+.choose .foot-row details.how { margin: 0; padding: 0; background: none; max-width: none; }
+.choose .foot-row details.how > summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px 9px; border-radius: var(--radius); background: #fffaf0; color: var(--ink); box-shadow: inset 0 0 0 1px #d9cfba, 0 2px 6px #0004; font-weight: 600; font-size: calc(15px * var(--ts, 1)); }
+.choose .foot-row details.how > summary::-webkit-details-marker { display: none; }
+body.phone .choose .foot-row :is(.quiet, details.how > summary) { padding: 6px 12px 7px; font-size: min(calc(14px * var(--ts, 1)), 4.2vw); }
+body.phone #card .choose .foot-row { gap: 6px; }
+/* the boss's box wraps around its seal on phones, so its words take the whole width */
+body:is(.phone, .short) #card .camp-head .villain { display: block; }
+body:is(.phone, .short) #card .camp-head .villain::before { float: left; margin: 1px 8px 0 0; }
+@media (max-height: 760px) { body:not(.phone, .short) .choose .door > :is(.covered, img) { height: clamp(110px, 24vh, 300px); } body:not(.phone, .short) .choose { gap: 8px; } }
+/* sideways, every size follows the screen's height */
+body.short #card:has(> .choose) { padding: 6px 0; }
+body.short .choose { gap: 6px; }
+body.short .camp-head { padding: 6px 16px; gap: 2px 16px; }
+body.short #card .camp-head .kit-label { display: none; }
+body.short #card .camp-head h2 { font-size: min(calc(24px * var(--ts, 1)), 6.4vh); }
+body.short #card .camp-head :is(.act, .rules, .villain) { font-size: min(calc(13px * var(--ts, 1)), 3.6vh); line-height: 1.3; }
+body.short #card .camp-head .villain { padding: 4px 10px; }
+body.short .choose .door > b { font-size: min(calc(26px * var(--ts, 1)), 5.6vh); }
+body.short .choose .door > :is(span, small, .prize) { font-size: min(calc(14px * var(--ts, 1)), 3.5vh); padding: 2px 8px 3px; }
+body.short .choose .door .prize small { font-size: min(calc(12px * var(--ts, 1)), 3.2vh); }
+body.short .choose .foot-row :is(.quiet, details.how > summary) { padding: 4px 14px 5px; font-size: min(calc(15px * var(--ts, 1)), 3.8vh); }
+.choose .door .prize-word { display: none; font-style: normal; font-weight: 400; }
+@media (max-height: 700px) {
+  body.phone #card .camp-head .act.at-boss { display: none; }
+  body.phone .choose .door .prize > small { display: none; }
+  body.phone .choose .door .prize-word { display: inline; }
+  body.phone .choose .door .prize { padding-top: 2px; }
+}
+/* the buttons under the canvases: full touch size, and kept in sight should the canvases still run long */
+body.touch .choose .foot-row :is(button, details.how > summary) { min-height: 44px; }
+body:is(.phone, .short) #card .choose .foot-row { position: sticky; bottom: -8px; background: #0b1430; padding: 4px 0 8px; --fade: #0b1430; }
+body.short #overlay:not(.solid):has(#card > .choose) { background: #0b1430f2; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.short #card:has(.lesson-pages) > p:not(.lesson-off) { margin: 2px auto; font-size: min(calc(15px * var(--ts, 1)), 3.8vh); }
+body.short #card:has(.lesson-pages) .lesson { margin: 4px auto; }
+/* anything that scrolls under a pinned row of buttons fades into it, the same on every card (v0.115) */
+#card .foot-row::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(#0000, var(--fade, var(--panel))); pointer-events: none; }
+#card .result-card .foot-row { --fade: var(--paper); }
+#card .row:has(> .lesson-nav) .big-btn { white-space: nowrap; }
+@media (max-height: 700px) { body.phone .result .result-art .hung img { max-height: 17vh; } body.phone .result .result-art .hung { margin-top: 34px; } body.phone .result .result-art figcaption { margin-top: 8px; } }
+body:not(.phone, .short) #card .choose .foot-row::before { display: none; } /* there it is not pinned */

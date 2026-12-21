@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readAll } from './lessons';
 import { expect, test, type Page } from '@playwright/test';
 import { Campaign, type Art } from '../src/core/campaign';
 import { PRESETS } from '../src/core/difficulty';
@@ -52,7 +53,7 @@ test('two players at one computer: the plan, the second hand, a painting, the pl
   expect(await page.locator('.lesson .kicker').first().textContent()).toBe('Halves');
   expect(await page.locator('.lesson li').count()).toBe(3);
   await shot(page, 'duo-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   expect(await page.evaluate(() => (window as any).__game.duo.session.names)).toEqual(['Player 1', 'Player 2']);
   // The one-player keys rest: 1 does not use a supply, and the second hand's keys move its cursor.
@@ -141,11 +142,11 @@ test('two devices: the host opens a game, the guest joins with the code, and bot
   // Both read the new rule before the painting starts.
   await a.waitForSelector('#lesson-ok');
   await b.waitForSelector('#lesson-ok');
-  await b.click('#lesson-ok');
+  await readAll(b);
   await b.waitForSelector('.lesson-wait');
   expect(await a.locator('#lesson-ok').count()).toBe(1);
   expect(await a.evaluate(() => (window as any).__game.view.round)).toBeFalsy();
-  await a.click('#lesson-ok');
+  await readAll(a);
   await started(a);
   await started(b);
   expect(await a.evaluate(() => (window as any).__game.round.spec.duo.owner[0])).toBe(1);
@@ -251,7 +252,7 @@ test('a friend joins the campaign at one computer and leaves between paintings; 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!).together)).toBeUndefined();
   // The pause card asks for a friend at the next painting.
   await page.click('[data-door="0"]');
-  await page.locator('#lesson-ok').click({ timeout: 3000 }).catch(() => {});
+  await readAll(page, { timeout: 3000 }).catch(() => {});
   await started(page);
   await page.keyboard.press('Escape');
   await page.click('#friend-next');
@@ -259,7 +260,7 @@ test('a friend joins the campaign at one computer and leaves between paintings; 
   await page.click('#go');
   await open(page, '?auto=duo&seed=7');
   await page.click('[data-door="0"]');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   await page.waitForFunction(() => document.getElementById('track')!.textContent!.startsWith('♪'));
   await shot(page, 'duo-track');
@@ -301,7 +302,7 @@ test('Sort and fit: the sorter files pieces in trays beside the canvas, a wrong 
   await page.waitForSelector('#lesson-ok');
   expect(await page.locator('.lesson .kicker').first().textContent()).toBe('Sort and fit');
   await shot(page, 'duo-trays-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   await expect(page.locator('#round-note')).toContainText('Trays: ');
   /** The sorter puts a pile piece down in a tray: its own, or the first that is not. */
@@ -334,7 +335,7 @@ test('Sorted by Place, the boss of Sort and fit: three trays for the thirds of t
   await page.waitForSelector('#lesson-ok');
   expect(await page.locator('.lesson .kicker').allTextContents()).toContain('Sorted by Place');
   await shot(page, 'duo-thirds-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   expect(await page.evaluate(() => (window as any).__game.round.trays.map((t: any) => t.kind))).toEqual(['left', 'centre', 'right']);
   await shot(page, 'duo-thirds');
@@ -357,7 +358,7 @@ test('at one computer, Swap parts before a painting changes who sorts, and is ke
   await page.click('#swap-parts');
   await page.waitForFunction(() => document.querySelector('.lesson-roles')?.textContent === 'Player 2 sorts · Player 1 fits');
   await shot(page, 'duo-swapped-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   expect(await page.evaluate(() => (window as any).__game.round.spec.duo.sorter)).toBe(1);
   await expect(page.locator('#swap-parts')).toBeHidden();
@@ -372,7 +373,7 @@ test('a boss for two: its twist comes as a lesson of its own, and plays at the t
   await page.waitForSelector('#lesson-ok');
   expect(await page.locator('.lesson .kicker').allTextContents()).toEqual(['The Corners Turn']);
   await shot(page, 'duo-boss-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   expect(await page.evaluate(() => (window as any).__game.round.spec.duo.turn)).toBe(true);
   await shot(page, 'duo-boss-play');
@@ -386,7 +387,7 @@ test('before The Magpies, magpies come slowly and a flock shows them coming, and
   expect(await page.locator('.lesson').first().textContent()).toContain('Every 12 seconds');
   expect(await page.locator('.lesson').first().textContent()).toContain('you see them coming');
   await shot(page, 'duo-warden-lesson');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   const spec = await page.evaluate(() => { const r = (window as any).__game.round; return { rules: r.spec.rules, by: r.carrier }; });
   expect(spec).toEqual({ rules: { thief: 12 }, by: 'crow' });
@@ -406,7 +407,7 @@ test('before The Magpies, magpies come slowly and a flock shows them coming, and
 test('a campaign played with a friend counts on this device: listed among past campaigns, and its last card says so', async ({ page }) => {
   const errors = await open(page, '?auto=duo&seed=7&time=1&acts=halves,relay,sweep');
   await page.click('[data-door="0"]');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   // Each level's clock waits for a grab, so keep placing until the one-second levels have run out.
   await expect.poll(async () => { if (await page.evaluate(() => (window as any).__game.round.over)) return true; await slam(page); return false; }, { timeout: 45000, intervals: [500] }).toBe(true);
@@ -440,7 +441,7 @@ test('two devices: the guest drops on the lesson card after the doors, and comes
   await b.waitForSelector('[data-door="0"]');
   await a.click('[data-door="0"]');
   await b.waitForSelector('#lesson-ok');
-  await b.click('#lesson-ok');
+  await readAll(b);
   await b.waitForSelector('.lesson-wait');
   await b.close();
   await a.waitForSelector('#card h2:has-text("Waiting for Ben")', { timeout: 15000 });
@@ -449,7 +450,7 @@ test('two devices: the guest drops on the lesson card after the doors, and comes
   const errorsC = await open(c, `?duo=tab&join=${code}`);
   await c.waitForSelector('.lesson-wait'); // Ben has read it already
   await a.waitForSelector('#lesson-ok');
-  await a.click('#lesson-ok');
+  await readAll(a);
   await started(a);
   await started(c);
   expect(await c.evaluate(() => (window as any).__game.round.spec.board.seed)).toBe(await a.evaluate(() => (window as any).__game.round.spec.board.seed));

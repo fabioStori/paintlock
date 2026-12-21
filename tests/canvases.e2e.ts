@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 
 // New canvases on the doors (v0.111): a Study, a Master copy and an Underpainting, opened by choice.
 test.describe.configure({ timeout: 150000 });
@@ -31,7 +32,7 @@ test('a Study on a door says what it is, its lesson comes once before it starts,
   await expect(page.locator('[data-door]:not([data-kind])')).toHaveCount(1);
   await door.click();
   await expect(page.locator('#card [data-lesson="study"]')).toBeVisible();
-  await page.click('#lesson-ok');
+  await readAll(page);
   await expect(page.locator('#banner')).toContainText('A Study: a smaller canvas on shorter clocks');
   await started(page);
   expect(await page.evaluate(() => (window as any).__game.round.layout.cells.length)).toBeLessThan(5 * 6);

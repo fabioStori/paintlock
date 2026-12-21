@@ -3,6 +3,15 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.115', date: '20 December 2026', title: 'Between paintings, nothing to scroll',
+    notes: [
+      'A card with several picture lessons now shows them one at a time, so each fits the screen. Next leads through them, Previous goes back, and the last one starts the painting as before.',
+      'The two canvases to choose from fit a phone, upright or on its side, even at the largest text: where they would not fit side by side, each lies on its own line, its canvas beside its tags.',
+      'How it works, in pictures now sits in the row of buttons under the canvases.',
+      'A painting’s result, and the card at a campaign’s end, keep their main button in sight while the rest scrolls.',
+    ],
+  },
+  {
     version: 'v0.114', date: '20 December 2026', title: 'A campaign in four steps',
     notes: [
       'A new campaign is set up in four short steps: the paintings, the painter, a seal and the difficulty. Each fits the screen; only the thirteen rules of Your own scroll. Your last choices are kept, so Start now is always one press away.',

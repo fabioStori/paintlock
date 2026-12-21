@@ -3,6 +3,7 @@ import { sounds } from './audio/sounds';
 import { atOf, beforeAt, encoreSeen, lessonHtml, markEncore, markSeen, rulesAt, type Topic } from './lessons';
 import { lessonsOn } from './settings';
 import { noParts } from './core/marks';
+import { pageLessons } from './card-pager';
 import { chosenKey, SETUP_STEPS, setupHtml, type StepId } from './setup';
 import { adviceFor, sealLineHtml, choiceHtml, openedHtml, wayHtml, esc, noteHtml, num, opensHtml, overHtml, packHtml, prizeOf, prizeText, resultHtml, routeHtml, standingHtml, wallLabel, type Service, type Tracks } from './cards';
 import { collection, COLLECTIONS, EXHIBITION, exhibitionOpen, paintingsIn } from './core/collections';
@@ -286,7 +287,7 @@ export class CampaignUi {
     this.host.card(choiceHtml(c, pair, this.host.base, c.boss(), picks));
     pair.forEach((x, i) => { if (x.commission) $('card').querySelector(`[data-door="${i}"]`)?.insertAdjacentHTML('beforeend', commissionHtml(x.commission, this.host.art)); });
     const how = rulesAt(c, twists());
-    if (how.length) $('card').querySelector('.doors')?.insertAdjacentHTML('afterend', `<details class="how lessons"><summary>How it works, in pictures</summary>${how.map((t) => lessonHtml(t, atOf(c))).join('')}</details>`);
+    if (how.length) $('card').querySelector('.choose > .foot-row')?.insertAdjacentHTML('beforeend', `<details class="how lessons"><summary>How it works, in pictures</summary>${how.map((t) => lessonHtml(t, atOf(c))).join('')}</details>`);
     $('quit').onclick = this.quit;
     this.friendButton();
     // The Infrared Camera at level 3: each canvas's prize is chosen before the canvas is
@@ -324,11 +325,12 @@ export class CampaignUi {
       : ahead && rules && Object.keys(rules).length ? `<h2>Painting ${c.index + 1}: ahead of ${esc(ahead.name)}</h2><p>${esc(practiceText(ahead, rules))}.</p>`
         : `<h2>New on painting ${c.index + 1}</h2>`;
     document.body.classList.add('title');
-    this.host.card(`${head}${topics.map((t) => lessonHtml(t, at)).join('')}<p class="small">These pictures come once you choose a painting, before it starts. Turn them off in Settings: <b>Picture lessons</b>.</p><div class="row"><button class="big-btn" id="lesson-ok">Got it</button></div>`);
+    this.host.card(`${head}${topics.map((t) => lessonHtml(t, at)).join('')}<p class="small lesson-off">These pictures come once you choose a painting, before it starts. Turn them off in Settings: <b>Picture lessons</b>.</p><div class="row"><button class="big-btn" id="lesson-ok">Got it</button></div>`);
     const ok = $('lesson-ok');
     ok.focus({ preventScroll: true }); // the card opens at its top: the first picture is the newest thing
     $('card').scrollTop = 0;
     ok.onclick = () => { markSeen(topics); if (boss?.encore) markEncore(boss.id); this.readFor = c.index; sounds.pick(); this.host.once(() => this.paint()); };
+    pageLessons($('card'), ok as HTMLButtonElement);
   }
 
   private async paint(): Promise<void> {

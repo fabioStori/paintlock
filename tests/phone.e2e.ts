@@ -1,4 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 
 const UP = { width: 390, height: 760 }, SIDE = { width: 760, height: 360 };
 test.use({ viewport: UP, hasTouch: true, isMobile: true });
@@ -128,7 +129,7 @@ test('picture lessons on a phone: the card once a door is chosen, and the plate 
   await page.waitForSelector('#lesson-ok');
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/p-lessons.png' });
-  await page.tap('#lesson-ok');
+  await readAll(page, { tap: true });
   await started(page);
   await page.tap('#plate');
   await expect(page.locator('#card details.lessons[open] .lesson').first()).toBeVisible();

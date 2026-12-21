@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
 const visit = async (_page: import('@playwright/test').Page, _sel?: string) => {};
 /** A painting of the tutorial, from the guide's Try it, opened from the menu (the museum's stool is gone, v0.106). */
@@ -449,7 +450,7 @@ test('Show me alone walks through the whole tutorial: three paintings, the shop 
       await expect(page.locator('#card')).toContainText('The Crows');
       await expect(page.locator('#card .lesson')).toHaveCount(1);
       await shot(page, '23-tutorial-act');
-      await page.click('#lesson-ok');
+      await readAll(page);
       continue;
     }
     if (h2) continue;
@@ -484,7 +485,7 @@ test('in the tutorial’s last painting, time running out offers another go', as
   await learn(page, 2);
   await expect(page.locator('#card h2')).toHaveText('The shop');
   await page.click('#go');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   await slam(page, (await state(page)).loose[0]!.p); // the clock starts
   await page.evaluate(() => { (window as any).__game.round.clock = 0.05; });

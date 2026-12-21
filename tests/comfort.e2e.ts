@@ -1,5 +1,6 @@
 // Comfort: the largest text and colour marks, with no words cut off anywhere.
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 import { cut } from './words';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
 const visit = async (_page: import('@playwright/test').Page, _sel?: string) => {};
@@ -33,13 +34,15 @@ const slam = async (page: Page) => {
   await page.mouse.up();
   return true;
 };
+/** The card has stopped moving as it pops in: a busy WebKit can hold its first, larger frame for most of a second. */
+const settled = (page: Page) => page.waitForFunction(() => { const c = document.getElementById('card'); if (!c || c.closest('[hidden]')) return true; const m = getComputedStyle(c); return (m.transform === 'none' || m.transform === 'matrix(1, 0, 0, 1, 0, 0)') && (m.scale === 'none' || m.scale === '1') && m.translate === 'none'; }, null, { timeout: 8000 }).catch(() => {});
 const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/${name}.png` });
 
 for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'small', true], [1280, 720, 'desktop', false]] as const) test.describe(`the largest text on a ${label}`, () => {
   test.use({ viewport: { width: w, height: h }, hasTouch: mobile, isMobile: mobile });
   test(`nothing is cut off on a ${label}`, async ({ page }) => {
     const found: string[] = [];
-    const look = async (where: string) => { await page.waitForTimeout(500); for (const c of await cut(page)) found.push(`${where}: ${c}`); await shot(page, `t-${label}-${where}`); };
+    const look = async (where: string) => { await page.waitForTimeout(500); await settled(page); for (const c of await cut(page)) found.push(`${where}: ${c}`); await shot(page, `t-${label}-${where}`); };
     const errors = await open(page);
     expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('19.5px');
     await look('menu');
@@ -105,7 +108,7 @@ test('colour marks: the Eyes’ places carry their signs, fakes are striped, and
   errors = errors.concat(await open(page, '?auto=duo&seed=7&target=2500&acts=halves,relay,sweep'));
   await page.waitForSelector('[data-door="0"]');
   await page.click('[data-door="0"]');
-  await page.click('#lesson-ok');
+  await readAll(page);
   await started(page);
   await shot(page, 't-marks-duo');
   expect(errors).toEqual([]);

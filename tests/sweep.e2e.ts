@@ -1,6 +1,7 @@
 // No words cut off, anywhere a player can get to: every boss's plate over the table, the guide's pages, Arcade and the
 // daily challenge, the cards for two players, and the controller's signs. At the largest text, the hardest case.
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 import { ALL_BOSSES } from '../src/core/custom';
 import { cut } from './words';
 
@@ -57,7 +58,7 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
     await page.click('[data-door="0"]');
     await page.waitForSelector('#lesson-ok');
     await look('duo lesson');
-    await page.click('#lesson-ok');
+    await readAll(page);
     await started(page);
     await page.waitForTimeout(500);
     await look('duo table');

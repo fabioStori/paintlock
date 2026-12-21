@@ -16,6 +16,7 @@ import { fromQuery } from './core/custom';
 import { settling } from './levels';
 import { sortable } from './drag';
 import { phone, say, short, touch, watch } from './device';
+import { pageLessons } from './card-pager';
 import { CROSS, pips, tile } from './icons';
 import { bindGuide, guideHtml, readyHtml, turnTo, type Page } from './guide';
 import { ACT_ENDS, STANDARD, START_BOOSTERS, type Art } from './core/campaign';
@@ -673,6 +674,7 @@ async function main(): Promise<void> {
     const ok = $('lesson-ok');
     ok.focus();
     ok.onclick = () => { sounds.pick(); lesson(2); };
+    pageLessons($('card'), ok as HTMLButtonElement);
   }
   /** The third painting's clock ran out before its goal. */
   function tutorTime(r: Round): void {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readAll } from './lessons';
 
 // Each collection plays its own way (v0.108): named on its chip, told in full on the setup, as the campaign begins and on the pause card.
 test.describe.configure({ timeout: 120000 });
@@ -44,7 +45,7 @@ test('two players see the way too: in the banner and on the pause card', async (
   await page.goto('/?auto=duo&seed=7&target=2500&acts=halves,relay,sweep&collection=japan');
   await page.waitForSelector('.duo-plan');
   await page.click('[data-door="0"]');
-  await page.click('#lesson-ok'); // Halves, met for the first time
+  await readAll(page); // Halves, met for the first time
   await expect(page.locator('#banner')).toContainText('Woodblocks:');
   await page.waitForFunction(() => { const g = (window as any).__game; return g.round && g.view.round === g.round && !g.view.blocked; });
   await page.click('#pause');
@@ -60,7 +61,7 @@ test.describe('on a phone held sideways', () => {
     await page.goto('/?auto=duo&seed=7&target=2500&acts=halves,relay,sweep&collection=japan');
     await page.waitForSelector('.duo-plan');
     await page.click('[data-door="0"]');
-    await page.click('#lesson-ok');
+    await readAll(page);
     await page.waitForFunction(() => { const g = (window as any).__game; return g.round && g.view.round === g.round && !g.view.blocked; });
     await page.click('#pause');
     await expect(page.locator('#card details.lessons')).toHaveCount(1);

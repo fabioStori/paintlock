@@ -251,7 +251,7 @@ export function choiceHtml(c: Campaign, pair: readonly Canvas[], base: string, b
     const look = sees ? `<img class="covered seen${sees < 2 ? ' grey' : ''}" src="${base}${a.file}" alt="">` : covered(l);
     const odd = x.special ? 'Special canvas: a harder goal, a tool for a prize' : x.kind ? KIND_LINE[x.kind] : '';
     const door = `<button class="door ${odd ? 'special' : ''}" data-door="${i}"${x.kind ? ` data-kind="${x.kind}"` : ''}>${look}<b>${esc(sees ? a.title : a.subject)}</b>${odd ? `<em class="odd">${odd}</em>` : ''}<span>${kind}, ${l.cells.length} pieces${cut}</span>
-      <small>${sizes.map((n, k) => `${n} in ${c.levelSecs(x)[k]}s`).join(' · ')}</small><span class="goal">Goal ${num(x.goal)}</span>${eyes}<span class="prize"><small>${choosing ? 'Prize you chose, if you reach the goal' : 'Prize if you reach the goal'}</small><span>${prizeText(choosing ? prizeOf(x, at) : x.reward)}</span></span></button>`;
+      <small>${sizes.map((n, k) => `${n} in ${c.levelSecs(x)[k]}s`).join(' · ')}</small><span class="goal">Goal ${num(x.goal)}</span>${eyes}<span class="prize"><small>${choosing ? 'Prize you chose, if you reach the goal' : 'Prize if you reach the goal'}</small><span><i class="prize-word">Prize: </i>${prizeText(choosing ? prizeOf(x, at) : x.reward)}</span></span></button>`;
     if (!choosing) return door;
     return `<div class="door-col">${door}<div class="prize-picks" role="group" aria-label="Its prize">${x.prizes!.map((r, k) => `<button class="prize-pick" data-prize="${i}:${k}" aria-pressed="${k === at}">${prizeShort(r)}</button>`).join('')}</div></div>`;
   };
@@ -266,7 +266,7 @@ export function choiceHtml(c: Campaign, pair: readonly Canvas[], base: string, b
 /** Which act a painting is in, and what it practises for the boss at the act's end. */
 function aheadHtml(c: Campaign, boss: Boss | null): string {
   const room = c.rooms[c.act()], act = `Act ${c.act() + 1} of ${ACT_ENDS.length}${room ? `, from ${esc(collection(room).name)}` : ''}`, ahead = c.ahead(), rules = c.rulesAt();
-  if (boss) return `<p class="act">${act}: its boss${boss.encore ? ', with its encore' : ''}</p>`;
+  if (boss) return `<p class="act at-boss">${act}: its boss${boss.encore ? ', with its encore' : ''}</p>`;
   if (!ahead) return '';
   const practice = rules && Object.keys(rules).length ? ` ${esc(practiceText(ahead, rules))}.` : '';
   return `<p class="act"><b>${act}, ${c.early() ? 'an early taste of' : 'ahead of'} ${esc(ahead.name)}.</b>${practice}</p>`;
@@ -301,7 +301,7 @@ export function resultHtml(c: Campaign, o: Outcome, a: Art, goal: number, img: s
     ${payRows([[boss ? 'Boss' : 'Painting', p.base], ['On pace', p.pace], ['Time left', p.time], ['Nothing left grey', p.whole], ['No mistakes', p.clean], [`Pay at ${c.rules.coins}%`, p.rules]])}
     ${prizeWon(o)}
     ${unlock ? unlockHtml(unlock) : ''}${opened}
-    <div class="row"><button class="big-btn" id="go">To the shop</button></div></div></div>`;
+    <div class="row foot-row"><button class="big-btn" id="go">To the shop</button></div></div></div>`;
 }
 const unlockHtml = (id: LookId): string => `<div class="unlock"><img class="mini" src="${miniOf(id)}" alt=""><div><b>New look: ${LOOKS[id].name}</b><span>${LOOKS[id].note}</span></div><button class="quiet" data-wear="${id}">Wear it</button></div>`;
 
@@ -318,11 +318,11 @@ export function overHtml(c: Campaign, o: Outcome, goal: number, unlock: LookId |
   const wall = `<div class="wall">${met.map((h) => { const a = c.art.find((x) => x.id === h.id)!; return `<figure class="hung ${h.gold ? 'gold' : 'patched'}"><img src="${base}${a.file}" alt="${esc(a.title)}"></figure>`; }).join('')}</div>`;
   const closing = c.rooms.length ? `<p class="callout"><b>The Exhibition is hung.</b> ${esc(list(c.rooms.map((id) => collection(id).name)))}: three collections, and their three bosses beaten. This is the end of the road. Every campaign stays open, and the paintbox and the gallery still have more to keep.</p>` : '';
   if (o.won) return `<h2>${c.rooms.length ? 'The Exhibition is hung!' : 'The gallery is complete!'}</h2>${routeHtml(c)}${closing}<p>${plural(met.length, 'painting')} hung, ${gold} in gold frames. Campaign score ${num(c.score)}.</p>
-    ${wall}${label}${unlock ? unlockHtml(unlock) : ''}${opened}${keepHtml(keep)}${tracks ? tracksHtml(tracks) : ''}<div class="row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">New campaign</button></div>`;
+    ${wall}${label}${unlock ? unlockHtml(unlock) : ''}${opened}${keepHtml(keep)}${tracks ? tracksHtml(tracks) : ''}<div class="row foot-row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">New campaign</button></div>`;
   return `<h2>${o.ended ? 'Campaign ended' : `${num(Math.max(1, goal - o.score))} short`}</h2>${routeHtml(c)}
     <p>${o.ended ? `You ended it with ${plural(met.length, 'painting')} hung, and a score of ${num(c.score)}.` : `${num(o.score)} of ${num(goal)}: the goal was missed, so the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.`}</p>
     ${advice ? tipHtml(advice) : ''}${opened}${keepHtml(keep)}${tracks ? tracksHtml(tracks, lost) : dl(lost)}
-    ${wall}<div class="row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">${o.ended ? 'New campaign' : 'Try again'}</button></div>`;
+    ${wall}<div class="row foot-row"><button class="quiet" id="home">Back to the menu</button><button class="big-btn" id="go">${o.ended ? 'New campaign' : 'Try again'}</button></div>`;
 }
 
 /** Which tools go into the paintbox for good. */

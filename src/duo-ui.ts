@@ -9,6 +9,7 @@ import { Campaign, STANDARD, type Art, type Canvas, type Outcome, type Reward, t
 import { collection } from './core/collections';
 import { difficultyOf, stepName } from './core/difficulty';
 import { awards, CHALLENGE_NAMES, challengeLines, challengeNames, creditLine, type DuoAt, DEFAULT_NAMES, DUO_TWISTS, duoRules, PLAYER_CSS, roleLines, swappable } from './core/duo';
+import { pageLessons } from './card-pager';
 import { lessonHtml, lessonsAt, nameTag, newRules, tagged, type Fresh } from './duo-lessons';
 import { bindChoice, choiceAfter } from './opens-ui';
 import { booster, curio, SHELVES, type Boss, type ShelfId } from './core/items';
@@ -421,6 +422,7 @@ export class DuoUi {
     const ok = $('lesson-ok');
     ok.focus();
     ok.onclick = () => this.readIt();
+    pageLessons($('card'), ok as HTMLButtonElement);
   }
   private readIt(): void {
     const s = this.session, c = this.c;

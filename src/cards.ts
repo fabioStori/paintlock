@@ -36,6 +36,13 @@ const item = (id: string): Curio | Booster => curio(id) ?? booster(id);
 const named = (id: string): string => `<span class="named">${tile(id, 1, false)}${esc(item(id).name)}</span>`;
 const note = (id: string, text: string): string => `<span class="named">${tile(id, 1, false)}${text}</span>`;
 
+/** A page to look through (v0.116): its title and the close button stay at the top, and only the body scrolls, fading at its
+ *  foot where there is more. The same on every page opened from the menu, so leaving one is always in the same place. */
+export interface PageParts { kicker?: string; sub?: string; foot?: string; body?: string }
+export const pageHtml = (title: string, close: { id: string; label: string }, body: string, o: PageParts = {}): string =>
+  `<div class="page-head"><div class="page-title">${o.kicker ? `<p class="kicker">${o.kicker}</p>` : ''}<h2>${title}</h2></div><button class="shut" id="${close.id}" aria-label="${close.label}" title="${close.label}">${CROSS}</button></div>${o.sub ?? ''}<div class="page-body${o.body ? ` ${o.body}` : ''}" tabindex="0" aria-label="${title}">${body}</div>${o.foot ?? ''}`;
+const TO_PROGRESS = { id: 'home', label: 'Back to Your progress' };
+
 const SUBJECT_NAMES: Record<Subject, string> = { face: 'faces', tree: 'trees or plants' };
 
 export const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
@@ -191,12 +198,9 @@ export function bookHtml(owned: readonly string[], open: readonly StartId[], poi
     const what = on ? [s.always ? 'Open from the start' : 'Open', startText(s)].join('. ') : `Keep ${list(need.map((id) => curio(id).name))} to open it${s.deed ? `; or ${lower(s.deed.text)}${counted(s) ? ` (${deedSoFar(s, feats)} of ${s.deed.need})` : ''}` : ''}`;
     return `<li class="${on ? 'kept' : 'blank'}"><span class="pair">${tiles}</span><span><b>${esc(s.name)}</b><small>${esc(what)}</small></span></li>`;
   };
-  return `<h2>Your paintbox</h2>
-    <p class="book-count"><b>Kept ${kept} of ${BOOK.length}</b> tools · ${points} of ${MOST_POINTS} points · ${open.length} of ${STARTS.length} presets open</p>
-    <p class="book-how">Finish a campaign, won or lost, to keep a tool, one more for each boss beaten. A preset opens once all its tools are kept, or once you do the deed it names.</p>
+  return pageHtml('Your paintbox', TO_PROGRESS, `<p class="book-how">Finish a campaign, won or lost, to keep a tool, one more for each boss beaten. A preset opens once all its tools are kept, or once you do the deed it names.</p>
     <h3>Presets</h3><ul class="book presets">${STARTS.map(preset).join('')}</ul>
-    <h3>Tools <small>each under its first school</small></h3>${bookToolsHtml(owned)}
-    <div class="row"><button class="big-btn" id="home">Back</button></div>`;
+    <h3>Tools <small>each under its first school</small></h3>${bookToolsHtml(owned)}`, { kicker: 'Your progress', sub: `<p class="book-count page-sub"><b>Kept ${kept} of ${BOOK.length}</b> tools · ${points} of ${MOST_POINTS} points · ${open.length} of ${STARTS.length} presets open</p>` });
 }
 
 /** What goes along on a campaign, bought with points. */
@@ -415,12 +419,12 @@ export function picksHtml(run: Run, picks: readonly Pick[], won: { score: number
 export function arcadeIntroHtml(best: number, furthest: number, skip: boolean): string {
   const first = arcadePlan(0);
   return `<h2>Arcade</h2><p class="which">Quick rounds, one after another${best ? `. Best run ${num(best)}${furthest ? `, round ${furthest}` : ''}` : ''}</p>
-    <dl class="plain"><dt>A round</dt><dd>One painting, one clock and one goal. The first has <b>${first.rows * first.cols} pieces</b> and a goal of <b>${num(first.target)}</b>; each round asks for more points, and every second round the painting has more pieces.</dd>
-    <dt>Goal reached</dt><dd>The round is won, even if the clock then runs out. Finish the painting for its bonus, or <b>Sign it</b>${say(' (Space)', '')} to go on at once.</dd>
-    <dt>Between rounds</dt><dd><b>Pick one of four</b>: a tool, always on, or a supply, used once. Picking one you already have takes it a level higher.</dd>
-    <dt>The end</dt><dd><b>Run out of time, or finish the painting short of the goal, and the run is over.</b> There are no saves, and no last round: see how far you get.</dd></dl>
+    <dl class="plain prose"><div><dt>A round</dt><dd>One painting, one clock, one goal: the first has <b>${first.rows * first.cols} pieces</b> and a goal of <b>${num(first.target)}</b>. Goals rise every round, pieces every second round.</dd></div>
+    <div><dt>Goal reached</dt><dd>The round is won, even if the clock then runs out. Finish the painting for its bonus, or <b>Sign it</b>${say(' (Space)', '')} to go on.</dd></div>
+    <div><dt>Between rounds</dt><dd><b>Pick one of four</b>: a tool, always on, or a supply, used once. Picking one you have takes it a level higher.</dd></div>
+    <div><dt>The end</dt><dd><b>Run out of time, or finish short of the goal, and the run is over.</b> No saves, no last round: see how far you get.</dd></div></dl>
     <label class="check"><input type="checkbox" id="straight"${skip ? ' checked' : ''}> Go straight to the first round next time</label>
-    <div class="row"><button class="quiet" id="home">Menu</button><button class="big-btn" id="start">Start</button></div>`;
+    <div class="row foot-row"><button class="quiet" id="home">Menu</button><button class="big-btn" id="start">Start</button></div>`;
 }
 
 // ---- custom
@@ -445,8 +449,8 @@ export function customHtml(c: Custom, art: readonly Art[]): string {
     </div>
     <fieldset class="form"><legend>Tools, always on</legend>${Array.from({ length: CURIO_SLOTS }, (_, i) => `<select name="curio" aria-label="Tool ${i + 1}">${curios(c.curios[i])}</select>`).join('')}</fieldset>
     <div class="form two"><fieldset class="form"><legend>Supplies, one use</legend>${Array.from({ length: BOOSTER_SLOTS }, (_, i) => `<select name="booster" aria-label="Supply ${i + 1}">${boosters(c.boosters[i])}</select>`).join('')}</fieldset>
-      ${write('seed', 'Seed <small>empty: a new deal each time</small>', c.seed, 'Random')}</div>
-    <div class="row"><button class="quiet" id="home">Menu</button><button class="quiet" id="plain">Reset</button><button class="quiet" id="copy">Copy link</button><button class="big-btn" id="go">Play</button></div>`;
+      ${write('seed', 'Seed <small>empty: new each time</small>', c.seed, 'Random')}</div>
+    <div class="row foot-row"><button class="quiet" id="home">Menu</button><button class="quiet" id="plain">Reset</button><button class="quiet" id="copy">Copy link</button><button class="big-btn" id="go">Play</button></div>`;
 }
 
 export function customResultHtml(r: Round, a: Art, img: string, met: boolean): string {
@@ -465,8 +469,8 @@ export function customResultHtml(r: Round, a: Art, img: string, met: boolean): s
 const listed = (ids: readonly string[]): string => ids.map(named).join(' ');
 export function dailyHtml(c: Custom, a: Art, log: DailyLog, date: string): string {
   const boss = ALL_BOSSES.find((b) => b.id === c.boss), n = c.split === '1' ? 1 : 3;
-  return `<h2>Daily challenge</h2><p class="which">${esc(date)}</p>
-    <p>The same painting, pieces, tools and goal for everyone, today only. Play it as often as you like. Reach the goal and the painting hangs in your gallery.</p>
+  return `<h2>Daily challenge</h2><p class="which daily-date">${esc(date)}</p>
+    <p class="daily-about">The same painting, pieces, tools and goal for everyone, today only. Play it as often as you like. Reach the goal and the painting hangs in your gallery.</p>
     <dl class="plain"><dt>Painting</dt><dd>${esc(a.subject)}</dd>
     <dt>Board</dt><dd>${boardName(c.board)}${c.cut === 'classic' ? '' : `, cut in ${CUT_NAMES[c.cut].toLowerCase()}`}</dd>
     <dt>Clock</dt><dd>${n === 1 ? `${c.secs}s, one level` : `${n} levels of ${c.secs}s${c.split === 'outside' ? ', border first' : ''}`}</dd>
@@ -474,7 +478,7 @@ export function dailyHtml(c: Custom, a: Art, log: DailyLog, date: string): strin
     ${boss ? `<dt>Boss</dt><dd><b>${esc(boss.name)}.</b> ${esc(boss.text)}</dd>` : ''}
     <dt>Tools</dt><dd>${listed(c.curios)}</dd><dt>Supplies</dt><dd>${listed(c.boosters)}</dd>
     <dt>So far</dt><dd>${log.best ? `Best today <b>${num(log.best)}</b>${log.met ? ', goal reached' : ''}. ` : 'Not played yet today. '}${log.streak ? `Goal reached ${plural(log.streak, 'day')} in a row.${log.missed ? ' Yesterday was missed, and is forgiven if you reach the goal today: one missed day a week is.' : ''}` : ''}</dd></dl>
-    <div class="row"><button class="quiet" id="home">Menu</button><button class="big-btn" id="go">Play</button></div>`;
+    <div class="row foot-row"><button class="quiet" id="home">Menu</button><button class="big-btn" id="go">Play</button></div>`;
 }
 export function dailyResultHtml(r: Round, a: Art, img: string, met: boolean, log: DailyLog, date: string, best: boolean, hung = ''): string {
   const left = r.patched.length;
@@ -492,25 +496,23 @@ export function boardHtml(art: readonly Art[], hung: Record<string, unknown>, wo
     return `<li class="${w ? 'won' : ''}"><span class="board-name"><b>${esc(c.name)}</b><small>${esc(c.kind)}</small></span><span class="board-bar" style="--fill:${ids.length ? up / ids.length : 0}"><i></i></span><span class="board-count">${up} of ${ids.length}</span><span class="board-room">${w ? 'Won' : 'Not won yet'}</span></li>`;
   }).join('');
   const n = themedWon(won).length;
-  return `<p class="kicker">Your progress</p><h2>Collections</h2><p>Choose a collection when you set up a campaign, and win it to count it here. ${n ? `${plural(n, 'collection')} won` : 'None won yet'}; ${EXHIBITION_OPENS} open the Exhibition.</p>
-    <ul class="board-list">${rows}</ul><div class="row"><button class="big-btn" id="back">Back</button></div>`;
+  return pageHtml('Collections', { ...TO_PROGRESS, id: 'back' }, `<p>Choose a collection when you set up a campaign, and win it to count it here. ${n ? `${plural(n, 'collection')} won` : 'None won yet'}; ${EXHIBITION_OPENS} open the Exhibition.</p>
+    <ul class="board-list">${rows}</ul>`, { kicker: 'Your progress' });
 }
 /** A hung painting, seen close, with what its label tells. */
 export function labelHtml(a: Art, frame: Frame, base: string, step = 0, seal: string | null = null): string {
   const f = stepFrame(step, 1);
-  return `<h2>${esc(a.title)}</h2><p class="which">${esc(a.artist)}, ${esc(a.date)}</p><figure class="hung close ${frame}${f.fig}"><img src="${base}${a.file}" alt=""${f.img}>${seal ? `<span class="seal-on">${sealMark(seal)}</span>` : ''}</figure>${wallLabel(a, frame === 'gold')}
+  return pageHtml(esc(a.title), { id: 'back', label: 'Back to the gallery' }, `<figure class="hung close ${frame}${f.fig}"><img src="${base}${a.file}" alt=""${f.img}>${seal ? `<span class="seal-on">${sealMark(seal)}</span>` : ''}</figure><div class="label-side">${wallLabel(a, frame === 'gold')}
     ${step ? `<p class="which">In the ${STEP_FRAMES[step - 1]!.name} frame: hung at Step ${step}</p>` : ''}
     ${seal ? `<p class="which">With the seal of ${esc(collection(seal).name)}: hung in a campaign it lent ${esc(sealOf(seal)!.name)} to</p>` : ''}
-    <p class="which">Hangs in: ${COLLECTIONS.filter((c) => c.tag && a.tags?.includes(c.tag)).map((c) => esc(c.name)).join(', ') || 'The whole gallery'}</p>
-    <div class="row"><button class="big-btn" id="back">Back to the gallery</button></div>`;
+    <p class="which">Hangs in: ${COLLECTIONS.filter((c) => c.tag && a.tags?.includes(c.tag)).map((c) => esc(c.name)).join(', ') || 'The whole gallery'}</p></div>`, { sub: `<p class="which page-sub">${esc(a.artist)}, ${esc(a.date)}</p>`, body: 'label-page' });
 }
 
 /** Every version so far, newest first. */
 export function patchesHtml(): string {
   const list = PATCHES.map((p) => `<section class="patch${p.version === VERSION ? ' now' : ''}"><h3><b>${p.version}</b> ${esc(p.title)}<small>${p.date}</small></h3><ul>${p.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>`).join('');
   // the close button, the log and the credits stay in sight at the top; only the notes scroll (v0.114)
-  return `<div class="news-head"><h2>Patch notes</h2><button class="shut" id="home" aria-label="Close" title="Close">${CROSS}</button></div>
-    <div class="news-sub"><p>You are playing Paintlock ${VERSION}.</p><button class="quiet" id="log">Copy my log</button><a class="quiet-link" href="./licenses.txt" target="_blank" rel="noopener">Credits</a></div><div class="patches" tabindex="0" aria-label="What changed in each version">${list}</div>`;
+  return pageHtml('Patch notes', { id: 'home', label: 'Close' }, list, { sub: `<div class="news-sub"><p>You are playing Paintlock ${VERSION}.</p><button class="quiet" id="log">Copy my log</button><a class="quiet-link" href="./licenses.txt" target="_blank" rel="noopener">Credits</a></div>`, body: 'patches' });
 }
 
 /** Campaigns played to their end, newest first. */
@@ -548,10 +550,10 @@ export function galleryHtml(art: readonly Art[], hung: Record<string, Frame>, ba
     const f = stepFrame(steps[a.id], 0.5);
     return `<button class="plainbtn" data-label="${a.id}"><figure class="hung ${hung[a.id]}${f.fig}"><img src="${base}${a.file}" alt="" loading="lazy"${f.img}>${seals[a.id] ? `<span class="seal-on">${sealMark(seals[a.id]!, true)}</span>` : ''}<figcaption>${esc(a.title)}, ${esc(a.artist)}</figcaption></figure></button>`;
   }).join('');
-  return `<h2>Gallery</h2><p>${n} of ${art.length} paintings hung, ${gold} in gold frames${framedN ? `, ${framedN} in frames of the ladder` : ''}${themed ? `, ${plural(themed, 'collection')} won` : ''}. Reach a goal in the campaign to hang a painting; leave no piece grey for gold. Pick a collection to see its room; open a hung painting to read its label.</p>
+  return pageHtml('Gallery', { id: 'home', label: 'Close' }, `<p>Reach a goal in the campaign to hang a painting; leave no piece grey for gold. Pick a collection to see its room; open a hung painting to read its label.</p>
     ${roomsHtml(art, hung, shown, won)}
     <div class="wall">${wall}</div>
-    ${notes}${pastHtml(past)}<div class="row"><button class="quiet" id="record" title="A file of the campaigns and paintings played here, to send to whoever runs a playtest">Save play record</button><button class="big-btn" id="home">Back</button></div>`;
+    ${notes}${pastHtml(past)}<div class="row"><button class="quiet" id="record" title="A file of the campaigns and paintings played here, to send to whoever runs a playtest">Save play record</button></div>`, { sub: `<p class="page-sub">${n} of ${art.length} paintings hung, ${gold} in gold frames${framedN ? `, ${framedN} in frames of the ladder` : ''}${themed ? `, ${plural(themed, 'collection')} won` : ''}.</p>` });
 }
 
 /** A frame drawn in CSS the way the table draws it: rings, outer first. */
@@ -570,7 +572,7 @@ export function looksHtml(bosses: number, worn: Worn, mine: Mine, hung: readonly
   const borrowed = hung.map((a) => opt('colors', a.id, mine.from === a.id, `<img src="${a.src}" alt="${esc(a.name)}" loading="lazy">`, '', 'opt thumb', esc(a.name))).join('');
   const frames = FRAME_ORDER.map((id) => { const f = FRAMES[id], short = f.golds - golds; return opt('frame', id, mine.frame === id, f.name, short > 0 ? `Hang ${plural(short, 'more painting')} in gold` : ''); }).join('');
   const rings = FRAMES[mine.frame].rings ?? mineLook.table.frame;
-  return `<h2>Looks</h2><p>Each boss you defeat in the campaign hands you the next look.</p><div class="row looks">${cards}</div>
+  return pageHtml('Looks', { id: 'home', label: 'Close' }, `<div class="row looks">${cards}</div>
     <section class="studio" aria-label="Studio">
       <h3>Studio <small>mix a look of your own. It is worn as you change it</small></h3>
       <div class="studio-body">
@@ -583,6 +585,5 @@ export function looksHtml(bosses: number, worn: Worn, mine: Mine, hung: readonly
           <div class="row"><button class="quiet" id="repaint">Paint it again</button><button class="quiet" id="surprise">Surprise me</button></div>
         </div>
       </div>
-    </section>
-    <div class="row"><button class="big-btn" id="home">Back</button></div>`;
+    </section>`, { sub: '<p class="page-sub">Each boss you defeat in the campaign hands you the next look.</p>' });
 }

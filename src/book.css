@@ -133,13 +133,4 @@ body.calm .settings .check input, body.calm .settings .check input::before { tra
 .settings .sizes b { padding: 5px 12px 6px; border-radius: var(--radius); font-weight: 400; }
 .settings .sizes > small { flex: 1 0 100%; order: 9; display: block; margin-top: 2px; }
 .settings :is(.check, .sizes) small { font-size: calc(12px * var(--ts, 1)); color: var(--soft, currentColor); opacity: 1; font-weight: 400; }
-
-/* the Settings card: narrow, left-aligned, its name and a round close on one line */
-#card:has(> .book-head) { width: min(460px, calc(100vw - 24px)); padding: 20px 24px 22px; text-align: left; }
-.book-head { display: flex; align-items: center; gap: 12px; }
-#card .book-head h2 { flex: 1; margin: 0; color: var(--text); font-size: calc(28px * var(--ts, 1)); }
-.book-head .shut { width: 38px; height: 38px; }
-.book-head .shut svg { width: 18px; height: 18px; }
-#card:has(> .book-head) .settings { margin: 4px 0 10px; max-width: none; }
-#card:has(> .book-head) .how { max-width: none; margin: 8px 0 0; }
-body.phone #card:has(> .book-head) { width: calc(100vw - 24px); padding: 18px 18px 20px; }
+/* the Settings card is a page: src/page.css */

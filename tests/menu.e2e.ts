@@ -139,7 +139,7 @@ test('settings during a painting pause it, and the pause card opens the settings
   expect(await laidOut(page)).toEqual({ out: [], over: [] });
   await page.screenshot({ path: 'test-results/m-settings-paused.png' });
   // Back goes to the pause card, which has its own Settings button
-  await page.click('#prefs-done');
+  await page.click('#prefs-back');
   await expect(page.locator('#card h2')).toHaveText('Paused');
   await expect(page.locator('#pause-prefs')).toBeVisible();
   await page.click('#pause-prefs');

@@ -3,6 +3,17 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.116', date: '21 December 2026', title: 'Every page closes from the top',
+    notes: [
+      'Your progress, the paintbox, the collections, the gallery and each painting’s label, the looks, the settings and the patch notes are now laid out the same way, all as wide: the name and a round close (×) stay at the top, and only what is below them scrolls, fading at its foot where there is more. The Back buttons at the bottom are gone.',
+      'On a computer or a phone on its side, a painting’s label sits beside the painting, so both fit the screen.',
+      'The settings fit the screen on every phone, at every text size; on a computer or a phone on its side they sit in two columns.',
+      'The daily challenge fits the screen, and Arcade’s rules are shorter and fit a phone on its side. On a small phone at the largest text, Arcade and Custom keep their buttons in sight while the rest scrolls.',
+      'The fade over a card’s pinned buttons shows only when there is more to scroll to, so it never veils a last line that fits.',
+      'The keys for a second player show in the settings only on a device with keys. Arcade’s tick box and the settings’ choices are easier to press with a finger.',
+    ],
+  },
+  {
     version: 'v0.115', date: '20 December 2026', title: 'Between paintings, nothing to scroll',
     notes: [
       'A card with several picture lessons now shows them one at a time, so each fits the screen. Next leads through them, Previous goes back, and the last one starts the painting as before.',

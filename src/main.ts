@@ -3,7 +3,7 @@ import { Application, UPDATE_PRIORITY } from 'pixi.js';
 import { music, onTrack, trackLine, trackNow } from './audio/music';
 import { sounds, unlockAudio } from './audio/sounds';
 import { CampaignUi, sitting, type Begin, type Host, type Mode, type ShopOptions } from './campaign-ui';
-import { adviceFor, arcadeIntroHtml, picksHtml, bookHtml, esc, galleryHtml, labelHtml, boardHtml, looksHtml, nextOpenHtml, nextStepsHtml, chooseHtml, chooseRowHtml, num, patchesHtml, plural, routeHtml, shopHtml, textOf, tipHtml, type Service } from './cards';
+import { adviceFor, arcadeIntroHtml, picksHtml, bookHtml, esc, pageHtml, galleryHtml, labelHtml, boardHtml, looksHtml, nextOpenHtml, nextStepsHtml, chooseHtml, chooseRowHtml, num, patchesHtml, plural, routeHtml, shopHtml, textOf, tipHtml, type Service } from './cards';
 import { difficultyOf, stepName } from './core/difficulty';
 import { budget } from './core/paintbox';
 import { nearestPreset } from './core/progress';
@@ -546,6 +546,14 @@ async function main(): Promise<void> {
     c.style.animation = '';
     music.hush(true);
   }
+  // The fade over a card's pinned buttons shows only when there is more to scroll to (v0.116): otherwise it would veil the last line.
+  {
+    const c = $('card'), fits = () => c.classList.toggle('scrolls', c.scrollHeight > c.clientHeight + 1);
+    new ResizeObserver(fits).observe(c);
+    new MutationObserver(fits).observe(c, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    c.addEventListener('load', fits, true);
+    addEventListener('resize', fits);
+  }
   function closeCard(): void { menu.cover(false); $('card').classList.remove('loading'); $('card').removeAttribute('role'); $('overlay').hidden = true; music.hush(false); }
 
   /** What the menu's buttons do. */
@@ -744,8 +752,8 @@ async function main(): Promise<void> {
     const save = camp.saved(), owned = paintbox();
     const steps = nextStepsHtml(nearestPreset(owned, openPresets(keptOpen(), owned).map((s) => s.id), canKeep, feats()), budget(progress()), [Object.keys(gallery()).length, art.length], wonIn(), topStep(), ladderClimbed(), nextOpenHtml(nextToOpen(deeds(), opened())) + (choiceWaiting() ? '' : chooseRowHtml(false, ...closedCounts())), choiceWaiting() ? chooseRowHtml(true, 0, 0) : '');
     const where = save ? `Painting ${save.nextUp + 1} of ${STANDARD.length}, ${save.step !== null ? stepName(save.step) : difficultyOf(save.rules).name}` : `${STANDARD.length} paintings, 3 bosses, saved as you go`;
-    card(`<h2>Your progress</h2><section class="camp-panel" aria-label="Campaign">${routeHtml(save)}<p${save ? '' : ' class="camp-blurb"'}>${where}</p>${steps}</section>
-      <div class="row"><button class="quiet" id="home">Back</button>${save ? '<button class="quiet" id="end-campaign">End campaign</button>' : ''}<button class="big-btn" id="ledger-go">${save ? 'Continue the campaign' : 'Start the campaign'}</button></div>`);
+    // a page like the others (v0.116): its close at the top, the campaign's buttons pinned at its foot
+    card(pageHtml('Your progress', { id: 'home', label: 'Close' }, `<section class="camp-panel" aria-label="Campaign">${routeHtml(save)}<p${save ? '' : ' class="camp-blurb"'}>${where}</p>${steps}</section>`, { body: 'progress-page', foot: `<div class="row page-foot">${save ? '<button class="quiet" id="end-campaign">End campaign</button>' : ''}<button class="big-btn" id="ledger-go">${save ? 'Continue the campaign' : 'Start the campaign'}</button></div>` }));
     $('home').onclick = title;
     $('ledger-go').onclick = startCampaign;
     if (save) twice($('end-campaign'), () => { unlockAudio(); camp.end(true); });
@@ -786,7 +794,9 @@ async function main(): Promise<void> {
     $('home').focus({ preventScroll: true });
   }
   function prefs(): void {
-    card(`<div class="book-head"><h2>Settings</h2><button class="shut" id="home" aria-label="Back" title="Back">${CROSS}</button></div>${settingsHtml()}<details class="how"><summary>Keys for the second player, in a game for two</summary>${keysHtml()}</details>`);
+    // the second player's keys only where there are keys: a phone has none to press (v0.116)
+    const keys = matchMedia('(any-pointer: fine)').matches ? `<details class="how"><summary>Keys for the second player, in a game for two</summary>${keysHtml()}</details>` : '';
+    card(pageHtml('Settings', { id: 'home', label: 'Close' }, settingsHtml() + keys, { body: 'prefs-page' }));
     bindSettings($('card'));
     bindKeys($('card'));
     $('home').onclick = title;
@@ -824,17 +834,20 @@ async function main(): Promise<void> {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     };
     for (const b of $('card').querySelectorAll<HTMLElement>('[data-room]')) b.onclick = () => {
-      const at = $('card').scrollTop, id = b.dataset.room!;
+      const at = scroller().scrollTop, id = b.dataset.room!;
       hall(id, back);
-      $('card').scrollTop = at;
+      scroller().scrollTop = at;
       $('card').querySelector<HTMLElement>(`[data-room="${id}"]`)?.focus({ preventScroll: true });
     };
-    for (const b of $('card').querySelectorAll<HTMLElement>('[data-label]')) b.onclick = () => showLabel(b.dataset.label!, shown, $('card').scrollTop, back);
+    for (const b of $('card').querySelectorAll<HTMLElement>('[data-label]')) b.onclick = () => showLabel(b.dataset.label!, shown, scroller().scrollTop, back);
+    $('home').focus({ preventScroll: true });
   }
+  /** What scrolls on the card: the body of a page (v0.116), or the card itself. */
+  const scroller = (): HTMLElement => $('card').querySelector<HTMLElement>(':scope > .page-body') ?? $('card');
   function showLabel(id: string, shown: string, at: number, home?: () => void): void {
     const hung = gallery(), a = art.find((x) => x.id === id);
     if (!a || !hung[id]) { hall(shown, home); return; }
-    const back = () => { hall(shown, home); $('card').scrollTop = at; $('card').querySelector<HTMLElement>('[data-label="' + id + '"]')?.focus({ preventScroll: true }); };
+    const back = () => { hall(shown, home); scroller().scrollTop = at; $('card').querySelector<HTMLElement>('[data-label="' + id + '"]')?.focus({ preventScroll: true }); };
     const draw = () => {
       card(labelHtml(a, hung[id]!, base, framed()[id], sealed()[id] ?? null), !!home);
       $('card').scrollTop = 0;
@@ -844,11 +857,11 @@ async function main(): Promise<void> {
     draw();
   }
   function looks(keepScroll = false): void {
-    const w = wardrobe(), hung = gallery(), at = $('card').scrollTop, draft = w.mine;
+    const w = wardrobe(), hung = gallery(), at = scroller().scrollTop, draft = w.mine;
     const walls = art.filter((a) => hung[a.id]).map((a) => ({ id: a.id, name: `${a.title}, ${a.artist}`, src: base + a.file }));
     const golds = art.filter((a) => hung[a.id] === 'gold').length;
     card(looksHtml(w.bosses, (document.body.dataset.worn ?? w.look) as Worn, draft, walls, golds));
-    if (keepScroll) $('card').scrollTop = at;
+    if (keepScroll) scroller().scrollTop = at;
     $('home').onclick = title;
     // The studio: every change is worn at once.
     const put = (m: Mine) => { keepMine(m); dress('mine'); sounds.special(); looks(true); };
@@ -1020,12 +1033,11 @@ async function main(): Promise<void> {
       if (s) duo.bindPause($('card'));
       $('go').focus();
     };
-    /** The settings, on the pause card: Back returns to it, Resume to the painting. */
+    /** The settings, on the pause card: the close returns to it, Resume to the painting. */
     const drawPrefs = () => {
-      card(`<div class="book-head"><h2>Settings</h2><button class="shut" id="prefs-back" aria-label="Back to the pause card" title="Back">${CROSS}</button></div><p class="prefs-paused">Paused: the painting waits while you change these.</p>${settingsHtml()}<div class="row"><button class="quiet" id="prefs-done">Back</button><button class="big-btn" id="go">Resume</button></div>`, true);
+      card(pageHtml('Settings', { id: 'prefs-back', label: 'Back to the pause card' }, settingsHtml(), { sub: '<p class="prefs-paused page-sub">Paused while you change these.</p>', body: 'prefs-page', foot: '<div class="row page-foot"><button class="big-btn" id="go">Resume</button></div>' }), true);
       bindSettings($('card'));
       $('prefs-back').onclick = drawPause;
-      $('prefs-done').onclick = drawPause;
       $('go').onclick = () => resume();
       $('card').querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
     };

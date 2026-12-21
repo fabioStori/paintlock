@@ -66,7 +66,7 @@ test('title, then slams score, quick ones chain, and mistakes cost', async ({ pa
   await page.click('#go');
   await expect(page.locator('#card h2')).toHaveText('Arcade'); // how Arcade works, before the first round
   await expect(page.locator('#card')).toContainText('Pick one of four');
-  await expect(page.locator('#card')).toContainText('finish the painting short of the goal');
+  await expect(page.locator('#card')).toContainText('finish short of the goal');
   await shot(page, '1-arcade');
   await page.click('#straight');
   await page.click('#start');

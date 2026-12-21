@@ -68,11 +68,11 @@ const group = (name: string, rows: string) => `<div class="set-group" role="grou
 const check = (k: 'still' | 'lessons' | 'marks', name: string, about: string) => `<label class="check"><span><b>${name}</b><small>${about}</small></span><input type="checkbox" data-set="${k}" ${now[k] ? 'checked' : ''}></label>`;
 export const settingsHtml = (): string => `<div class="settings">${group('Sound', SLIDERS.map(([k, name]) =>
   `<label class="slider"><span>${name}</span><input type="range" min="0" max="100" step="5" value="${Math.round(now[k] * 100)}" data-set="${k}" style="--f:${now[k]}"><output>${percent(now[k])}</output></label>`).join(''))}
-  ${group('Comfort', check('still', 'Less motion', 'Fewer sparks, and no shaking, bouncing or swaying')
+  ${group('Comfort', check('still', 'Less motion', 'Fewer sparks, no shaking or swaying')
     + check('lessons', 'Picture lessons', 'Before each painting or boss, its rules in pictures')
-    + check('marks', 'Colour marks', 'A sign or pattern wherever colour alone tells things apart: the Eyes’ places, fakes, and each player’s side'))}
+    + check('marks', 'Colour marks', 'A sign or pattern wherever colour alone tells things apart'))}
   ${group('Look', `<div class="sizes" role="radiogroup" aria-label="Text size"><span>Text size</span>${TEXT_SIZES.map(([v, name]) => `<label><input type="radio" name="text-size" data-set="text" value="${v}" ${now.text === v ? 'checked' : ''}><b style="font-size:${Math.round(13 * v)}px">${name}</b></label>`).join('')}</div>
-  <div class="sizes" role="radiogroup" aria-label="Graphics"><span>Graphics</span>${GRAPHICS.map((g) => `<label><input type="radio" name="graphics" data-set="graphics" value="${g}" ${now.graphics === g ? 'checked' : ''}><b>${DRAWN[g]}</b></label>`).join('')}<small>Light draws fewer pixels, smaller pieces and fewer sparks, for slower devices. Auto turns it on when the game runs slowly. Smooth edges change after a reload.</small></div>${mouse() ? `
+  <div class="sizes" role="radiogroup" aria-label="Graphics"><span>Graphics</span>${GRAPHICS.map((g) => `<label><input type="radio" name="graphics" data-set="graphics" value="${g}" ${now.graphics === g ? 'checked' : ''}><b>${DRAWN[g]}</b></label>`).join('')}<small>Light draws less, for slower devices; Auto turns it on when the game runs slowly. Smooth edges change after a reload.</small></div>${mouse() ? `
   <div class="sizes" role="radiogroup" aria-label="Cursor"><span>Cursor</span>${CURSORS.map((c) => `<label><input type="radio" name="cursor" data-set="cursor" value="${c}" ${now.cursor === c ? 'checked' : ''}><b>${POINTERS[c]}</b></label>`).join('')}</div>` : ''}`)}</div>`;
 
 /** Makes the controls of settingsHtml work. */

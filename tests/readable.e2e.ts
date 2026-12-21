@@ -49,7 +49,17 @@ function problems(page: Page, where: string): Promise<string[]> {
     const words = card
       ? '#card h2, #card button, #card .next-steps li, #card .board-list li, #card label'
       : '.menu-home button, .home-title, .home-sub';
-    const boxes = [...document.querySelectorAll(words)].filter(shown).map((el) => ({ el, r: el.getBoundingClientRect() })).filter((b) => inView(b.r));
+    // what a box that scrolls hides is not seen until scrolled to (a page's body under its pinned buttons, v0.116)
+    const seen = (el: Element): DOMRect => {
+      let r = el.getBoundingClientRect();
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        if (!/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) continue;
+        const q = p.getBoundingClientRect(), top = Math.max(r.top, q.top), bottom = Math.min(r.bottom, q.bottom);
+        r = new DOMRect(r.left, top, r.width, Math.max(0, bottom - top));
+      }
+      return r;
+    };
+    const boxes = [...document.querySelectorAll(words)].filter(shown).map((el) => ({ el, r: seen(el) })).filter((b) => b.r.height > 1 && inView(b.r));
     for (const { el, r } of boxes) {
       // inside a card that scrolls, the words below are reached by scrolling; only what is cut off sideways counts
       let scrolls = false;
@@ -73,6 +83,7 @@ function problems(page: Page, where: string): Promise<string[]> {
 
 // the home menu fits whole on tall and short phones at every text size (v0.102 put its bottom row off a 390 × 844 phone at the largest)
 test('the home menu fits the screen on every phone, at every text size', async ({ browser }) => {
+  test.setTimeout(180_000); // 15 screens: a busy Safari needed more than the default minute (PLAN §2 1b)
   const found: string[] = [];
   for (const viewport of [{ width: 390, height: 844 }, { width: 412, height: 915 }, { width: 375, height: 667 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true });

@@ -1,0 +1,114 @@
+/* Pages to look through (v0.116): the paintbox, the collections, the gallery and a painting's label, the looks, the settings
+   and the patch notes. One head on every one, the title on the left and the close at the top right, that never scrolls away;
+   only the body below it scrolls, and fades at its foot where there is more. */
+#card:has(> .page-head) { display: flex; flex-direction: column; overflow: hidden; text-align: left; padding-bottom: 12px; }
+.page-head { flex: none; display: flex; align-items: flex-start; gap: 12px; margin: 0 0 4px; }
+/* every page as wide as the others, so going from one to the next nothing jumps */
+#card:has(> .page-head) { width: min(900px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+.page-title { flex: 1; min-width: 0; }
+#card .page-title h2 { margin: 0; text-align: left; font-size: calc(28px * var(--ts, 1)); line-height: 1.1; }
+#card .page-title .kicker { margin: 0 0 2px; text-align: left; }
+.page-head .shut { flex: none; width: 44px; height: 44px; margin: 0; }
+.page-head .shut svg { width: 18px; height: 18px; }
+#card .page-sub { flex: none; margin: 0 0 6px; text-align: left; max-width: none; }
+.page-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 0 8px 24px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.page-body:focus-visible { outline: 3px solid var(--focus, #e78fb3); outline-offset: -3px; border-radius: 8px; }
+.page-body > :first-child { margin-top: 2px; }
+.page-body > :last-child { margin-bottom: 0; }
+#card .page-body > p, #card p.page-sub { max-width: none; text-align: left; text-wrap: pretty; }
+#card .page-body .row { justify-content: flex-start; }
+#card .page-body .row.looks { justify-content: center; }
+.page-foot { flex: none; margin: 6px 0 0; }
+#card .page-foot { justify-content: flex-end; }
+body.short #card .page-foot { margin-top: 2px; }
+body.short #card .page-foot .big-btn { padding-block: 6px; }
+
+/* the patch notes */
+#card .page-body.patches { max-width: none; margin: 0 -8px; }
+/* the settings: narrow on a computer, two columns on a phone on its side */
+#card .prefs-page .settings { margin: 0; max-width: none; }
+#card .prefs-page .how { max-width: none; margin: 8px 0 0; }
+/* wider than a phone: the sound and the look on the left, the comfort on the right */
+body:not(.phone) .prefs-page .settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+body:not(.phone) .prefs-page .settings > .set-group:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+/* a phone: the rows closer together */
+body.phone .prefs-page .settings { gap: 2px; }
+body.phone .prefs-page .settings :is(.slider, .check, .sizes) { padding-block: 3px; }
+body.short .prefs-page .settings :is(.slider, .check, .sizes) { padding-block: 2px; }
+/* a painting's label: the painting and its words, side by side where the screen is wide */
+#card .label-page { text-align: center; }
+#card .label-page .which { text-align: center; }
+#card .label-page .hung.close { margin: 6px auto 10px; }
+#card .label-page .hung.close img { max-height: min(400px, 40vh); }
+
+body.phone #card:has(> .page-head) { padding: 14px 12px 10px; }
+body.phone #card .page-title h2 { font-size: calc(26px * var(--ts, 1)); }
+body.phone .page-body { margin: 0 -4px; padding: 0 4px 24px; }
+body.phone #card .label-page .hung.close img { max-height: 34vh; }
+@media (max-height: 700px) { body.phone #card .label-page .hung.close img { max-height: 24vh; } }
+
+body.short #card:has(> .page-head) { padding: 8px 16px 8px; }
+body.short #card .page-title h2 { font-size: min(calc(24px * var(--ts, 1)), 8vh); }
+body.short #card .page-sub { margin-bottom: 4px; }
+body:not(.phone) .label-page { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: start; text-align: left; }
+body:not(.phone) #card .label-page .which { text-align: left; }
+body:not(.phone) .label-page .label-side { align-self: center; }
+body:not(.phone, .short) #card .label-page .hung.close img { max-height: min(460px, 58vh); max-width: 44vw; }
+body:not(.phone) .label-page .hung.close { margin: 4px 0 0; }
+body.short #card .label-page .hung.close img { max-height: 56vh; max-width: 36vw; }
+
+/* The ways in (Daily, Arcade, Custom): they fit, and their buttons stay in sight if a small screen still needs a scroll. */
+/* a phone reads the rules of Arcade with each name at the start of its paragraph, not on a line of its own */
+body:is(.phone, .short) dl.plain.prose { display: block; margin: 6px 2px; }
+body:is(.phone, .short) dl.plain.prose dt { display: inline; }
+body:is(.phone, .short) dl.plain.prose dt::after { content: '. '; }
+body:is(.phone, .short) dl.plain.prose dd { display: inline; margin: 0; }
+body:is(.phone, .short) dl.plain.prose > div { margin: 0 0 6px; }
+body.short dl.plain.prose { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+body.short dl.plain.prose > div { margin: 0; }
+/* a pair kept together in its own box lays out as if it were not there, except where it is read as a paragraph */
+dl.plain > div { display: contents; }
+body:is(.phone, .short) dl.plain.prose > div { display: block; }
+/* the facts of the daily: the name beside each, on a phone too */
+body.phone dl.plain:not(.prose) { grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 8px 2px; }
+body.phone dl.plain:not(.prose) dd { margin: 0; }
+/* a phone on its side: two pairs to a row */
+body.short dl.plain:not(.prose) { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); gap: 2px 14px; margin: 6px auto; max-width: none; }
+body.short #card:has(dl.plain) h2 { margin: 0; font-size: min(calc(26px * var(--ts, 1)), 8vh); }
+body.short #card:has(dl.plain) .which { margin: 0 0 2px; }
+body.short #card .daily-about { margin: 2px auto; }
+body.short #card:has(dl.plain.prose) .check { margin: 2px 0; }
+/* Custom on a phone on its side: the eight choices in two rows of four, the tools in one row */
+body.short .form { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 10px; margin: 4px 0; }
+body.short fieldset.form { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body.short .form.two { grid-template-columns: 3fr 1fr; }
+body.short .form.two fieldset { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.short .form :is(select, input) { height: calc(26px * var(--ts, 1) + 4px); padding: 2px 6px; }
+body.short #card:has(> .form) > h2 { margin: 0; }
+body.short #card:has(> .form) > p { margin: 0 auto 2px; }
+/* the hints in the names go, so each name keeps one line; the empty boxes still say None and Random */
+body.short .form label small { display: none; }
+/* the ways in: no room left under the pinned buttons */
+body:is(.phone, .short) #card:is(:has(> dl.plain), :has(> .form)) .foot-row { padding-bottom: 2px; }
+body.short #card:is(:has(> dl.plain), :has(> .form)) { padding-block: 6px 4px; }
+body.phone .prefs-page .set-group { margin-top: 2px; }
+body.phone .prefs-page .set-group > .kit-label { margin-bottom: 1px; }
+/* the fade over pinned buttons only when the card scrolls (main.ts marks it), so it never veils a last line that fits */
+#card:not(.scrolls) .foot-row::before { display: none; }
+/* review fixes (v0.116) */
+/* the collections fill the page as the paintbox does */
+#card .page-body .board-list { max-width: none; margin: 8px 0; padding: 0; }
+/* a finger's reach on the settings' chips without making the rows taller */
+body.touch .settings .sizes label { position: relative; }
+body.touch .settings .sizes label::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 44px; translate: 0 -50%; }
+/* Arcade's tick box: a finger's row, its words as large as the rest */
+#card > label.check { align-items: center; justify-content: center; min-height: 44px; margin: 0 auto; font-size: calc(14px * var(--ts, 1)); }
+#card > label.check input { width: 22px; height: 22px; margin: 0; flex: none; }
+body.short #card > label.check { min-height: 40px; margin-block: -4px; }
+/* Custom on a phone: the board's name needs the whole row; the boxes line up at their foot */
+body.phone .form { align-items: end; }
+body.phone.big-text .form { grid-auto-flow: row dense; }
+body.phone.big-text .form label:has(select[name="board"]) { grid-column: 1 / -1; }
+/* Your progress as a page: its panel fills the page */
+#card .progress-page .camp-panel { max-width: none; margin: 0; }

@@ -3,6 +3,15 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.117', date: '22 December 2026', title: 'Links that start the game',
+    notes: [
+      'The guide’s last page is now called Links: how to start the game your way from its address. Links you have already saved work as before.',
+      'Two examples on that page are put right. The one for another look did nothing: it now shows Starry Night. The one that promised nothing but bonus pieces starts Arcade with a Spark Brush at level 3, and now says so.',
+      'The guide’s ribbons show their whole names, and on a phone they and the example links are easier to press.',
+      'On a computer, the greyed supplies of a Master copy keep their usual size and names: they were squashed into small squares.',
+    ],
+  },
+  {
     version: 'v0.116', date: '21 December 2026', title: 'Every page closes from the top',
     notes: [
       'Your progress, the paintbox, the collections, the gallery and each painting’s label, the looks, the settings and the patch notes are now laid out the same way, all as wide: the name and a round close (×) stay at the top, and only what is below them scrolls, fading at its foot where there is more. The Back buttons at the bottom are gone.',

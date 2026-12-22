@@ -93,12 +93,12 @@ test('turning the phone in mid-game keeps the game and every piece', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('the same game on a phone as on a computer', async ({ page, browser }) => {
+test('the same game on a phone as on a computer', async ({ page, browser, baseURL }) => {
   const facts = (p: Page) => p.evaluate(() => { const r = (window as any).__game.round; return JSON.stringify([r.clock, r.target, r.mods, r.layout.cells, r.board.rows, r.board.cols, r.loose().map((c: any) => c.members)]); });
   for (const q of ['?seed=7&auto', '?seed=7&auto&round=8']) {
     await open(page, q);
     await started(page);
-    const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false, baseURL: 'http://localhost:5199' });
+    const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false, baseURL });
     await open(desk, q);
     await started(desk);
     expect(await desk.evaluate(() => document.body.className)).not.toMatch(/phone|short|touch/);

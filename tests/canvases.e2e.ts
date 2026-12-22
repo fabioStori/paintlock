@@ -67,6 +67,12 @@ test('on a Master copy the supplies wait: shown greyed, pressing one does nothin
   await door.click();
   await started(page);
   await expect(page.locator('#boosters .chip.shut').first()).toBeVisible();
+  // greyed, not reshaped: the close button's .shut once squashed them to 42 px squares (v0.117)
+  const width = () => page.locator('#boosters .chip').first().evaluate((c) => c.getBoundingClientRect().width);
+  const greyed = await width();
+  await page.evaluate(() => document.querySelectorAll('#boosters .chip').forEach((c) => c.classList.remove('shut')));
+  expect(greyed).toBeCloseTo(await width(), 0);
+  await page.evaluate(() => document.querySelectorAll('#boosters .chip').forEach((c) => c.classList.add('shut')));
   const before = await page.evaluate(() => (window as any).__game.run.boosters.length);
   expect(before).toBeGreaterThan(0);
   await page.keyboard.press('1'); // the first supply's key; a tap does the same

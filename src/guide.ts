@@ -142,13 +142,13 @@ const controls = () => [
 ];
 
 const ids = (list: readonly string[]) => `<p class="ids">${list.map((x) => `<code>${x}</code>`).join(' ')}</p>`;
-const link = (q: string, what: string) => `<p><a href="${q.replace(/&/g, '&amp;')}">${what}</a><br><code>${q.replace(/&/g, '&amp;')}</code></p>`;
-const hacks = (art: readonly Art[]) => [
-  part('How it works', '<p>Add these to the end of the address: a <code>?</code> first, then <code>&amp;</code> between them. Anything that can’t be read is ignored.</p><p>A hacked campaign is a real one, so it <b>replaces your saved campaign</b>. Custom never touches it.</p>'),
+const link = (q: string, what: string) => `<p><a href="${q.replace(/&/g, '&amp;')}" class="start"><b>${what}</b><br><code>${q.split('&').map((x, i, all) => `<i>${x}${i < all.length - 1 ? '&amp;' : ''}</i>`).join('<wbr>')}</code></a></p>`;
+const links = (art: readonly Art[]) => [
+  part('How it works', '<p>A link can start the game your way. Add these to the end of the game’s address: a <code>?</code> first, then <code>&amp;</code> between them. Anything that can’t be read is ignored. <b>Copy link</b>, in Custom, writes one for you.</p><p>A campaign begun from a link is a real one, so it <b>replaces your saved campaign</b>. Custom never touches it.</p>'),
   part('Try one', [
     link('?auto=campaign&painting=4', 'The first campaign boss, right away'), link('?auto=1&round=9&curios=glue,block,hot', 'Arcade from round 9, with three tools'),
     link('?auto=custom&board=7x10&levels=1&secs=0', '70 pieces, no clock'), link('?auto=custom&board=frame-large&boss=hoarder&secs=90&goal=15000', 'The Hoarder on a large frame'),
-    link('?auto=1&boosters=wand,wand,wand', 'Nothing but bonus pieces'), link('?auto=custom&board=tondo-large&cut=wave&secs=0', 'A round canvas cut in waves'), link('?look=night', 'Another look, for this visit'),
+    link('?auto=1&boosters=wand,wand,wand', 'Arcade with a Spark Brush at level 3'), link('?auto=custom&board=tondo-large&cut=wave&secs=0', 'A round canvas cut in waves'), link('?look=vangogh', 'The Starry Night look, for this visit'),
   ].join('')),
   part('Any mode', dl([
     ['<code>auto=</code>', 'Skips the title: <code>1</code> for Arcade, <code>campaign</code>, <code>custom</code> or <code>daily</code>'], ['<code>seed=</code>', 'A whole number. The same seed gives the same game'],
@@ -156,7 +156,7 @@ const hacks = (art: readonly Art[]) => [
   ])),
   part('Campaign and Arcade', dl([['<code>painting=</code>', `Campaign: start at 1 to ${STANDARD.length}`], ['<code>round=</code>', 'Arcade: start at 1 or later'], ['<code>target=</code>', 'The goal'], ['<code>time=</code>', 'Seconds for each round or level']])),
   part('Custom', `<p>Use <code>mode=custom</code> to open the form filled in, or <code>auto=custom</code> to play at once.</p>${dl([['<code>art=</code>', 'A painting. Leave it out for any'], ['<code>board=</code>', 'Rows x columns, such as <code>5x7</code> (3–8 by 3–10), or a shape'], ['<code>levels=</code>', '<code>1</code>, <code>3</code> or <code>outside</code> (border first)'], ['<code>secs=</code>', 'Seconds a level. <code>0</code> for no clock'], ['<code>goal=</code>', 'Points. Leave it out for none'], ['<code>boss=</code>', 'A boss'], ['<code>cut=</code>', CUTS.map((c) => `<code>${c}</code>`).join(' ')], ['<code>alike=</code>', 'Help with look-alikes: <code>0</code> none, <code>1</code> forgiven, <code>2</code> forgiven and outlined']])}`),
-  part('Daily', `<p>Use <code>mode=daily</code> to open it, or <code>auto=daily</code> to play at once.</p>${dl([['<code>day=</code>', 'Another day, such as <code>2026-12-25</code>. Only today’s counts']])}`),
+  part('Daily', `<p>Use <code>mode=daily</code> to open it, or <code>auto=daily</code> to play at once.</p>${dl([['<code>day=</code>', 'Another day, such as <code>2026-12-25</code>. Only today’s counts. Of the names for any mode, only <code>look=</code> changes it: the rest comes from the date']])}`),
   part('Tool names', ids([...new Set(Object.values(SHELVES).filter((s) => s !== SHELVES.boosters).flatMap((s) => s.ids))])),
   part('Supply names', ids(BOOSTERS.map((b) => b.id))),
   part('Boss names', ids(ALL_BOSSES.map((b) => b.id))),
@@ -181,11 +181,11 @@ const duo = () => [
   part('Sort and fit', `<p>One player <b>sorts</b>: takes loose pieces from the pile on one side of the canvas and files each in a <b>tray</b> on the other side. The other <b>fits</b>: places only pieces from the trays, and can’t take from the pile. The sorter places none.</p><p>Each level has two or three trays, and says how to sort: by <b>part of the painting</b> (${(['sky', 'water', 'greenery', 'figures', 'rest'] as const).map((k) => TRAY_NAMES[k]).join(', ')}), <b>${TRAY_NAMES.edges}</b> and <b>${TRAY_NAMES.middle}</b>, or by <b>place</b> (${TRAY_NAMES.left} and ${TRAY_NAMES.right}, or ${TRAY_NAMES.top} and ${TRAY_NAMES.bottom}). A group goes where most of its pieces belong; a place on the line between two trays belongs to both.</p><p>A piece in the wrong tray goes back to the pile and rests ${REST_SECONDS} second before the sorter can take it again. A tray holds a few single pieces or one group; a full one takes no more. Placing a piece within 2 seconds of its filing adds flow. At the boss, <b>Sorted by Place</b>, the trays are the thirds of the canvas, and a wrong tray costs ${WRONG_SECONDS} seconds.</p>`),
 ];
 
-export type Page = 'basics' | 'campaign' | 'arcade' | 'custom' | 'duo' | 'items' | 'controls' | 'hacks';
-const PAGES: [Page, string][] = [['basics', 'Basics'], ['campaign', 'Campaign'], ['arcade', 'Arcade'], ['custom', 'Custom'], ['duo', 'Two players'], ['items', 'Tools & supplies'], ['controls', 'Controls'], ['hacks', 'Hacks']];
+export type Page = 'basics' | 'campaign' | 'arcade' | 'custom' | 'duo' | 'items' | 'controls' | 'links';
+const PAGES: [Page, string][] = [['basics', 'Basics'], ['campaign', 'Campaign'], ['arcade', 'Arcade'], ['custom', 'Custom'], ['duo', 'Two players'], ['items', 'Tools & supplies'], ['controls', 'Controls'], ['links', 'Links']];
 /** The guide as a book: its name over it, a round close in the corner, a ribbon for each page, and a way on to the next page at the foot of each. */
 export function guideHtml(art: readonly Art[]): string {
-  const body: Record<Page, () => string[]> = { basics, campaign, arcade, custom, duo, items, controls, hacks: () => hacks(art) };
+  const body: Record<Page, () => string[]> = { basics, campaign, arcade, custom, duo, items, controls, links: () => links(art) };
   const name = (s: string) => s.replace('&', '&amp;');
   return `<header><h2>Guide</h2><span>Rules as of ${SNAPSHOT}</span><button class="shut" data-close autofocus aria-label="Close" aria-keyshortcuts="G" title="Close (G)">${CROSS}</button></header>
 <nav role="tablist" aria-label="Guide pages">${PAGES.map(([p, n]) => `<button role="tab" data-page="${p}" id="tab-${p}" aria-controls="page-${p}">${name(n)}</button>`).join('')}</nav>

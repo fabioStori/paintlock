@@ -110,3 +110,22 @@ test('Settings on the pause card is a page too, and goes back to the pause card'
   await expect(page.locator('#pause-prefs')).toBeVisible();
   expect(errors).toEqual([]);
 });
+for (const size of SIZES) test(`the guide's ribbons show their whole names on ${size[0]}`, async ({ browser }) => {
+  const { page, errors } = await open(browser, size);
+  await page.click('#menu [data-guide]');
+  await expect(page.locator('#guide')).toBeVisible();
+  // the notch at a ribbon's end is 12 px deep: the words stop before it, chosen or not, and a finger can press it (v0.117)
+  const bad = async () => page.evaluate((finger) => [...document.querySelectorAll<HTMLElement>('#guide nav button')].flatMap((b) => {
+    const words = document.createRange(), r = b.getBoundingClientRect();
+    words.selectNodeContents(b);
+    const w = words.getBoundingClientRect();
+    return [...(w.right > r.right - 12 || w.left < r.left ? [`${b.textContent} is cut off`] : []), ...(finger && r.height < 43.5 ? [`${b.textContent} is ${Math.round(r.height)} px tall`] : [])];
+  }), size[3]);
+  expect(await bad()).toEqual([]);
+  await page.click('#guide [data-page="links"]');
+  expect(await bad()).toEqual([]);
+  if (size[3]) expect(await page.locator('#guide .start').evaluateAll((a) => a.filter((x) => x.getBoundingClientRect().height < 43.5).length), 'example links too small for a finger').toBe(0);
+  const shut = await page.locator('#guide [data-close]').boundingBox();
+  expect(Math.min(shut!.width, shut!.height)).toBeGreaterThanOrEqual(43.5);
+  expect(errors).toEqual([]);
+});

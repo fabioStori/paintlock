@@ -357,7 +357,7 @@ test('the guide opens anywhere, and stops the clock in play', async ({ page }) =
   await page.click('[data-guide]');
   await expect(guide).toBeVisible();
   const pages = await guide.locator('[data-page]').allTextContents();
-  expect(pages.at(-1)).toBe('Hacks');
+  expect(pages.at(-1)).toBe('Links');
   for (let i = 0; i < pages.length; i++) {
     await guide.locator('[data-page]').nth(i).click();
     await expect(guide.locator('[role=tabpanel]:visible')).toHaveCount(1);

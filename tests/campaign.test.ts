@@ -6,7 +6,7 @@ import { MASTER_STEP, PRESETS, readRules, STEP_ADDS, stepName, stepOf, stepRules
 import { ALL_BOSSES, BOARDS, boardLayout, boardName, customLevels, fromQuery, PLAIN, SPLITS, toQuery, type Custom } from '../src/core/custom';
 import { guideHtml } from '../src/guide';
 import { makeCut } from '../src/core/cut';
-import { CHAIN_CAP, curio, ENCORES, THEMED } from '../src/core/items';
+import { BOOSTERS, CHAIN_CAP, curio, ENCORES, THEMED } from '../src/core/items';
 import { MASKS, makeLayout, shapeLayout, type Layout, type Shape } from '../src/core/layout';
 import { markedPieces } from '../src/core/marks';
 import { Round, SECOND_POINTS, type GameEvent, type RoundSpec } from '../src/core/round';
@@ -394,13 +394,24 @@ describe('custom games', () => {
   });
 });
 
-it('the guide has a page for each mode, and the hacks come last', () => {
+it('the guide has a page for each mode, and the links come last', () => {
   const html = guideHtml(art), pages = [...html.matchAll(/data-page="(\w+)"/g)].map((m) => m[1]);
-  expect(pages).toEqual(['basics', 'campaign', 'arcade', 'custom', 'duo', 'items', 'controls', 'hacks']);
+  expect(pages).toEqual(['basics', 'campaign', 'arcade', 'custom', 'duo', 'items', 'controls', 'links']);
   expect(html).toContain('Sorted by Place');
   for (const p of STANDARD) expect(html).toContain(p.goal.toLocaleString('en'));
   for (const b of BOARDS.filter((x) => !/\d/.test(x))) expect(html).toContain(`<code>${b}</code>`);
-  expect(html).not.toMatch(/broom|undefined|NaN/i);
+  expect(html).not.toMatch(/broom|undefined|NaN|hack/i);
+});
+
+it('every example link in the guide asks only for things that exist (v0.117)', () => {
+  const asked = [...guideHtml(art).matchAll(/<a href="(\?[^"]+)"/g)].map((m) => new URLSearchParams(m[1]!.replace(/&amp;/g, '&')));
+  expect(asked.length).toBeGreaterThan(5);
+  const read = (q: string) => fromQuery(new URLSearchParams(q));
+  const known: Record<string, (v: string) => boolean> = {
+    auto: (v) => ['1', 'campaign', 'custom', 'daily'].includes(v), curios: (v) => v.split(',').every((id) => !!curio(id)), boosters: (v) => v.split(',').every((id) => BOOSTERS.some((b) => b.id === id)),
+    board: (v) => read(`board=${v}`).board === v, boss: (v) => read(`boss=${v}`).boss === v, cut: (v) => read(`cut=${v}`).cut === v, look: (v) => (LOOK_ORDER as string[]).includes(v),
+  };
+  for (const q of asked) for (const [k, v] of q) expect(known[k]?.(v) ?? /^\d+$/.test(v), `${k}=${v}`).toBe(true);
 });
 
 describe('marks', () => {

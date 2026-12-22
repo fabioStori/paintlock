@@ -18,11 +18,12 @@ body.title:not(.phone):not(.short) #guide::backdrop { -webkit-backdrop-filter: b
 #guide header h2 { color: #fff; font-size: calc(30px * var(--ts, 1)); line-height: 1.1; text-shadow: 0 2px 6px #0008; }
 #guide header span { flex: 1; color: #e9ecf7; opacity: .8; font-size: calc(13px * var(--ts, 1)); padding-bottom: 4px; text-shadow: 0 1px 3px #0008; }
 /* the round close: on the book's top right corner */
-.shut { flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #f6f2e8; color: #3b2608; box-shadow: 0 4px 12px #0005; cursor: pointer; }
-.shut svg { width: 20px; height: 20px; display: block; }
-@media (hover: hover) { .shut:hover { background: #fffaf0; box-shadow: 0 0 0 3px #f0d27a, 0 4px 12px #0005; } }
-.shut:focus-visible { outline: 3px solid var(--focus, #e78fb3); outline-offset: 2px; }
-#guide header .shut { translate: 21px 33px; }
+/* not the supplies greyed on a Master copy, which are .chip.shut (v0.117) */
+.shut:where(:not(.chip)) { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #f6f2e8; color: #3b2608; box-shadow: 0 4px 12px #0005; cursor: pointer; }
+.shut:where(:not(.chip)) svg { width: 20px; height: 20px; display: block; }
+@media (hover: hover) { .shut:where(:not(.chip)):hover { background: #fffaf0; box-shadow: 0 0 0 3px #f0d27a, 0 4px 12px #0005; } }
+.shut:where(:not(.chip)):focus-visible { outline: 3px solid var(--focus, #e78fb3); outline-offset: 2px; }
+#guide header .shut { translate: 22px 34px; }
 #guide header .shut svg { width: 20px; height: 20px; }
 
 /* the ribbons: one colour for each page, tucked under the book's edge */
@@ -31,7 +32,7 @@ body.title:not(.phone):not(.short) #guide::backdrop { -webkit-backdrop-filter: b
 #guide nav button {
   --rib: #5b6680; display: block; width: auto; margin-right: 10px; text-align: left; white-space: nowrap; border-radius: 0;
   padding: 7px 26px 8px 16px; background: var(--rib); color: #fff7ec; box-shadow: none; text-shadow: 0 1px 1px #0004;
-  font: 600 calc(14px * var(--ts, 1))/1.1 var(--font); clip-path: polygon(0 0, 100% 0, 86% 50%, 100% 100%, 0 100%);
+  font: 600 calc(14px * var(--ts, 1))/1.1 var(--font); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%); /* a notch of one depth, clear of the words however long they are (v0.117) */
 }
 #guide nav button[aria-selected="true"] { margin-right: 0; padding-left: 22px; background: var(--rib); color: #fff7ec; }
 #guide nav button:not([aria-selected="true"]) { filter: saturate(.8) brightness(.95); }
@@ -44,7 +45,7 @@ body.title:not(.phone):not(.short) #guide::backdrop { -webkit-backdrop-filter: b
 #guide [data-page="duo"] { --rib: #2f5a4e; }
 #guide [data-page="items"] { --rib: #8e3d31; }
 #guide [data-page="controls"] { --rib: #5b6680; }
-#guide [data-page="hacks"] { --rib: #6b4524; }
+#guide [data-page="links"] { --rib: #6b4524; }
 
 /* the book: one page at a time, which scrolls in itself */
 #guide .page:not([hidden]) { grid-column: 1; grid-row: 2; position: relative; z-index: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
@@ -56,6 +57,12 @@ body.title:not(.phone):not(.short) #guide::backdrop { -webkit-backdrop-filter: b
 #guide section { background: #fffaf0; border-radius: 8px; box-shadow: inset 0 0 0 1px #c9a55a66, 0 2px 6px #0002; padding: 10px 14px 12px; margin-bottom: 14px; }
 #guide section h3 { font-size: calc(17px * var(--ts, 1)); margin-bottom: 4px; }
 #guide p, #guide dd, #guide li { color: #2b3655; }
+/* an example link: its name over its address, the whole of it to press; the address breaks only between its parts */
+#guide .start { display: block; text-decoration: none; }
+#guide .start b { text-decoration: underline; }
+#guide .start code { color: #2b3655; font-weight: 400; }
+#guide .start i { font-style: normal; white-space: nowrap; }
+body.touch #guide .start { min-height: 44px; }
 #guide .next-row { margin: 8px 0 0; text-align: right; }
 #guide .next { padding: 6px 2px; background: none; border: 0; box-shadow: none; color: var(--book-ink); font: 600 calc(16px * var(--ts, 1))/1.2 var(--font); cursor: pointer; }
 @media (hover: hover) { #guide .next:hover { text-decoration: underline; text-underline-offset: 3px; } }
@@ -85,8 +92,8 @@ body:is(.phone, .short) #guide header span { font-size: calc(12px * var(--ts, 1)
 body:is(.phone, .short) #guide header .shut { translate: none; }
 body:is(.phone, .short) #guide nav { grid-column: 1; grid-row: 2; flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden; margin: 0 -12px; padding: 0 12px 6px; scrollbar-width: none; }
 body:is(.phone, .short) #guide nav::-webkit-scrollbar { display: none; }
-body:is(.phone, .short) #guide nav button, body:is(.phone, .short) #guide nav button[aria-selected="true"] { flex: none; width: auto; margin: 0; padding: 8px 12px; }
-body:is(.phone, .short) #guide nav button[aria-selected="true"] { padding-bottom: 17px; margin-bottom: -4px; }
+body:is(.phone, .short) #guide nav button, body:is(.phone, .short) #guide nav button[aria-selected="true"] { flex: none; width: auto; min-height: 44px; margin: 0; padding: 8px 22px 8px 12px; }
+body:is(.phone, .short) #guide nav button[aria-selected="true"] { padding-bottom: 12px; margin-bottom: -4px; }
 body:is(.phone, .short) #guide .page:not([hidden]) { grid-row: 3; border-radius: 14px; padding: 18px 16px 16px; }
 body:is(.phone, .short) #guide .page-name { font-size: calc(24px * var(--ts, 1)); margin-bottom: 10px; }
 body.phone #guide .cols { columns: 1; column-rule: none; }

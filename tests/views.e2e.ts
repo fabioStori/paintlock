@@ -255,6 +255,23 @@ for (const [size, text] of [['a desktop', 1], ['a desktop', 1.3], ['a phone', 1]
   await page.context().close();
 });
 
+test('a font that comes after the card, as on a slow line, still leaves it fitting', async ({ browser }) => {
+  const { page, errors } = await open(browser, 'a small phone', '?seed=12&auto=campaign');
+  await page.click('[data-door="0"]');
+  await started(page);
+  // the title's own font comes late, and what stands in for it is so narrow that the title takes one line instead of two
+  let late = 0;
+  await page.route(/\.woff2?(\?|$)/, async (r) => { late++; await new Promise((go) => setTimeout(go, 2500)); await r.continue(); });
+  await page.addStyleTag({ content: '@font-face { font-family: Narrow; src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); size-adjust: 55%; } .result .result-art figcaption b { font-family: Fraunces, Narrow, sans-serif !important; }' });
+  await win(page);
+  const title = page.locator('#card .result-art figcaption b'), before = (await title.boundingBox())!.height;
+  await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 20_000 });
+  await page.waitForTimeout(400);
+  expect([late > 0, (await title.boundingBox())!.height > before]).toEqual([true, true]); // it did come late, and the title grew
+  expect(await read(page, 'the result')).toEqual([]);
+  expect(errors).toEqual([]);
+  await page.context().close();
+});
 test('a first boss beaten, at the usual text size on a phone: what is new can be read and pressed', async ({ browser }) => {
   const { page, errors } = await open(browser, 'a phone', '?seed=12&painting=4&auto=campaign', { 'paintlock.opened': '["daily","arcade","custom"]' }, 1);
   await page.click('[data-door="0"]');

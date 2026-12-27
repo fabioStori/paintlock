@@ -123,15 +123,20 @@ export function arrangeNow(): void { settle(); }
 /** Watches the card: whatever is put on it is arranged before it is seen, and again when the screen or a picture's size changes. */
 export function startCardViews(): void {
   const c = card(), look = new MutationObserver(() => again());
+  // a title's font can come after the card and wrap it onto another line, and not every browser says so: its size is watched
+  const grown = new ResizeObserver(() => requestAnimationFrame(() => again())), titles = new Set<Element>();
   const again = () => {
     look.disconnect();
     try { arrange(); } finally { look.observe(c, { childList: true, subtree: true }); }
+    for (const e of titles) if (!e.isConnected) { grown.unobserve(e); titles.delete(e); }
+    for (const e of c.querySelectorAll('.result figcaption, .result h2, .shop h2, .over h2, .over-line')) if (!titles.has(e)) { titles.add(e); grown.observe(e); }
   };
   settle = again;
   look.observe(c, { childList: true, subtree: true });
   c.addEventListener('load', (e) => { if ((e.target as Element).closest('.result, .views')) again(); }, true);
   addEventListener('resize', again);
   void document.fonts?.ready.then(again);
+  document.fonts?.addEventListener('loadingdone', again);
   // a tool reached with the Tab key is told about as one pressed is
   c.addEventListener('focusin', (e) => {
     const slot = c.classList.contains('paged') ? (e.target as Element).closest<HTMLElement>('[data-slot-id]') : null;

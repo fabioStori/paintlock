@@ -127,7 +127,10 @@ export function startCardViews(): void {
   const grown = new ResizeObserver(() => requestAnimationFrame(() => again())), titles = new Set<Element>();
   const again = () => {
     look.disconnect();
+    const held = document.activeElement as HTMLElement | null;
     try { arrange(); } finally { look.observe(c, { childList: true, subtree: true }); }
+    // a button moved with its panel loses the focus: it gets it back
+    if (held && held !== document.activeElement && c.contains(held)) held.focus({ preventScroll: true });
     for (const e of titles) if (!e.isConnected) { grown.unobserve(e); titles.delete(e); }
     for (const e of c.querySelectorAll('.result figcaption, .result h2, .shop h2, .over h2, .over-line')) if (!titles.has(e)) { titles.add(e); grown.observe(e); }
   };

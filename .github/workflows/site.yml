@@ -26,10 +26,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: edge, install: msedge, workers: 1, shard: 1/4, name: edge-1 }
-          - { project: edge, install: msedge, workers: 1, shard: 2/4, name: edge-2 }
-          - { project: edge, install: msedge, workers: 1, shard: 3/4, name: edge-3 }
-          - { project: edge, install: msedge, workers: 1, shard: 4/4, name: edge-4 }
+          - { project: edge, install: msedge, workers: 1, shard: 1/5, name: edge-1 }
+          - { project: edge, install: msedge, workers: 1, shard: 2/5, name: edge-2 }
+          - { project: edge, install: msedge, workers: 1, shard: 3/5, name: edge-3 }
+          - { project: edge, install: msedge, workers: 1, shard: 4/5, name: edge-4 }
+          - { project: edge, install: msedge, workers: 1, shard: 5/5, name: edge-5 }
           - { project: safari, install: webkit, workers: 1, shard: 1/4, name: safari-1 }
           - { project: safari, install: webkit, workers: 1, shard: 2/4, name: safari-2 }
           - { project: safari, install: webkit, workers: 1, shard: 3/4, name: safari-3 }

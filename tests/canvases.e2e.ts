@@ -61,7 +61,8 @@ test('on a small phone at the largest text, the lesson card opens at its top: th
 });
 
 test('on a Master copy the supplies wait: shown greyed, pressing one does nothing and says why', async ({ page }) => {
-  const errors = await open(page, {}, '?seed=9&auto=campaign&painting=2&door=copy');
+  // Light from the start: a machine that draws slowly would show the tip about that, and one tip waits for another to go
+  const errors = await open(page, { 'paintlock.settings': '{"lessons":false,"graphics":"light"}' }, '?seed=9&auto=campaign&painting=2&door=copy');
   await page.waitForSelector('[data-door]');
   const door = page.locator('[data-door][data-kind="copy"]');
   await expect(door).toContainText('A Master copy: no supplies, no helps');

@@ -145,7 +145,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
 /** Paintings hung earlier in the campaign, without playing them. */
 const hung = (page: Page, n: number) => page.evaluate((n) => { const c = (window as any).__game.camp.c; c.gallery = c.art.slice(3, 3 + n).map((a: { id: string }, i: number) => ({ id: a.id, score: 4000 + i, gold: i % 3 !== 1, met: true })); }, n);
 for (const size of Object.keys(SIZES) as Size[]) {
-  test(`a campaign won with every painting hung, and one lost late with many tools, fit ${size}`, async ({ browser }) => {
+  test(`a campaign won with every painting hung fits ${size}`, async ({ browser }) => {
     const { page, errors } = await open(browser, size, '?seed=12&painting=10&curios=glue,hot,solo,corner,frame&auto=campaign');
     await page.waitForSelector('[data-door]');
     await hung(page, 9);
@@ -157,20 +157,25 @@ for (const size of Object.keys(SIZES) as Size[]) {
     await page.waitForSelector('#card > .over .abyme', { timeout: 40_000, state: 'attached' });
     await page.waitForTimeout(3300); // the wall draws back into view
     expect(await read(page, 'the campaign won')).toEqual([]);
+    expect(errors).toEqual([]);
     await page.context().close();
-    const late = await open(browser, size, '?seed=9&painting=8&time=1&curios=glue,hot,solo,corner,frame&auto=campaign');
+  });
+
+  test(`a campaign lost late, with many tools to keep, fits ${size}`, async ({ browser }) => {
+    test.setTimeout(300_000); // its levels run out on game time, which crawls where there is no graphics card
+    const late = await open(browser, size, '?seed=9&painting=8&time=1&curios=glue,hot,solo,corner,frame&auto=campaign', { 'paintlock.settings': JSON.stringify({ lessons: false, text: 1.3, graphics: 'light' }) });
     await late.page.waitForSelector('[data-door]');
     await hung(late.page, 7);
     await late.page.click('[data-door="0"]');
     await started(late.page);
     await slam(late.page);
-    await late.page.waitForSelector('#card > .over', { timeout: 40_000 });
+    await late.page.waitForSelector('#card > .over', { timeout: 200_000 });
     // which tools are kept is a choice still to make: a dot says so, until it is looked at
     const keep = late.page.locator('[data-to-view="keep"]');
     if (await keep.isVisible()) await expect(keep).toHaveClass(/waits/);
     expect(await read(late.page, 'the campaign lost late')).toEqual([]);
     if (await keep.isVisible()) await expect(keep).toHaveClass(/seen/);
-    expect([...errors, ...late.errors]).toEqual([]);
+    expect(late.errors).toEqual([]);
     await late.page.context().close();
   });
 
@@ -221,6 +226,11 @@ test('a shop in parts, by the keys: a tool moves twice, its panel is reached, an
   await page.keyboard.press('Enter');
   await expect(page.locator('.slot-tell')).toContainText('Strong Glue');
   expect(['polish glue', 'tool-glue']).toContain(await at());
+  // the card arranged once more, as when a font comes late or the phone is turned: still there
+  await page.focus('.slot-tell [data-sell]');
+  await page.evaluate(() => { dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(200);
+  expect(await at()).toBe('sell curio,2');
   // a supply is reached and sold the same way, and the focus goes on to something in the shop
   await page.focus('[data-slot-id^="supply-"] >> nth=0');
   await page.keyboard.press('Enter');

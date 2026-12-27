@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { turnTo } from './parts';
 import { readAll } from './lessons';
 
 // New canvases on the doors (v0.111): a Study, a Master copy and an Underpainting, opened by choice.
@@ -101,7 +102,9 @@ test('a player from before is offered the new canvases at a campaign’s end, an
   const pt = await page.evaluate(() => { const { round: r, view: v } = (window as any).__game, c = r.loose()[0]; return [v.screen(c.members[0], false), v.screen(c.members[0], true)]; });
   await page.mouse.move(pt[0].x, pt[0].y); await page.mouse.down(); await page.mouse.move(pt[1].x, pt[1].y, { steps: 3 }); await page.mouse.up();
   await page.waitForFunction(() => (window as any).__game.round.over, null, { timeout: 60000 });
-  await page.waitForSelector('#card .choose-open', { timeout: 15000 });
+  await page.waitForSelector('#card > .over', { timeout: 15000 });
+  await turnTo(page, 'opens');
+  await page.waitForSelector('#card .choose-open');
   const ids = await page.locator('#card .choose-open [data-open-pick]').evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.openPick!).sort());
   expect(ids).toEqual(['canvas:copy', 'canvas:study', 'canvas:under']);
   await page.click('#card [data-open-pick="canvas:study"]');

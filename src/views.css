@@ -1,0 +1,396 @@
+/* The parts of a crowded card (v0.118, src/card-views.ts): a painting's result, the shop and a campaign's last card. Where every
+   part fits they stand together and the tabs are gone; on a phone (#card.paged) a row of tabs shows one at a time. */
+.view-tabs { display: none; }
+.view-stack, .view { display: contents; }
+.over .view { display: block; }
+.over .view-stack { display: block; }
+
+.paged .view-tabs:not([hidden]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 3px; }
+.view-tabs .tab { position: relative; min-width: 0; min-height: 44px; padding: 4px 3px; }
+.view-tabs .tab.waits:not(.seen)::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--paper); }
+/* the parts lie in one place, so the card keeps the size of its tallest and never jumps */
+.paged .view-stack { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+.paged .view { display: block; grid-area: 1 / 1; min-width: 0; min-height: 0; }
+.paged .view:not(.on) { visibility: hidden; }
+
+/* ---- a painting's result */
+.story { min-width: 0; }
+.paged .result .view { align-content: center; overflow: hidden auto; }
+.paged .result .view.more { align-content: start; padding-bottom: 20px; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+body:not(.phone, .short) .result :is([data-to-view="story"], [data-to-view="pair"]) { display: none; } /* there it hangs beside the painting */
+.paged .result .view-tabs { margin: 8px -4px 6px; }
+.paged .result .story .label { margin: 4px auto 0; padding: 10px 14px; line-height: 1.34; }
+#card.paged .result .story > p { color: var(--ink); text-shadow: none; }
+#card .result-card .foot-row { position: static; box-shadow: none; padding-bottom: 0; background: none; }
+#card .result-card .foot-row::before { display: none; }
+.result-card .unlock { width: auto; margin: 6px 0; }
+body:not(.phone, .short) .result .result-art { padding-top: 42px; }
+body.phone .result { gap: 10px; }
+body.phone .result .result-art .hung { margin-top: 36px; }
+body.phone .result .result-art .hung img { max-height: 44vh; }
+body.phone .result .result-art figcaption { margin-top: 8px; line-height: 1.2; }
+body.phone .result-card { padding: 12px 14px; }
+body.phone #card .result-card h2 { font-size: min(calc(22px * var(--ts, 1)), 6.6vw); margin-top: 2px; line-height: 1.12; }
+body.phone .result-card .big-score { font-size: min(calc(44px * var(--ts, 1)), 12vw); margin: 0; }
+body.phone .result-card .score-ends { margin-bottom: 8px; }
+body.phone .result-card .route { margin: 6px 0 2px; }
+body.phone #card .result-card .foot-row { margin: 8px 0 0; padding: 0; }
+body.phone .view-tabs .tab { font-size: min(calc(15px * var(--ts, 1)), 4.2vw); }
+body.short #card:has(> .result) { width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); padding: 4px 0; }
+body.short .result { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 0 22px; }
+body.short .result .result-art { padding-top: 34px; }
+body.short .result .result-art .hung img { max-height: 80vh; border-width: 12px; border-image-width: 12px; }
+body.short .result .result-art figcaption { margin-top: 7px; line-height: 1.2; }
+body.short .result-card { padding: 8px 14px 10px; }
+body.short .result-card > .kit-label { display: none; } /* the heading and the score say it */
+body.short #card .result-card h2 { font-size: min(calc(21px * var(--ts, 1)), 6.4vh); margin: 0; line-height: 1.1; }
+body.short #card .result-card p { margin: 3px auto; font-size: min(calc(13.5px * var(--ts, 1)), 4vh); line-height: 1.28; }
+body.short .result-card .big-score { font-size: min(calc(38px * var(--ts, 1)), 11vh); margin: 0; }
+body.short .result-card .score-bar { margin-top: 5px; }
+body.short .result-card .score-ends { margin-bottom: 5px; }
+body.short .result-card .route { margin: 4px 0 0; }
+body.short .result-card .payout { margin: 4px auto; padding: 4px 12px; font-size: min(calc(13.5px * var(--ts, 1)), 4vh); }
+body.short .paged .result .view-tabs, body.short #card.paged .result .view-tabs { margin: 4px -4px; }
+body.short .view-tabs .tab { font-size: min(calc(14px * var(--ts, 1)), 2.2vw); }
+body.short #card.paged .result .story .label { padding: 6px 12px; font-size: min(calc(13px * var(--ts, 1)), 3.8vh); line-height: 1.28; }
+body.short #card .result-card .foot-row { margin: 5px 0 0; padding: 0; }
+body.short .result-card .foot-row button { min-height: 44px; padding-block: 4px; }
+
+/* ---- the shop */
+.shop .views { display: grid; grid-template-columns: minmax(0, 1fr) 284px; gap: 8px; text-align: left; }
+.shop .views :is(.gift, .next) { grid-column: 1 / -1; }
+.shop .gift { margin: 2px 0; }
+.shop .next { text-align: center; }
+.sale-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 7px; }
+.sale-head h3 { margin: 0; min-width: 0; }
+.sale-head #reroll { flex: none; margin: -3px 0; padding: 5px 14px 6px; font-size: calc(15px * var(--ts, 1)); }
+body.touch .sale-head #reroll { min-height: 44px; }
+.slot .about { display: contents; }
+.offer.shelf .price > span { white-space: nowrap; }
+.offer.shelf .price i { font-style: normal; }
+@media (max-width: 1000px) { body:not(.phone) .shop .views { grid-template-columns: minmax(0, 1fr) 224px; } }
+
+#card.paged:is(:has(.shop), :has(> .over)) { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 32px); }
+body.phone #card.paged:is(:has(.shop), :has(> .over)) { height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 10px; }
+body.short #card.paged:is(:has(.shop), :has(> .over)) { height: calc(100dvh - 12px); padding: 6px 12px; }
+.paged > :is(.shop, .over) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.paged > :is(.shop, .over) > * { flex: none; margin-block: 0; }
+.paged > :is(.shop, .over) > .views { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.paged > :is(.shop, .over) .view-stack { flex: 1; }
+.paged > :is(.shop, .over) .view { overflow: hidden auto; }
+/* what cannot fit even so scrolls inside its part, and fades at its foot */
+.paged > :is(.shop, .over) .view.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); padding-bottom: 20px; }
+#card.paged > :is(.shop, .over) .foot-row { position: static; margin: 0; padding: 0; background: none; box-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#card.paged > :is(.shop, .over) .foot-row::before { display: none; }
+
+.paged .shop header h2 { margin: 0; }
+.paged .shop .view:is([data-view="sale"], [data-view="mine"], [data-view="gift"]) { display: flex; flex-direction: column; gap: 8px; }
+.paged .shop .view > .zone { flex: none; padding: 8px; }
+.paged .shop .view > .zone.sale { flex: 1 0 auto; }
+.paged .shop .giftbox.gift { margin: 0; flex: 1 0 auto; }
+.paged .shop .next { margin: 0; padding: 12px; background: var(--inset); border-radius: var(--radius); min-height: 100%; display: grid; align-content: center; gap: 10px; font-size: calc(17px * var(--ts, 1)); }
+#card.paged .shop .next p { margin: 8px auto 0; }
+.paged .shop h3 { font-size: min(calc(17px * var(--ts, 1)), 5.4vw); }
+.paged .counter h3 small { display: none; }
+
+/* the tools and supplies as pictures in a row, and one panel about the one pressed */
+body #card.paged .shop :is(.slots, .supplies) { display: grid; grid-template-columns: repeat(auto-fill, 54px); gap: 8px; }
+.paged .slot.told { box-shadow: 0 0 0 3px var(--go); }
+.paged .shop li.slot { width: 54px; height: 54px; min-height: 0; padding: 0; border-width: 0; display: grid; place-items: center; cursor: pointer; }
+.paged .shop li.slot .grab { display: grid; padding: 0; }
+.paged .shop li.slot .tile { --size: 46px; margin: 0; }
+.paged .shop li.slot > .about { display: none; }
+.paged .shop li.slot.empty { border: 2px dashed #8889; }
+.paged .shop li.slot.empty small { display: none; }
+.paged .slot .n { left: -4px; top: -4px; z-index: 1; }
+.slot-tell { flex: 1 0 auto; background: var(--inset); color: var(--ink); border-radius: var(--radius); padding: 10px 12px; text-align: left; }
+#card .slot-tell p { margin: 0; text-align: left; }
+.slot-tell .about { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; }
+.slot-tell b { font-size: calc(17px * var(--ts, 1)); line-height: 1.15; }
+.slot-tell .about > span { grid-column: 1 / -1; }
+.slot-tell .text, .slot-tell .about small { font-size: calc(14px * var(--ts, 1)); line-height: 1.3; font-weight: 400; }
+.slot-tell .about > span > :is(b, small) { display: block; }
+.slot-tell .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.slot-tell .acts em { align-self: center; font-style: normal; font-size: calc(14px * var(--ts, 1)); }
+.slot-tell button { min-height: 44px; padding: 4px 10px; font-size: calc(15px * var(--ts, 1)); line-height: 1.1; background: var(--quiet); color: var(--quiet-text); box-shadow: 0 2px 0 #0004; }
+.slot-tell .polish { background: var(--go); color: var(--go-text); }
+.slot-tell .polish small { display: block; }
+.slot-tell .about > button { grid-column: 1 / -1; justify-self: start; min-width: 46%; }
+
+/* a phone, upright */
+body.phone .paged > .shop, body.phone #card.paged > .shop { gap: 6px; }
+body.phone .paged .offer, body.phone #card.paged .offer { padding: 6px 8px 6px 6px; }
+body.phone #card.paged .shop .sale .row { flex-direction: column; flex-wrap: nowrap; gap: 6px; align-items: stretch; }
+body.phone #card.paged .shop .sale .offer { flex: 1 0 auto; max-height: 150px; align-content: center; }
+body.phone #card .offer.shelf .price { white-space: normal; max-width: none; padding: 3px 9px 4px; }
+body.phone #card .offer.shelf .price > span { display: block; }
+body.phone #card .offer.shelf .price i { display: none; }
+body.phone #card.paged .sale-head { margin-bottom: 6px; }
+body.phone #card.paged > :is(.shop, .over) .foot-row .quiet { flex: 1 1 auto; min-height: 44px; padding: 4px 8px; font-size: min(calc(15px * var(--ts, 1)), 4.4vw); line-height: 1.1; }
+body.phone #card.paged > .shop .foot-row .big-btn { flex: 1 0 100%; min-height: 48px; padding: 6px 16px; }
+body.phone #card.paged > .over .foot-row :is(.quiet, .big-btn) { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 6px 8px; font-size: min(calc(17px * var(--ts, 1)), 5vw); line-height: 1.1; }
+
+/* a phone on its side: the parts beside the title, and two columns within a part */
+body.short #card.paged > :is(.shop, .over) { gap: 5px; }
+body.short #card.paged > .shop > header h2 { font-size: min(calc(22px * var(--ts, 1)), 6.4vh); }
+body.short .shop .purse { font-size: min(calc(20px * var(--ts, 1)), 6vh); padding: 1px 14px 1px 3px; }
+body.short .shop .purse .tile { --size: 30px; }
+body.short #card.paged > .shop { position: relative; }
+body.short #card.paged > .shop > header { height: 44px; }
+body.short #card.paged > .shop > .views { gap: 5px; }
+body.short #card.paged > .shop:not(:has(> .duo-bar, > .teach)) .view-tabs { position: absolute; top: 0; left: 6.4em; right: 7.4em; }
+body.short #card.paged .shop .view[data-view="sale"] { flex-direction: row; }
+body.short #card.paged .shop .zone.sale { flex: 1 1 0; min-width: 0; }
+body.short #card.paged .shop .zone.counter { flex: 0 0 27%; }
+body.short #card.paged .shop .zone.counter .stock { flex-wrap: wrap; justify-content: center; }
+body.short #card.paged .shop .sale .row { flex-wrap: nowrap; gap: 6px; }
+body.short #card.paged .shop .offer { flex: 1 1 0; width: auto; min-width: 0; padding: 6px; gap: 3px; }
+body.short #card.paged .shop .offer b { font-size: min(calc(15px * var(--ts, 1)), 4.4vh); }
+body.short #card.paged .shop .offer .text { font-size: min(calc(13px * var(--ts, 1)), 3.7vh); line-height: 1.2; }
+body.short #card.paged .shop .offer .tile { --size: 38px; margin: 0; }
+body.short #card.paged .shop .view[data-view="mine"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px 8px; }
+body.short #card.paged .shop .slot-tell { grid-column: 2; grid-row: 1 / 3; }
+body.short #card.paged > :is(.shop, .over) .foot-row { flex-wrap: nowrap; }
+body.short #card.paged > :is(.shop, .over) .foot-row button { min-height: 44px; padding-block: 3px; }
+body.short #card.paged > :is(.shop, .over) .foot-row .big-btn { padding-inline: 28px; }
+
+/* ---- a campaign's last card */
+#card:has(> .over) { width: min(960px, calc(100vw - 32px)); }
+.over .wall { margin-block: 10px; }
+.paged .over .view :is(.choose-open, .giftbox, .tracks) { margin: 0 auto; }
+.paged .over .tracks { border: 0; padding: 0; max-width: none; }
+.paged .over .wall { gap: 8px; }
+.paged .over .wall .hung { width: auto; }
+.paged .over .wall .hung img { height: 64px; width: auto; max-width: none; }
+body.phone #card:has(> .over) { width: calc(100vw - 16px); }
+body.phone #card.paged > .over h2 { font-size: min(calc(26px * var(--ts, 1)), 7.4vw); line-height: 1.1; }
+body.phone #card.paged > .over .over-line { font-size: min(calc(14.5px * var(--ts, 1)), 4.5vw); line-height: 1.25; }
+body.phone #card.paged .over dl.plain { display: block; margin: 0; }
+body.phone #card.paged .over dl.plain :is(dt, dd) { display: inline; font-size: min(calc(14px * var(--ts, 1)), 4.4vw); line-height: 1.3; }
+body.phone #card.paged .over dl.plain dd::after { content: ''; display: block; height: 6px; }
+body.phone #card.paged .over dl.plain dt::after { content: '. '; }
+body.phone #card.paged .over .stocks { gap: 6px; margin-bottom: 0; }
+body.phone #card.paged .over .giftbox { padding: 8px; }
+body.phone #card.paged .over .giftbox > p { margin: 3px 0 0; font-size: min(calc(13.5px * var(--ts, 1)), 4.2vw); line-height: 1.25; }
+body.phone #card.paged .over .callout { margin: 0 0 6px; padding: 7px 10px; font-size: min(calc(14px * var(--ts, 1)), 4.4vw); line-height: 1.25; }
+body.phone #card.paged .over .unlock { flex-direction: row; text-align: left; gap: 10px; margin: 0 0 6px; padding: 7px 10px; }
+body.phone #card.paged .over .unlock :is(.way-mark, .tile, .mini) { width: 44px; height: 44px; }
+body.short #card:has(> .over) { width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+body.short #card.paged > .over h2 { font-size: min(calc(22px * var(--ts, 1)), 6.2vh); line-height: 1.05; }
+body.short #card.paged > .over > .route { display: none; } /* the line under the heading says which painting */
+body.short #card.paged > .over .over-line { max-width: none; font-size: min(calc(13.5px * var(--ts, 1)), 3.9vh); line-height: 1.2; }
+body.short #card.paged .over .choose-open .stocks { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+body.short #card.paged .over :is(.stock b) { font-size: min(calc(14.5px * var(--ts, 1)), 4.3vh); }
+body.short #card.paged .over :is(.stock small, p, dt, dd) { font-size: min(calc(12.5px * var(--ts, 1)), 3.7vh); line-height: 1.2; }
+body.short #card.paged .over .stock.theme img, body.short #card.paged .over .stock > span.school-mark { width: 56px; height: 46px; }
+body.short #card.paged .over .giftbox { padding: 6px 10px; }
+body.short #card.paged .over .giftbox .stocks { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 4px 0 0; gap: 6px; }
+
+/* ---- two players' canvases: the plan is part of the header (v0.118) */
+#card .camp-head .duo-plan { grid-column: 1 / -1; margin: 0; max-width: none; padding: 7px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+#card .camp-head .duo-plan .kicker { flex: none; }
+#card .camp-head .duo-plan ul { flex: 1 1 24ch; margin: 0; padding: 0; list-style: none; line-height: 1.3; }
+.choose:has(.duo-plan) .foot-row button { white-space: nowrap; }
+body:not(.phone, .short) .choose:has(.duo-plan) .door > :is(.covered, img) { height: clamp(110px, 25vh, 300px); }
+body:is(.phone, .short) #card .camp-head .duo-plan { padding: 5px 10px; }
+body:is(.phone, .short) #card .camp-head .duo-plan ul { font-size: min(calc(13px * var(--ts, 1)), 3.8vw, 3.6vh); line-height: 1.25; }
+
+/* ---- Arcade's four picks share the row evenly, whatever their words (v0.118) */
+.pick-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.offer.pick { min-width: 0; }
+.offer.pick .price { white-space: normal; max-width: 100%; line-height: 1.15; text-wrap: balance; }
+
+/* ---- the tightest fits: a small phone, and what the largest text leaves out there */
+.spare { font-style: normal; }
+.choose .door .prize > small { white-space: nowrap; }
+.duo-bar { grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px 12px; margin: 4px 0; }
+body.touch .duo-bar .undo { min-height: 44px; }
+body:is(.phone, .short) .duo-bar p.small { display: none; } /* the guide's page for two says it */
+body.phone #card .camp-head > .duo-plan { grid-column: 1 / -1; grid-row: auto; }
+body.phone .result .result-art figcaption b { font-size: min(calc(18px * var(--ts, 1)), 5.4vw); line-height: 1.12; }
+body.phone .result .result-art figcaption span { font-size: min(calc(14px * var(--ts, 1)), 4.2vw); }
+body.phone .result .story .label, body.phone #card .result .view .label { font-size: min(calc(13.5px * var(--ts, 1)), 4.3vw); }
+#card .result .unlock { flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 7px 10px; }
+#card .result .unlock > div { flex: 1; min-width: 0; }
+.unlock .quiet { white-space: nowrap; }
+#card .result .unlock :is(.way-mark, .tile, .mini) { width: 44px; height: 44px; flex: none; }
+#card .result .unlock :is(b, div > span) { font-size: calc(13.5px * var(--ts, 1)); line-height: 1.25; }
+body.phone #card .unlock :is(b, div > span) { font-size: min(calc(14px * var(--ts, 1)), 4.3vw); line-height: 1.25; }
+body.phone #card.paged .shop .offer b { font-size: min(calc(16px * var(--ts, 1)), 5vw); }
+body.phone #card.paged .shop .offer .text { font-size: min(calc(13.5px * var(--ts, 1)), 4.1vw); line-height: 1.2; }
+body.phone #card.paged .over .stock b { font-size: min(calc(15px * var(--ts, 1)), 4.8vw); }
+body.phone #card.paged .over .stock small { font-size: min(calc(12.5px * var(--ts, 1)), 4vw); line-height: 1.18; }
+body.phone #card.paged .over .giftbox .stock { padding-block: 3px; }
+body.phone #card.paged .over .tracks dt, body.phone #card.paged .over dl.plain dt { font-weight: 700; }
+@media (max-height: 700px) {
+  body.phone .result-card > .kit-label { display: none; } /* the heading and the score say it */
+  body.phone .result .result-art .hung { margin-top: 32px; }
+  body.phone .result { gap: 7px; }
+  body.phone .result-card { padding: 8px 12px 10px; }
+  body.phone #card .result-card .view-tabs { margin: 4px -4px; }
+  body.phone .spare { display: none; }
+  body.phone #card.paged > .over > .route { display: none; } /* the line under the heading says which painting */
+  body.phone #card.paged .over .tracks ~ .wall { display: none; } /* the gallery's line counts them */
+  body.phone #card.paged .over .stock.theme img, body.phone #card.paged .over .stock > span.school-mark { width: 54px; height: 46px; }
+  body.phone #card.paged > .shop > header { height: 42px; }
+  body.phone #card.paged > .shop .purse .tile { --size: 32px; }
+  body.phone #card.paged .counter h3 { display: none; }
+  body.phone #card.paged .shop .view > .zone { padding: 6px; }
+  body.phone #card.paged .sale:not(:has([data-shelf])) .sale-head small { display: none; } /* that opening one sends the other away is always said */
+  body.phone .choose:has(.duo-plan) .camp-head :is(.act, .kicker, .route) { display: none; }
+  body.phone #card .result-card .why.settled, body.phone #card .result-card .which { display: none; } /* the score and its goal say it; a daily is today's */
+  body.phone #card .result-card .foot-row .big-btn { padding: 7px 24px; }
+  body.phone #card .result .view .label { padding: 7px 12px 8px; font-size: min(calc(13.5px * var(--ts, 1)), 4.1vw); line-height: 1.28; }
+  body.phone #card .result .view .label .kicker { margin-bottom: 4px; font-size: 3.2vw; }
+  body.phone #card .result .view .label .kicker::after { margin-top: 3px; }
+  body.phone #card:has(.picks) { padding-block: 8px; }
+  body.phone .picks .held { display: none; }
+  body.phone .pick-row { gap: 6px; }
+  body.phone #card .offer.pick { padding-block: 5px; }
+  body.phone #card .offer.pick b { font-size: min(calc(16px * var(--ts, 1)), 4.9vw); }
+  body.phone #card .offer.pick .text { font-size: min(calc(13.5px * var(--ts, 1)), 4vw); line-height: 1.18; }
+  body.phone #card .picks .foot-row { padding-bottom: 2px; }
+}
+body.phone #card .picks .pick-row { grid-template-columns: minmax(0, 1fr); }
+body.phone #card .picks h2 { margin: 0; font-size: min(calc(26px * var(--ts, 1)), 7vw); }
+body.phone #card .picks .which { margin: 2px auto; }
+body.phone #card .picks .next { margin: 4px auto 0; font-size: min(calc(15px * var(--ts, 1)), 4.1vw); }
+body.phone #card .picks h3 { margin: 5px 0; }
+body.phone .picks .held { margin: 8px 0 2px; }
+body.phone #card .result-card .foot-row { flex-wrap: nowrap; gap: 7px; }
+body.phone #card .result-card .foot-row .quiet { min-height: 44px; padding: 5px 9px; font-size: min(calc(15px * var(--ts, 1)), 4.3vw); }
+body.phone #card .result-card .foot-row:has(.quiet) .big-btn { padding-inline: 20px; font-size: min(calc(20px * var(--ts, 1)), 5.6vw); }
+body.phone #card.paged .over dl.plain { font-size: min(calc(14px * var(--ts, 1)), 4.2vw); line-height: 1.28; }
+body.phone #card.paged .over .choose-open h3 { font-size: min(calc(17px * var(--ts, 1)), 4.9vw); }
+body.phone #card.paged .over .choose-open h3 small { font-size: min(calc(13px * var(--ts, 1)), 3.8vw); }
+/* a phone on its side */
+body.short .spare { display: none; }
+body.short #card .result-card .which { display: none; }
+body.short #card.paged .shop .offer .tile { margin-bottom: 9px; }
+body.short #card.paged .shop .zone.counter .stock { flex-direction: column; gap: 4px; padding: 6px; text-align: center; }
+body.short #card.paged .shop .zone.counter .stock > span:not(.tile, .price) { flex: none; width: 100%; }
+body.short #card.paged .shop .zone.counter .stock :is(b, small) { font-size: min(calc(13.5px * var(--ts, 1)), 3.9vh); }
+body.short #card.paged .over .view:has(> .wall + .label) { display: flex; align-items: center; justify-content: center; gap: 18px; }
+body.short #card.paged .over .view .label { margin: 0; padding: 8px 14px; font-size: min(calc(13px * var(--ts, 1)), 3.9vh); line-height: 1.3; }
+body.short #card:has(.picks) { padding-block: 6px; }
+body.short #card .picks .which, body.short #card .picks .next { margin: 0 auto; font-size: min(calc(14px * var(--ts, 1)), 4vh); }
+body.short #card .picks h3 { margin: 2px 0 4px; }
+body.short #card .picks .next { margin-top: 6px; }
+body.short #card .offer.pick { padding: 6px 6px 8px; min-height: 0; }
+body.short #card .offer.pick .tile { --size: 40px; margin-bottom: 8px; }
+body.short #card .offer.pick .price { white-space: nowrap; padding: 2px 6px; font-size: min(calc(13px * var(--ts, 1)), 1.55vw); }
+body.short #card .offer.pick .text { font-size: min(calc(13px * var(--ts, 1)), 3.7vh); line-height: 1.2; }
+body.short #card .picks .foot-row { padding: 4px 0 2px; }
+body.short #card .picks .foot-row button { min-height: 44px; padding-block: 4px; }
+/* one screen for two: Undo stands between the title and the purse, in a word (its title says what it takes back) */
+body:is(.phone, .short) .undo .spare { display: none; }
+body:is(.phone, .short) #card.paged > .shop:not(:has(.who)) { position: relative; }
+body:is(.phone, .short) #card.paged > .shop:not(:has(.who)) > .duo-bar { position: absolute; top: 0; right: 8.2em; margin: 0; }
+body.short #card.paged > .shop:has(> .duo-bar):not(:has(.who)) .view-tabs { position: absolute; top: 0; left: 6.4em; right: 15em; }
+body.touch .duo-bar .undo { padding: 4px 12px; }
+#card.paged .shop .sale .row { margin: 0; }
+@media (max-height: 700px) {
+  body.phone #card.paged .shop .sale .offer { padding-block: 4px; }
+  body.phone #card.paged > .shop > header { height: 40px; }
+  body.phone #card.paged .shop .counter .stock small { font-size: min(calc(12.5px * var(--ts, 1)), 3.9vw); line-height: 1.15; }
+  body.phone #card.paged .sale-head #reroll { font-size: min(calc(15px * var(--ts, 1)), 4.4vw); }
+  body.phone #card .result-card .foot-row .big-btn { min-height: 44px; }
+}
+/* on a computer the shop stands whole: what comes next on one line, and no height spent on air */
+body:not(.phone, .short) .shop .next { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 18px; margin: 0; }
+body:not(.phone, .short) #card .shop .next p { margin: 0; }
+body:not(.phone, .short) .shop .views { gap: 7px; }
+body:not(.phone, .short) .shop .zone { padding-block: 6px 8px; }
+body:not(.phone, .short) .shop .sale-head { margin-bottom: 4px; }
+body:not(.phone, .short) .shop .sale .row { margin: 0; }
+body:not(.phone, .short) .shop .sale .offer { min-height: 150px; }
+body:not(.phone, .short) .shop > header h2 { margin: 0; line-height: 1.1; }
+/* the bar for two sits between the title and the purse */
+body:not(.phone, .short) .shop:has(> .duo-bar) { position: relative; }
+body:not(.phone, .short) .shop > .duo-bar { position: absolute; top: 0; left: 50%; translate: -50% 0; width: max-content; max-width: min(760px, 66%); min-height: 46px; margin: 0; }
+body:not(.phone, .short) .shop:has(> .duo-bar) > header { min-height: 46px; }
+@media (max-height: 860px) {
+  body.big-text:not(.phone, .short) .shop .offer { padding: 9px 9px 8px; gap: 3px; min-height: 0; }
+  body.big-text:not(.phone, .short) .shop .offer .tile { --size: 54px; }
+  body.big-text:not(.phone, .short) .shop .slot .tile { --size: 44px; }
+  body.big-text:not(.phone, .short) .shop .slot.tool { padding: 5px; gap: 3px; }
+  body.big-text:not(.phone, .short) .shop .foot-row { padding-block: 5px 9px; }
+  body.big-text:not(.phone, .short) .shop .foot-row #go { padding-block: 7px; }
+  body.big-text:not(.phone, .short) .shop .purse .tile { --size: 34px; }
+}
+@media (max-height: 700px) {
+  body.phone #card.paged:has(.shop) { padding: 8px; }
+  body.phone #card.paged > .shop, body.phone #card.paged > .shop > .views { gap: 4px; }
+  body.phone #card.paged > .shop .view-tabs { padding: 2px 3px; }
+  body.phone #card.paged .shop .view { gap: 5px; }
+  body.phone #card.paged .shop .view > .zone { padding: 5px 6px; }
+}
+body.short #card .unlock { padding: 5px 9px; margin: 3px 0; }
+body.short #card .unlock :is(b, div > span) { font-size: min(calc(13px * var(--ts, 1)), 3.8vh); line-height: 1.2; }
+body.short #card .unlock :is(.way-mark, .tile, .mini) { width: 38px; height: 38px; }
+/* a pair's credits hang beside the painting too: side by side with its story, so the painting keeps its height */
+body:not(.phone, .short) .result-art:has(> .story + .story) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+body:not(.phone, .short) .result-art:has(> .story + .story) > .hung { grid-column: 1 / -1; justify-self: center; }
+/* what a card says is new: rows of one width, and a button there is a finger's size */
+.over .unlock { width: min(100%, 800px); justify-content: flex-start; }
+.over .unlock > div { flex: 1; min-width: 0; }
+body.touch #card :is(.unlock .quiet, .picks .foot-row button) { min-height: 44px; }
+/* the purse stops growing with the text on a phone, so Undo stays beside it and off the title */
+body.phone #card.paged > .shop:not(:has(.who)) > .duo-bar { right: min(8.2em, 132px); }
+/* sideways, the badge on a tool's picture leaves the picture to be seen */
+@media (min-height: 390px) { body.short #card.paged .shop .offer:not(.shelf) .tile { --size: 48px; margin-bottom: 10px; } }
+body:not(.phone, .short) .over .unlock { margin-block: 3px; padding-block: 5px; }
+body:not(.phone, .short) .over .unlock :is(.way-mark, .tile, .mini) { width: 48px; height: 48px; }
+/* the whole campaign on one wall, on its last card */
+.over .abyme { width: fit-content; max-width: 100%; margin: 4px auto 10px; }
+.over .abyme img { width: auto; max-width: 100%; max-height: min(34vh, 380px); }
+body.phone .over .abyme img { max-height: 28vh; }
+.over .view:has(> .callout):has(> .abyme) > .label { display: none; } /* the Exhibition's own words say more */
+.over .view:has(> .callout) > .abyme img { max-height: 30vh; }
+body.phone .over .view:has(> .callout) > .abyme img { max-height: 22vh; }
+body.short #card.paged .over .view:has(> .abyme) { display: flex; align-items: center; justify-content: center; gap: 18px; }
+body.short #card.paged .over .view > .abyme { flex: none; margin: 0; }
+body.short #card.paged .over .view > .abyme img { max-height: 38vh; }
+/* choices on a campaign's last card stand off the paper, as something to press */
+.over .stocks .stock:not(.chosen) { background: var(--inset); }
+/* a tool dragged from a row of pictures is a picture too */
+body:has(#card.paged) .ghost.slot { display: grid; place-items: center; padding: 0; border-width: 0; }
+body:has(#card.paged) .ghost.slot .about { display: none; }
+body:has(#card.paged) .ghost.slot .tile { --size: 46px; margin: 0; }
+/* on two devices the bar says who is ready; that both share one purse is on the guide's page for two */
+.duo-bar:has(.who) p.small { display: none; }
+body:not(.phone, .short) #card.paged:has(.shop) { padding-bottom: 14px; }
+body.big-text:not(.phone, .short) .result { grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 22px clamp(24px, 4vw, 80px); }
+.credits ul { clear: left; }
+/* five parts on a phone: each name still whole */
+body.phone .view-tabs:has(.tab:nth-child(5)) { gap: 4px; }
+body.phone .view-tabs:has(.tab:nth-child(5)) .tab { padding-inline: 1px; font-size: min(calc(14px * var(--ts, 1)), 3.45vw); }
+/* many tools to keep, or many paintings hung: smaller, so all are in sight */
+body.phone #card.paged .over .giftbox:has([data-keep]:nth-child(4)) { padding: 6px; }
+body.phone #card.paged .over .giftbox:has([data-keep]:nth-child(4)) .stocks { gap: 3px; margin-top: 4px; }
+body.phone #card.paged .over .giftbox:has([data-keep]:nth-child(4)) .stock { padding-block: 1px; }
+body.phone #card.paged .over .giftbox:has([data-keep]:nth-child(4)) .stock small { font-size: min(calc(12.5px * var(--ts, 1)), 3.5vw); }
+body.short #card.paged .over .giftbox:has([data-keep]:nth-child(4)) > p { display: none; }
+body.short #card.paged .over .giftbox:has([data-keep]:nth-child(4)) .stocks { gap: 4px; margin-top: 3px; }
+body.short #card.paged .over .giftbox:has([data-keep]:nth-child(4)) .stock { padding-block: 0; line-height: 1.05; }
+body.phone .paged .over .wall:has(.hung:nth-child(5)) .hung img { height: 34px; }
+body.short #card.paged .over .tracks ~ .wall { display: none; } /* the gallery's line counts them */
+@media (max-height: 700px) { body.phone #card.paged .over .giftbox:has([data-keep]:nth-child(4)) > p { display: none; } }
+/* two devices, on a phone: how the other player stands takes the title's place, and Undo is where it is on one device */
+.duo-bar .undo > span { overflow: hidden; text-overflow: ellipsis; }
+body:not(.phone, .short) .shop > .duo-bar:has(.who) { max-width: min(900px, 76%); }
+body:not(.phone, .short) .duo-bar .who { white-space: nowrap; }
+body:is(.phone, .short) #card.paged > .shop:has(.who) { position: relative; }
+body:is(.phone, .short) #card.paged > .shop:has(.who) > header h2 { opacity: 0; }
+body:is(.phone, .short) #card.paged > .shop > .duo-bar:has(.who) { display: contents; }
+body:is(.phone, .short) #card.paged .duo-bar .who.me { display: none; } /* your own state is on the button below */
+body:is(.phone, .short) #card.paged .duo-bar .who { position: absolute; top: 0; left: 0; width: min(29vw, 7.4em); height: 40px; padding: 0 0 0 7px; display: grid; align-content: center; font-size: min(calc(14px * var(--ts, 1)), 3.9vw, 3.9vh); line-height: 1.15; }
+body:is(.phone, .short) .duo-bar .who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.phone #card.paged .duo-bar:has(.who) .undo { position: absolute; top: 0; right: min(8.2em, 132px); }
+body.short #card.paged .duo-bar:has(.who) .undo { position: absolute; top: 0; right: 7.6em; }
+body.short #card.paged > .shop:has(> .duo-bar .who) .view-tabs { position: absolute; top: 0; left: 8em; right: 15em; }
+body:is(.phone, .short) #card.paged > .shop:has(.who) .foot-row .big-btn { font-size: min(calc(21px * var(--ts, 1)), 5.4vw, 6vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.short #card.paged .over .wall:has(.hung:nth-child(5)) .hung img { height: 40px; }
+body.short #card.paged .over .wall:has(.hung:nth-child(5)) { gap: 5px; margin-block: 6px; }
+.abyme + .label p { display: flow-root; } /* one line, with a big first letter: the frame holds both */
+body.short #card.paged .over .view > .label:only-child { margin-inline: auto; }

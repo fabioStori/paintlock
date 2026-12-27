@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { turnTo } from './parts';
 import { readAll } from './lessons';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
 const visit = async (_page: import('@playwright/test').Page, _sel?: string) => {};
@@ -248,10 +249,11 @@ test('time runs out: grey patches, the campaign ends at the first missed goal, t
   const s = await state(page);
   expect(s.patched).toBeGreaterThan(10);
   expect(await page.locator('#card h2').textContent()).toContain('short');
-  await expect(page.locator('#card')).toContainText('the goal was missed, so the campaign ends');
+  await expect(page.locator('#card')).toContainText('the campaign ends at painting');
   expect(s.phase).toBe('done');
   await shot(page, 'c5-patched');
   expect(await page.locator('[data-keep][aria-pressed=true]').getAttribute('data-keep')).toBe('hot'); // the dearest
+  await turnTo(page, 'keep');
   await page.click('[data-keep=glue]');
   await expect(page.locator('.tracks')).toContainText('No painting hung this campaign');
   await expect(page.locator('.tracks')).toContainText('of 30 points');
@@ -465,6 +467,7 @@ test('a beaten boss hands over a look, which stays on after a reload', async ({ 
   await painting(page);
   expect(await page.locator('.unlock:not(.big)').textContent()).toContain('Starry Night'); // presets a deed opens come as big notes beside it
   await shot(page, 'c8-unlock');
+  await turnTo(page, 'new');
   await page.click('.unlock [data-wear]');
   expect(await page.evaluate(() => document.body.dataset.look)).toBe('vangogh');
   await page.goto('/');
@@ -877,6 +880,7 @@ test('the ladder: the setup shows the step and what it adds, a win at the highes
   await page.click('[data-door="0"]');
   await started(page);
   await painting(page);
+  await turnTo(page, 'new');
   await expect(page.locator('.unlock.big', { hasText: 'Step 4 opens' })).toBeVisible(); // a preset a deed opened may be told beside it
   await expect(page.locator('.unlock.big .step-mark')).toHaveText('4');
   await page.waitForTimeout(300);

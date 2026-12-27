@@ -10,6 +10,7 @@ import { collection } from './core/collections';
 import { difficultyOf, stepName } from './core/difficulty';
 import { awards, CHALLENGE_NAMES, challengeLines, challengeNames, creditLine, type DuoAt, DEFAULT_NAMES, DUO_TWISTS, duoRules, PLAYER_CSS, roleLines, swappable } from './core/duo';
 import { pageLessons } from './card-pager';
+import { viewsHtml } from './card-views';
 import { lessonHtml, lessonsAt, nameTag, newRules, tagged, type Fresh } from './duo-lessons';
 import { bindChoice, choiceAfter } from './opens-ui';
 import { booster, curio, SHELVES, type Boss, type ShelfId } from './core/items';
@@ -353,9 +354,10 @@ export class DuoUi {
     for (const x of pair) { const a = c.art[x.art]; if (a) void loadImage(this.host.base + a.file); }
     document.body.classList.add('title');
     this.teaching = -1;
-    this.host.card(choiceHtml(c, pair, this.host.base, this.bossAt()));
+    this.host.card(choiceHtml(c, pair, this.host.base, this.bossAt(), null, this.planHtml()));
     pair.forEach((x, i) => { if (x.commission) $('card').querySelector(`[data-door="${i}"]`)?.insertAdjacentHTML('beforeend', commissionHtml(x.commission, this.host.art)); });
-    $('card').querySelector('.doors')?.insertAdjacentHTML('beforebegin', `${this.planHtml()}${this.swapHtml()}${this.lessonsHtml()}<p>Either of you can choose.</p>`);
+    // the plan is in the header, and what can be done about it among the buttons, as for one player (v0.118)
+    $('card').querySelector('.choose > .foot-row')?.insertAdjacentHTML('beforeend', `${this.swapHtml(false)}${this.lessonsHtml()}`);
     const quit = $('quit');
     quit.textContent = s.guest ? 'Leave' : s.link ? 'Save and leave' : 'Save and quit';
     quit.onclick = () => this.leave();
@@ -510,7 +512,7 @@ export class DuoUi {
   private bossAt(i?: number): Boss | null { const b = this.c?.boss(i) ?? null; return b && this.one && b.one ? { ...b, ...b.one } : b; }
   /** What this painting asks of the two, by name. */
   private planHtml(i = this.c!.index): string {
-    return `<div class="duo-plan"><b class="kicker">${esc(challengeNames(this.at(i)))}</b><ul>${this.planLines(i)}</ul><p class="small">${esc(difficultyOf(this.c!.rules).name)}</p></div>`;
+    return `<div class="duo-plan"><b class="kicker">${esc(challengeNames(this.at(i)))}</b><ul>${this.planLines(i)}</ul></div>`;
   }
 
   /** One line a rule; with two rules, each says which it is. */
@@ -695,7 +697,7 @@ export class DuoUi {
     const c = this.c, r = this.round, s = this.session, painted = this.art;
     if (!c || !r || !s || !painted) return;
     const patron = o.met && this.asked && r.commission.size ? commissionResult(this.asked, r.commissionKept, r.spoiled) : '';
-    const told = patron + (o.met ? wallLabel(painted, o.gold) : '') + this.creditsHtml(r);
+    const told = { patron, label: o.met ? wallLabel(painted, o.gold) : '', pair: this.creditsHtml(r) };
     const advice = o.met ? null : adviceFor(r, c.run), boss = this.bossAt();
     if (o.met && boss) bossDown(); // a boss beaten counts on each device, for the paintbox points and the looks
     if (o.met && o.pay.clean) cleanPainting(); // hung with no mistakes, by the pair: the Miniaturist's deed on each device
@@ -715,7 +717,7 @@ export class DuoUi {
   /** The campaign is over, won or lost. */
   /** The seed of the campaign last counted here, so a card shown again does not count it twice. */
   private counted = -1;
-  private over(o: Outcome, goal: number, told: string, advice: string | null): void {
+  private over(o: Outcome, goal: number, told: { patron: string; label: string; pair: string }, advice: string | null): void {
     const c = this.c!, met = c.gallery.filter((h) => h.met !== false), gold = met.filter((h) => h.gold).length, theme = collection(c.collection);
     let first = false;
     if (this.counted !== c.seed) {
@@ -727,10 +729,12 @@ export class DuoUi {
     const wall = `<div class="wall">${met.map((h) => { const a = c.art.find((x) => x.id === h.id); return a ? `<figure class="hung ${h.gold ? 'gold' : 'patched'}"><img src="${this.host.base}${a.file}" alt="${esc(a.title)}"></figure>` : ''; }).join('')}</div>`;
     const text = o.won
       ? `${plural(met.length, 'painting')} hung, ${gold} in gold frames. Campaign score ${num(c.score)}.`
-      : `${num(o.score)} of ${num(goal)}: the goal was missed, so the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.`;
+      : `${num(o.score)} of ${num(goal)}: the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.`;
     if (o.won) sounds.target();
-    this.host.card(`<h2>${o.won ? 'The gallery is complete!' : `${num(Math.max(1, goal - o.score))} short`}</h2>${routeHtml(c)}<p>${text}</p>${advice ? tipHtml(advice) : ''}${told}${wall}${counts}${openedHtml(openNow()) + opensHtml(tellPresets())}${choiceAfter(c.seed, o.won, this.host.art, this.host.base)}
-      <div class="row"><button class="big-btn" id="home">Menu</button></div>`);
+    const fresh = openedHtml(openNow()) + opensHtml(tellPresets()), choice = choiceAfter(c.seed, o.won, this.host.art, this.host.base);
+    const views = [{ id: 'campaign', name: 'Paintings', html: `${advice ? tipHtml(advice) : ''}${met.length ? wall : ''}${counts}` }, { id: 'new', name: 'New', html: fresh }, { id: 'opens', name: 'Opens next', html: choice }, { id: 'pair', name: 'Pair', html: told.patron + told.pair }, { id: 'story', name: 'Story', html: told.label }];
+    this.host.card(`<div class="over"><h2>${o.won ? 'The gallery is complete!' : `${num(Math.max(1, goal - o.score))} short`}</h2>${routeHtml(c)}<p class="over-line">${text}</p>${viewsHtml('over', 'What the campaign gave', views)}
+      <div class="row foot-row"><button class="big-btn" id="home">Menu</button></div></div>`);
     bindChoice($('card'), this.host.art, this.host.base);
     $('home').onclick = () => this.leave();
     $('home').focus();
@@ -762,17 +766,17 @@ export class DuoUi {
   }
   private bar(): string {
     const s = this.session!, n = s.names, last = this.lastUndo;
-    const ready = s.link ? [0, 1].map((p) => `<span class="who" style="--who:${PLAYER_CSS[p]}"><b>${esc(n[p]!)}</b> ${this.ready[p] ? '<i>ready</i>' : 'shopping'}</span>`).join('') : '';
-    const undo = last ? `<button class="quiet undo" id="undo" title="Takes back the last change in this shop">Undo: ${esc(last)}</button>` : '';
-    return `<div class="duo-bar">${ready}${undo}<p class="small">One purse: either of you may buy as much as it holds. Undo takes back the last buy, sale or change.</p></div>`;
+    const ready = s.link ? [0, 1].map((p) => `<span class="who${p === s.me ? ' me' : ''}" style="--who:${PLAYER_CSS[p]}"><b>${esc(n[p]!)}</b> ${this.ready[p] ? '<i>ready</i>' : '<span>shopping</span>'}</span>`).join('') : '';
+    const undo = last ? `<button class="quiet undo" id="undo" title="Takes back: ${esc(last)}"><span>Undo<i class="spare">: ${esc(last)}</i></span></button>` : '';
+    return `<div class="duo-bar">${ready}${undo}<p class="small">One purse for both, as much as it holds. Undo takes back the last change.</p></div>`;
   }
   /** What Undo would take back, or null. */
   private get lastUndo(): string | null { return this.session?.guest ? this.undoText : (this.undos.at(-1)?.what ?? null); }
   private leaveText(): string {
     const s = this.session!;
     if (!s.link) return 'Next painting';
-    const other = s.names[1 - s.me]!;
-    return this.ready[s.me] ? `Waiting for ${other}` : this.ready[1 - s.me] ? `${other} is ready: go on` : 'Ready for the next painting';
+    const other = esc(s.names[1 - s.me]!); // typed on another device
+    return this.ready[s.me] ? `Waiting for ${other}` : this.ready[1 - s.me] ? `${other} is ready: go on` : 'Ready<i class="spare"> for the next painting</i>';
   }
   private shopDrawn(): void {
     const s = this.session;

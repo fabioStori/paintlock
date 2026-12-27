@@ -17,6 +17,7 @@ import { settling } from './levels';
 import { sortable } from './drag';
 import { phone, say, short, touch, watch } from './device';
 import { pageLessons } from './card-pager';
+import { arrangeNow, freshViews, startCardViews } from './card-views';
 import { CROSS, pips, tile } from './icons';
 import { bindGuide, guideHtml, readyHtml, turnTo, type Page } from './guide';
 import { ACT_ENDS, STANDARD, START_BOOSTERS, type Art } from './core/campaign';
@@ -535,6 +536,7 @@ async function main(): Promise<void> {
     menu.cover(true);
     $('card').classList.remove('loading');
     $('card').removeAttribute('role');
+    freshViews();
     $('card').innerHTML = html;
     $('card').onclick = null;
     $('overlay').classList.toggle('solid', solid);
@@ -546,6 +548,7 @@ async function main(): Promise<void> {
     c.style.animation = '';
     music.hush(true);
   }
+  startCardViews(); // the result, the shop and a campaign's last card: one part at a time where the screen is too small for all (v0.118)
   // The fade over a card's pinned buttons shows only when there is more to scroll to (v0.116): otherwise it would veil the last line.
   {
     const c = $('card'), fits = () => c.classList.toggle('scrolls', c.scrollHeight > c.clientHeight + 1);
@@ -891,8 +894,25 @@ async function main(): Promise<void> {
 
   function shop(o: ShopOptions): () => void {
     let first = true;
+    /** Where a tool moved by the arrow keys goes, so the focus goes with it. */
+    let follow = '';
+    /** Where the focus belongs once the shop is drawn anew: the first of these that can take it. */
+    const places = (): string[] => {
+      const e = document.activeElement as HTMLElement | null, tool = follow;
+      follow = '';
+      if (!e || !$('card').contains(e)) return [];
+      const rest = ['[data-buy]', '.tab[aria-pressed="true"]', '#go'];
+      if (tool) return [tool, ...rest];
+      if (e.id) return [`#${e.id}`, ...rest];
+      const k = ['buy', 'shelf', 'sell', 'polish', 'take', 'counter', 'to-view', 'slot-id'].find((x) => e.hasAttribute(`data-${x}`));
+      if (!k) return [];
+      const v = e.getAttribute(`data-${k}`)!, i = +(v.split(',')[1] ?? 0);
+      if (k === 'sell') return ['.told', ...(v.startsWith('curio') ? [`[data-tool="${i}"]`, `[data-tool="${i - 1}"]`] : []), ...rest]; // never on to another Sell
+      return [`[data-${k}="${v}"]`, ...(k === 'polish' ? [`[data-slot-id="tool-${v}"]`] : []), ...rest];
+    };
     const draw = () => {
       if (!first && !document.getElementById('slots')) return; // the shop was left
+      const back = first ? [] : places();
       const html = shopHtml(run, { counter: o.counter(), title: o.title, rows: o.rows, next: o.next(), button: o.button, rerollCost: o.rerollCost(), gift: o.gift(), campaign: o.campaign });
       if (first) { card(html); $('card').onclick = pick; } else $('card').innerHTML = html;
       first = false;
@@ -900,15 +920,21 @@ async function main(): Promise<void> {
       $('go').onclick = () => { if (!starting) o.leave(); };
       if (o.quit) $('quit').onclick = o.quit;
       sortable($('slots'), '[data-tool]', '.grab', (from, to, keys) => {
+        if (keys) follow = `[data-tool="${to}"]`;
         if (o.ask) { o.ask('move', `${from},${to}`); return; }
         run.moveCurio(from, to);
         sounds.pick();
         o.changed?.();
         draw();
-        if (keys) document.querySelector<HTMLElement>(`[data-tool="${to}"]`)?.focus();
       });
       drawCards();
       o.drawn?.();
+      arrangeNow();
+      for (const q of back) {
+        const e = document.querySelector<HTMLElement>(`#card ${q}:not([disabled])`);
+        e?.focus({ preventScroll: true });
+        if (e && document.activeElement === e) break;
+      }
     };
     const pick = (e: MouseEvent) => {
       const t = e.target as HTMLElement, get = (k: string) => t.closest<HTMLElement>(`[data-${k}]`)?.dataset[k];

@@ -1,5 +1,7 @@
 // A short walk through a busy screen: everything is dimmed but one part, with a line about it and Next. Used where a
 // screen has more to read than one look takes in, such as the shop the first time.
+import { reveal } from './card-views';
+
 export interface Stop {
   /** What to light: a selector, the first match. A stop whose target is missing is passed over. */
   at: string;
@@ -37,6 +39,7 @@ export function tour(stops: readonly Stop[], done?: () => void): () => void {
   const show = () => {
     const s = shown[i]!;
     target = document.querySelector<HTMLElement>(s.at);
+    reveal(target); // a small screen's shop shows one part at a time
     target?.scrollIntoView({ block: 'center' });
     tip.querySelector('p')!.innerHTML = s.html;
     tip.querySelector('.dots')!.innerHTML = shown.map((_, k) => `<i class="${k < i ? 'past' : k === i ? 'now' : ''}"></i>`).join('');

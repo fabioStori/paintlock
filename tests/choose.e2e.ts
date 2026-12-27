@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { turnTo } from './parts';
 
 // Choose what opens next (v0.109). These start truly new, like opens.e2e.ts: nothing opened.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -67,7 +68,9 @@ test('a campaign ended offers three things to open; one is chosen, then it is op
   await started(page);
   await slam(page); // the clock starts with the first piece
   await page.waitForFunction(() => (window as any).__game.round.over, null, { timeout: 60000 });
-  await page.waitForSelector('#card .choose-open', { timeout: 15000 });
+  await page.waitForSelector('#card > .over', { timeout: 15000 });
+  await turnTo(page, 'opens');
+  await page.waitForSelector('#card .choose-open');
   const tiles = page.locator('#card .choose-open [data-open-pick]');
   await expect(tiles).toHaveCount(3);
   await expect(page.locator('#card .choose-open > :first-child')).toContainText('Choose what opens next');

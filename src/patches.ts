@@ -3,6 +3,20 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.118', date: '27 December 2026', title: 'Nothing left below the screen',
+    notes: [
+      'A painting’s result, the shop and a campaign’s last card fit the screen, at every text size. On a phone each is in parts, one press apart: the score, the pay, what is new and the painting’s story; what is for sale, what is yours and what comes next. A dot marks a part with something new or a choice to make.',
+      'On a phone, your tools and supplies in the shop are pictures in a row. Press one to read what it does, polish it or sell it.',
+      'New shelves now sits beside the shelves it changes.',
+      'The painting on a result is hung as large as the screen has room for. On a computer its story hangs beside it, in sight.',
+      'For two players: the canvases to choose from fit the screen, what the painting asks of each of you is in the card above them, and Swap parts and How it works are among the buttons.',
+      'Two players on two phones: the shop shows how the other player stands at the top, with Undo beside the coins.',
+      'Arcade’s four picks are all whole on a computer: the fourth ran off the card. They no longer look greyed out.',
+      'With a keyboard or a controller you keep your place in the shop after buying, selling, polishing or moving a tool.',
+      'A campaign on the ladder is called by its step when you choose a canvas. Steps 1 to 8 could say “Your own”.',
+    ],
+  },
+  {
     version: 'v0.117', date: '22 December 2026', title: 'Links that start the game',
     notes: [
       'The guide’s last page is now called Links: how to start the game your way from its address. Links you have already saved work as before.',

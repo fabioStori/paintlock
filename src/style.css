@@ -441,7 +441,6 @@ body.title #overlay:not(.solid) { background: none; }
 .place[aria-pressed="true"] { outline: 4px solid var(--accent); }
 .pair { flex: 0 0 52px; font-size: calc(11px * var(--ts, 1)); line-height: 1.2; text-align: center; display: flex; flex-direction: column; }
 .pair b { font-size: calc(15px * var(--ts, 1)); color: var(--accent); }
-.pick { background: #0002; border-radius: 12px; padding: 8px; margin-bottom: 12px; }
 .perks { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 8px 0 12px; }
 .perk { display: flex; flex-direction: column; gap: 4px; background: var(--paper); color: var(--ink); padding: 10px; font-size: calc(15px * var(--ts, 1)); }
 .perk small { font-weight: 400; font-size: calc(12px * var(--ts, 1)); }

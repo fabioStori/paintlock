@@ -152,7 +152,7 @@ export function awards(credits: Credits, names: readonly string[]): string[] {
   const most = n(0, 'all') === n(1, 'all') ? -1 : n(0, 'all') > n(1, 'all') ? 0 : 1;
   const best = n(0, 'best') === n(1, 'best') ? -1 : n(0, 'best') > n(1, 'best') ? 0 : 1;
   const steady = n(0, 'slips') === n(1, 'slips') ? -1 : n(0, 'slips') < n(1, 'slips') ? 0 : 1;
-  if (most >= 0) out.push(`Busiest brush: ${names[most]} (${n(most, 'all')} pieces)`);
+  if (most >= 0) out.push(`Busiest brush: ${names[most]} (${n(most, 'all')} ${n(most, 'all') === 1 ? 'piece' : 'pieces'})`);
   if (best >= 0 && best !== most) out.push(`Biggest group: ${names[best]} (${n(best, 'best')} at once)`);
   if (steady >= 0 && steady !== most && steady !== best) out.push(`Steadiest hand: ${names[steady]}`);
   return out;

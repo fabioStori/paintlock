@@ -5,7 +5,7 @@ import { lessonsOn } from './settings';
 import { noParts } from './core/marks';
 import { pageLessons } from './card-pager';
 import { chosenKey, SETUP_STEPS, setupHtml, type StepId } from './setup';
-import { adviceFor, sealLineHtml, choiceHtml, openedHtml, wayHtml, esc, noteHtml, num, opensHtml, overHtml, packHtml, prizeOf, prizeText, resultHtml, routeHtml, standingHtml, wallLabel, type Service, type Tracks } from './cards';
+import { adviceFor, sealLineHtml, choiceHtml, openedHtml, wayHtml, esc, noteHtml, num, opensHtml, overHtml, packHtml, prizeOf, prizeText, resultHtml, routeHtml, standingHtml, wallLabel, type Service, type Tracks, type Told } from './cards';
 import { collection, COLLECTIONS, EXHIBITION, exhibitionOpen, paintingsIn } from './core/collections';
 import { dayKey } from './core/daily';
 import { difficultyOf } from './core/difficulty';
@@ -274,7 +274,7 @@ export class CampaignUi {
     if (!c || !c.gallery.some((h) => h.met !== false)) { this.c = null; this.host.title(); return; }
     c.phase = 'done';
     const pay = { base: 0, pace: 0, time: 0, whole: 0, clean: 0, rules: 0, total: 0 };
-    this.result({ ended: true, met: false, lost: true, won: false, gold: false, pay, reward: null, score: 0, settled: false, noRoom: false }, c.art[0]!, 0, null, null, null, '');
+    this.result({ ended: true, met: false, lost: true, won: false, gold: false, pay, reward: null, score: 0, settled: false, noRoom: false }, c.art[0]!, 0, null, null, null, { label: '' });
   }
 
   private choose(): void {
@@ -410,7 +410,7 @@ export class CampaignUi {
       const patron = o.met && asked && r.commission.size ? commissionResult(asked, r.commissionKept, r.spoiled) : '';
       if (patron && r.commissionKept) c.run.coins += asked!.prize;
       const theme = collection(c.collection), note = o.met && boss ? earnNote(theme) : null;
-      const told = patron + (o.met ? wallLabel(painted, o.gold) : '') + (note ? noteHtml(theme, notesOf(theme), note) : '');
+      const told: Told = { patron, label: o.met ? wallLabel(painted, o.gold) : '', note: note ? noteHtml(theme, notesOf(theme), note) : '' };
       this.save();
       logPainting({ painting: c.index + 1, id: painted.id, boss: boss?.id ?? null, canvas: c.canvas?.shape, split: c.canvas?.split, goal, score: r.score, met: o.met, gold: o.gold, patched: r.patched.length, mistakes: r.mistakes, joins: r.joins, slams: r.slams, bestCombo: r.bestCombo, bestSlam: r.bestSlam, curios: [...c.run.curios], boosters: [...c.run.boosters], ...this.host.view.pace.report() });
       const advice = o.met ? null : adviceFor(r, c.run);
@@ -418,7 +418,7 @@ export class CampaignUi {
     }, { theme: themeOf([collection(c.collection).tag, ...(painted.tags ?? [])]), fireworks: c.last ? 2 : c.boss() ? 1 : 0 });
   }
 
-  private result(o: Outcome, painted: Art, goal: number, unlock: LookId | null, boss: string | null, advice: string | null, told: string): void {
+  private result(o: Outcome, painted: Art, goal: number, unlock: LookId | null, boss: string | null, advice: string | null, told: Told): void {
     const c = this.c!, { host } = this;
     if (o.met && o.pay.clean) cleanPainting(); // a painting hung with no mistakes: the Miniaturist's deed (v0.110)
     if (o.lost || o.won) {
@@ -429,9 +429,10 @@ export class CampaignUi {
       const was = openPresets().map((s) => s.id), opens = () => { $('opens').innerHTML = opensHtml(openPresets(keptOpen(), paintbox()).filter((s) => !was.includes(s.id))); };
       keep([...before, ...chosen]);
       const tracks = this.tracks(o.won); // the campaign is counted first, so what its end opens is told on this card
-      host.card(overHtml(c, o, goal, unlock, host.base, { from, chosen, n }, advice, told, tracks, openedHtml(openNow()) + byDeed + choiceAfter(c.seed, o.won, host.art, host.base)));
+      host.card(overHtml(c, o, goal, unlock, host.base, { from, chosen, n }, advice, `${told.patron ?? ''}${told.label}${told.note ?? ''}`, tracks, openedHtml(openNow()) + byDeed, choiceAfter(c.seed, o.won, host.art, host.base)));
       bindChoice($('card'), host.art, host.base);
-      if (o.won && this.wall) $('card').querySelector('h1, h2')?.insertAdjacentHTML('afterend', `<figure class="abyme"><img src="${snapshot(this.picture!, this.round!)}" alt="Your campaign, on one wall"></figure>`);
+      // the last painting was the whole campaign on one wall: it stands for the row of small ones
+      if (o.won && this.wall) $('card').querySelector('[data-view="campaign"] .wall')!.outerHTML = `<figure class="abyme"><img src="${snapshot(this.picture!, this.round!)}" alt="Your campaign, on one wall"></figure>`;
       const buttons = [...$('card').querySelectorAll<HTMLElement>('[data-keep]')];
       if (buttons.length) opens();
       for (const b of buttons) b.onclick = () => {

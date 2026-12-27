@@ -114,6 +114,8 @@ export class TableView {
   onGrab: () => void = () => {};
   look: TableLook = LOOKS.monet.table;
   blocked = false;
+  /** No clock to lose seconds from. */
+  clockless = false;
   round!: Round;
   private readonly app: Application;
   private readonly fx: Fx;
@@ -580,8 +582,8 @@ export class TableView {
       else if (e.type === 'mistake') {
         sounds.mistake();
         fx.shake(9);
-        const at = this.screen(e.piece);
-        fx.word(e.forgiven ? 'Saved by the tape' : e.forgery ? `Forgery! −${e.seconds}s` : e.potLost ? `Oops! −${e.seconds}s, palette lost` : `Oops! −${e.seconds}s`, at.x, at.y - 30, 'oops');
+        const at = this.screen(e.piece), lost = this.clockless ? '' : ` −${e.seconds}s`;
+        fx.word(e.forgiven ? 'Saved by the tape' : e.forgery ? `Forgery!${lost}` : e.potLost ? (lost ? `Oops!${lost}, palette lost` : 'Oops! Palette lost') : `Oops!${lost}`, at.x, at.y - 30, 'oops');
       } else if (e.type === 'special') {
         const at = this.screen(e.piece);
         this.pieces[e.piece]!.glow = 1;
@@ -1116,6 +1118,13 @@ export class TableView {
     return best ?? near; // a near miss still grabs, so fast play feels reliable
   }
 
+  /** Lays a loose group over the others, under one that is held, so that nothing covers it. */
+  raise(c: Cluster): void {
+    const root = this.views.get(c.id)?.root, held = this.held && this.views.get(this.held.cluster.id)?.root;
+    if (!root || c.locked || root === this.looseLayer.children.at(-1)) return;
+    this.looseLayer.addChild(root);
+    if (held && held !== root) this.looseLayer.addChild(held);
+  }
   private down(e: PointerEvent): void {
     unlockAudio();
     if (!this.round || this.pointerId !== null || e.button !== 0 || this.blocked || this.round.over) return;
@@ -1701,6 +1710,18 @@ export class TableView {
         if (by === 'crow') sounds.caw(); else if (by === 'wind') sounds.gust();
         for (const p of e.dealt) { const d = this.pieces[p]!; d.ox = d.oy = 0; }
         this.pourIn(e.dealt, 0.25);
+      } else if (e.type === 'fetched') { // the tutorial changes a few pieces for the ones its step needs
+        for (const b of e.back) {
+          const v = this.pieces[b.piece]!, c = new Container(), s = new Sprite(v.sprite.texture);
+          s.scale.copyFrom(v.sprite.scale);
+          s.position.set(-(PAD + 0.5) * CELL, -(PAD + 0.5) * CELL);
+          c.addChild(s);
+          c.position.set((b.x + (b.piece % cols) + 0.5) * CELL, (b.y + Math.floor(b.piece / cols) + 0.5) * CELL);
+          this.world.addChild(c);
+          this.flyers.push({ c, t: 0, life: 0.3, vx: 0, vy: 0, spin: 0, grow: -2.2 });
+        }
+        for (const p of e.dealt) { const d = this.pieces[p]!; d.ox = d.oy = 0; }
+        this.pourIn(e.dealt);
       } else if (e.type === 'stirred') {
         e.moves.forEach((m, i) => {
           const c = this.round.table.clusterOf(m.piece), v = this.pieces[m.piece]!;

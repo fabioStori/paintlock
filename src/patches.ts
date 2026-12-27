@@ -3,6 +3,19 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.119', date: '27 December 2026', title: 'A tutorial set out by hand',
+    notes: [
+      'The tutorial’s second painting no longer flashes through several others as it starts. Each of its three paintings is now set out by hand, with the same pieces for everyone, and none is swapped before you finish it or reach its goal. Place a piece a step needed and others come out of the box instead.',
+      'All three bonus pieces are now earned, then set off, one after the other: a 2×2 block for the Splash, four fits for the Stroke, five pieces at once for the Swatch. Small squares count how far you are.',
+      'Only one piece glows at a time: the one to move. It always lies on top, and picking up another by mistake is told as that.',
+      'On a phone, the tutorial’s words are never cut off, at any text size, and no title covers the pieces as a painting begins.',
+      'Less to read: the walk through the shop has four stops, the card about bosses is shorter, and the rules in short fit every screen.',
+      'End tutorial is there in the shop and on the tutorial’s cards too.',
+      'A mistake on a painting with no clock no longer says it cost seconds.',
+      'On a phone on its side, the shop’s title no longer touches the button beside it.',
+    ],
+  },
+  {
     version: 'v0.118', date: '27 December 2026', title: 'Nothing left below the screen',
     notes: [
       'A painting’s result, the shop and a campaign’s last card fit the screen, at every text size. On a phone each is in parts, one press apart: the score, the pay, what is new and the painting’s story; what is for sale, what is yours and what comes next. A dot marks a part with something new or a choice to make.',

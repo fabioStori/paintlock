@@ -8,6 +8,7 @@ import { difficultyOf, stepName } from './core/difficulty';
 import { budget } from './core/paintbox';
 import { nearestPreset } from './core/progress';
 import { ACT_BOSS, ACT_STRENGTH, PARTS, Tutor } from './tutorial';
+import { NO_STROKES, SCENES } from './core/teach';
 import { tour, type Stop } from './tour';
 import { CustomUi } from './custom-ui';
 import { DuoUi } from './duo-ui';
@@ -20,7 +21,7 @@ import { pageLessons } from './card-pager';
 import { arrangeNow, freshViews, startCardViews } from './card-views';
 import { CROSS, pips, tile } from './icons';
 import { bindGuide, guideHtml, readyHtml, turnTo, type Page } from './guide';
-import { ACT_ENDS, STANDARD, START_BOOSTERS, type Art } from './core/campaign';
+import { STANDARD, START_BOOSTERS, type Art } from './core/campaign';
 import { dayKey, dayNumber } from './core/daily';
 import { booster, bossOf, curio, gentle, veilKind, type BossRules, type Eye, type ShelfId } from './core/items';
 import { briefText, Round, type BoardSpec, type GameEvent, type Parts } from './core/round';
@@ -49,6 +50,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const EXPLAINED = 'paintlock.explained', EXPLAIN_FOR = 3;
 /** Coins to try the shop with, in the tutorial. */
 const TUTOR_COINS = 10;
+/** The same shelves in its shop for everyone: tools for joining, just learned, and supplies. */
+const TUTOR_SEED = 8;
 const fmtMult = (v: number) => (v >= 100 ? num(v) : String(Math.round(v * 10) / 10));
 const base = import.meta.env.BASE_URL;
 const randomSeed = () => ask.whole('seed', 0, 2 ** 31 - 1) ?? Math.floor(Math.random() * 2 ** 31);
@@ -128,7 +131,7 @@ async function main(): Promise<void> {
   async function takeBoard(): Promise<{ board: BoardSpec; picture: Picture; info: Art }> {
     const got = await (next ?? drawPainting());
     next = drawPainting();
-    const { rows, cols } = tutorSize ?? run.plan(), picture = preparePicture(got.img, rows, cols);
+    const { rows, cols } = run.plan(), picture = preparePicture(got.img, rows, cols);
     return { board: { rows, cols, seed: randomSeed(), looks: picture.looks, ...(mode === 'arcade' ? { cut: run.cut() } : {}) }, picture, info: got.info };
   }
   const sketch = () => [0.5, 0.36, 0.24][Math.min(2, Math.floor(run.index / 3))]!;
@@ -181,7 +184,7 @@ async function main(): Promise<void> {
     aimOf = b.aim;
     rulesOf = b.rules ?? (() => '');
     $('plate').classList.toggle('has-rules', !!rulesOf());
-    clockless = !!b.clockless;
+    clockless = view.clockless = !!b.clockless;
     $('hud').classList.toggle('boss', b.boss);
     $('target').textContent = Number.isFinite(round.spec.target) ? num(round.spec.target) : 'None';
     // Pentimento: the reference and the underdrawing show an earlier version in places; the pieces stay as the painting is.
@@ -229,7 +232,7 @@ async function main(): Promise<void> {
   });
 
   async function nextBoard(): Promise<void> {
-    const r = round!, got = await takeBoard();
+    const r = round!, got = tutor && scene ? scene : await takeBoard(); // the tutorial keeps its painting
     if (r !== round || r.over) return;
     r.loadBoard(got.board);
     showLid(got.info, got.picture);
@@ -279,7 +282,7 @@ async function main(): Promise<void> {
       else if (e.type === 'target') {
         if (mode !== 'arcade' && closing) continue; // told with the level, or as it completes itself
         sounds.target();
-        if (mode === 'arcade') { $('cash').hidden = false; banner('Goal reached!', 'Finish the painting for its bonus, or sign it', 1.4, true); } else banner('Goal reached!', 'Keep going for a better score', 1.4, true);
+        if (mode === 'arcade') { $('cash').hidden = false; banner('Goal reached!', 'Finish the painting for its bonus, or sign it', 1.4, true); } else banner('Goal reached!', mode === 'practice' ? 'In a campaign, the rest now places itself' : 'Keep going for a better score', 1.4, true);
       }
       else if (e.type === 'painting') finishPainting(e);
       else if (e.type === 'settled') settling(host, e);
@@ -603,58 +606,67 @@ async function main(): Promise<void> {
 
   /** Where the tutorial leads. */
   let onward: 'title' | 'campaign' | 'arcade' = 'title';
-  /** The size of the tutorial's boards, while it plays. */
-  let tutorSize: { rows: number; cols: number } | null = null;
+  /** The tutorial's painting, set out by hand: the same pieces in the same places each time. */
+  let scene: { board: BoardSpec; picture: Picture; info: Art } | null = null;
+  const sceneArt = new Map<number, Promise<{ info: Art; img: HTMLImageElement }>>();
+  /** The picture of one of the tutorial's paintings, loaded once. */
+  function artOf(part: number): Promise<{ info: Art; img: HTMLImageElement }> {
+    const info = art.find((a) => a.id === PARTS[part]!.art) ?? art[0]!, had = sceneArt.get(part) ?? loadImage(base + info.file).then((img) => ({ info, img }));
+    sceneArt.set(part, had);
+    had.catch(() => sceneArt.delete(part)); // tried again next time
+    return had;
+  }
   /** The tutorial, from one of its three paintings. The third begins with the shop. */
   function practice(then: typeof onward, part = 0): void {
     if (starting) return;
     onward = then;
     unlockAudio();
-    run = new Run(Math.floor(Math.random() * 2 ** 31), art.length);
+    run = new Run(TUTOR_SEED, art.length);
     run.boosters = [];
     if (part === 2) tutorShop(); else lesson(part);
   }
+  /** Counts the starts and ends of the tutorial's paintings, so that one ended while it loads never begins. */
+  let turn = 0;
   /** One painting of the tutorial. */
   const lesson = (part: number) => once(async () => {
     mode = 'practice';
-    const p = PARTS[part]!, first = art.find((a) => a.id === p.art) ?? art[0]!, clock = p.time > 0;
-    tutorSize = { rows: p.rows, cols: p.cols };
-    next = loadImage(base + first.file).then((img) => ({ info: first, img }));
+    const mine = ++turn, p = PARTS[part]!, clock = p.time > 0, { info, img } = await artOf(part);
+    if (mine !== turn) return; // End tutorial was pressed while the picture loaded
+    const picture = preparePicture(img, p.rows, p.cols), { seed, order, bonus } = SCENES[part]!;
+    const got = scene = { info, picture, board: { rows: p.rows, cols: p.cols, seed, looks: picture.looks, ...(order ? { order } : {}), ...(bonus ? { bonus } : {}) } };
+    if (part + 1 < PARTS.length) void artOf(part + 1).catch(() => {}); // the next one is ready when it is needed
     if (part === 2 && !run.boosters.length) run.gain('knife'); // a supply to try
-    const crows = bossOf(ACT_BOSS)!, rules = part === 2 ? gentle(crows, ACT_STRENGTH) : undefined, got = await takeBoard();
+    const crows = bossOf(ACT_BOSS)!, rules = part === 2 ? gentle(crows, ACT_STRENGTH) : undefined;
     const r = new Round({ board: got.board, time: (p.time || 60) + run.extra, target: p.target, curios: run.curios, polish: run.polish, boss: null, memo: run.memo,
-      ...(rules ? { rules, by: crows.by } : {}), ...(part === 0 ? { start: { strokeEvery: 100 } } : {}) }); // the first painting has no bonus pieces yet
+      ...(rules ? { rules, by: crows.by } : {}), ...(part < 2 ? { start: { strokeEvery: NO_STROKES } } : {}) }); // Strokes wait for their own step
     run.extra = 0;
     begin({
-      round: r, run, info: got.info, picture: got.picture, sketch: 0.5, boss: false, clockless: !clock, name: 'Tutorial',
-      note: () => `Painting ${part + 1} of ${PARTS.length}`,
+      round: r, run, info: got.info, picture: got.picture, sketch: 0.5, boss: false, clockless: !clock, name: p.title,
+      note: () => `Tutorial, ${part + 1} of ${PARTS.length}`,
       rules: () => (rules ? rulesHtml(rules, crows.by) : ''),
       aim: () => (clock ? `<p>${num(r.score)} of ${num(r.spec.target)} points so far.</p>` : '<p>Nothing is timed here.</p>'),
     });
-    tutor = new Tutor(view, r, part, { done: () => lessonDone(part), redeal: () => void nextBoard(), supply: () => useBooster(0), supplies: () => run.boosters.filter(Boolean).length });
+    tutor = new Tutor(view, r, part, { done: () => lessonDone(part), supply: () => useBooster(0), supplies: () => run.boosters.filter(Boolean).length });
     drawLevels();
-    fit();
-    banner(p.title, clock ? `Reach ${num(r.spec.target)}\nThe clock starts with your first piece` : `Painting ${part + 1} of ${PARTS.length}`, 2.2, true);
+    fit(); // no banner: the plate names the painting, the coach says what to do, and nothing covers the pieces
+    $('banner').hidden = true;
   });
   function lessonDone(part: number): void {
     halt();
     if (part === 0) { firstTip('mistake'); view.after(2.6, () => lesson(1)); }
-    else if (part === 1) { markSeen(['splash', 'swatch']); firstTip('special'); view.after(1.6, tutorShop); }
+    else if (part === 1) { markSeen(['splash', 'swatch']); firstTip('special'); view.after(2.8, tutorShop); } // the finished painting is shown first
     else { firstTip('booster'); view.after(1.6, ready); } // supplies were taught
   }
   /** The shop, one part at a time, the first time it opens. */
   const shopStops = (): Stop[] => [
-    { at: '.shop .purse', html: `After each painting you are paid in <b>coins</b>, to spend here. Here are <b>$${TUTOR_COINS}</b> to try it.` },
-    { at: '.shop .zone.sale', html: 'Open <b>one of the two shelves</b> to see what is on it. The other goes away.' },
-    { at: '#reroll', html: '<b>New shelves</b> puts out two more, for a few coins.' },
-    { at: '.shop .zone.mine', html: `<b>Tools</b> are always on. You hold up to ${CURIO_SLOTS}, and they work from left to right, so their order counts. <b>Polish</b> one to make it stronger.` },
-    { at: '.shop .zone.bench', html: `<b>Supplies</b> work once, when you use them in play. You hold up to ${BOOSTER_SLOTS}, and buying one you have raises its level. Here are two to start.` },
-    { at: '.shop .zone.counter', html: 'The <b>counter</b> is always here, whatever the shelves hold.' },
+    { at: '.shop .zone.sale', html: `Each painting pays <b>coins</b>; here are <b>$${TUTOR_COINS}</b>. Open <b>one of the two shelves</b>, and the other goes away.` },
+    { at: '.shop .zone.mine', html: '<b>Tools</b> are always on, and work from left to right.' },
+    { at: '.shop .zone.bench', html: '<b>Supplies</b> work once, when you use them in play. Here are two to start.' },
     { at: '#go', html: 'Buy what you like, then go on to the <b>next painting</b>.' },
   ];
   /** Between the second painting and the third: the shop, with coins to try it. */
   function tutorShop(): void {
-    let toured = stored(TAUGHT, false); // walked through by itself the first time; How the shop works shows it again
+    let toured = stored(TAUGHT, false); // walked through by itself the first time; How it works shows it again
     mode = 'practice';
     run.coins = TUTOR_COINS;
     run.boosters = [...START_BOOSTERS];
@@ -662,14 +674,15 @@ async function main(): Promise<void> {
     sounds.cash();
     shop({
       campaign: true, title: 'The shop', button: 'Next painting',
-      rows: `<p class="teach"><span>Here are <b>$${TUTOR_COINS}</b> to try the shop.</span><button class="quiet" id="tour-again">How the shop works</button></p>`,
+      rows: '',
       next: () => `<p>Next: <b>painting 3 of ${PARTS.length}</b>, the start of an act, with a clock and a goal.</p>`,
       counter: () => [sitting(run, 'in the next painting')], serve: () => run.buySitting(),
       gift: () => [], rerollCost: () => run.rerollCost, open: (id) => run.open(id), reroll: () => { run.reroll(); },
       drawn: () => {
-        $('quit')?.remove(); // nothing to save
-        const again = document.getElementById('tour-again');
-        if (again) again.onclick = (e) => { e.stopPropagation(); tour(shopStops()); };
+        $('quit').textContent = 'End tutorial'; // nothing to save
+        $('quit').onclick = ready;
+        const again = $('card').querySelector<HTMLElement>('.foot-row [data-guide]'); // in the guide's place, so that all of the shop fits a small phone
+        if (again) { again.removeAttribute('data-guide'); again.id = 'tour-again'; again.textContent = 'How it works'; again.onclick = (e) => { e.stopPropagation(); tour(shopStops()); }; }
         if (!toured) { toured = true; setTimeout(() => { if (document.getElementById('slots')) tour(shopStops()); }, 350); } // once the card has landed
       },
       leave: actCard,
@@ -679,11 +692,11 @@ async function main(): Promise<void> {
   function actCard(): void {
     const crows = bossOf(ACT_BOSS)!, rules = gentle(crows, ACT_STRENGTH);
     document.body.classList.add('title');
-    card(`<h2>Acts and bosses</h2><p>A campaign is ${STANDARD.length} paintings in ${ACT_ENDS.length} acts. Each act ends with a <b>boss</b>, a painting with a hard rule of its own. The paintings before it bring the same rule in a gentler form, so you learn it on the way.</p>
-      <p>Your next painting begins an act that ends with <b>${esc(crows.name)}</b>. Before each painting with a rule, pictures like these show it.</p>${rulesHtml(rules, crows.by)}
-      <div class="row"><button class="big-btn" id="lesson-ok">Play it</button></div>`);
+    card(`<h2>Acts and bosses</h2><p>Each act of a campaign ends with a <b>boss</b> and its rule. The paintings before it practise the rule, gently. This act’s boss is <b>${esc(crows.name)}</b>:</p><div class="lesson-pages">${rulesHtml(rules, crows.by)}</div>
+      <div class="row"><button class="quiet" id="end-tutorial">End tutorial</button><button class="big-btn" id="lesson-ok">Play it</button></div>`);
     const ok = $('lesson-ok');
     ok.focus();
+    $('end-tutorial').onclick = ready;
     ok.onclick = () => { sounds.pick(); lesson(2); };
     pageLessons($('card'), ok as HTMLButtonElement);
   }
@@ -692,7 +705,7 @@ async function main(): Promise<void> {
     halt();
     sounds.lose();
     card(`<h2>Time!</h2><p>${num(r.score)} of ${num(r.spec.target)} points. In a campaign, a missed goal ends it. Here you can try again.</p>
-      <div class="row"><button class="quiet" id="on">Go on</button><button class="big-btn" id="again">Try again</button></div>`);
+      <div class="row"><button class="quiet" id="on">End tutorial</button><button class="big-btn" id="again">Try again</button></div>`);
     $('again').onclick = () => lesson(2);
     $('on').onclick = ready;
     $('again').focus();
@@ -703,9 +716,10 @@ async function main(): Promise<void> {
     stop();
     tutor?.finish();
     tutor = null;
-    tutorSize = null;
+    scene = null;
   }
   function ready(): void {
+    turn++;
     store(TAUGHT, true);
     card(readyHtml({ title: 'To the menu', campaign: 'Start the campaign', arcade: 'Start playing' }[onward], onward !== 'title'));
     $('go').onclick = { title, campaign: newCampaign, arcade: () => (stored(ARCADE_SKIP, false) ? newRun() : arcadeIntro()) }[onward];

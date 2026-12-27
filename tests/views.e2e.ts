@@ -346,12 +346,12 @@ test('the shop’s tour turns to the part it tells about', async ({ browser }) =
   await page.click('#tour-again');
   const lit = async () => { const h = (await page.locator('#tour .hole').boundingBox())!, t = (await page.locator('#tour .tip').boundingBox())!; return h.width > 40 && h.height > 30 && h.y > -10 && h.y + h.height < 660 && t.y >= 0 && t.y + t.height <= 640; };
   const at: string[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 4; i++) {
     at.push((await page.locator('#card .views').getAttribute('data-at'))!);
     await expect.poll(lit, { message: `stop ${i + 1}` }).toBe(true); // once the light has slid there
-    if (i < 6) await page.click('#tour-next');
+    if (i < 3) await page.click('#tour-next');
   }
-  expect(at).toEqual(['sale', 'sale', 'sale', 'mine', 'mine', 'sale', 'sale']);
+  expect(at).toEqual(['sale', 'mine', 'mine', 'mine']);
   await page.click('#tour-next');
   await expect(page.locator('#tour')).toHaveCount(0);
   expect(errors).toEqual([]);

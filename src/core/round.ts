@@ -56,6 +56,8 @@ export type GameEvent =
   | { type: 'omen'; by: 'crow' | 'wind'; seconds: number }
   /** The wind knocked a held group from the hand: where it was, before it landed beside the canvas. */
   | { type: 'blown'; pieces: number[]; x: number; y: number }
+  /** The tutorial: pieces brought out of the box, and those put back in it to make room. */
+  | { type: 'fetched'; back: { piece: number; x: number; y: number }[]; dealt: number[] }
   /** A boss moved the loose pieces: where each lay before. */
   | { type: 'stirred'; moves: { piece: number; x: number; y: number }[] }
   /** Two players: the sorter filed pieces in a tray for the fitter. */
@@ -86,7 +88,7 @@ export interface Work {
 /** A section is finished or out of time. */
 export interface LevelEnd { type: 'level'; index: number; last: boolean; missing: number; bonus: number; flawless: boolean; seconds: number; paid: number; pace: boolean }
 
-export interface BoardSpec { rows: number; cols: number; seed: number; /** The look of each piece, for pieces that look alike. */ looks?: readonly ArrayLike<number>[]; /** Cells that exist, if not all. */ layout?: Layout; /** How the edges are cut. */ cut?: CutStyle; /** Pieces that show each subject. */ marks?: Partial<Record<Subject, number[]>> }
+export interface BoardSpec { rows: number; cols: number; seed: number; /** The look of each piece, for pieces that look alike. */ looks?: readonly ArrayLike<number>[]; /** Cells that exist, if not all. */ layout?: Layout; /** How the edges are cut. */ cut?: CutStyle; /** Pieces that show each subject. */ marks?: Partial<Record<Subject, number[]>>; /** The order the pieces come out of the box, for a board set out by hand. */ order?: readonly number[]; /** Where a bonus mark lands if it can, first choice first, for a board set out by hand. */ bonus?: Partial<Record<Special, readonly number[]>> }
 /** One section of a painting: its cells, its seconds and the painting score that earns a coin. */
 export interface Level { cells: number[]; time: number; pace?: number }
 /** Where a painting is picked up again: at the start of a level. */
@@ -488,6 +490,8 @@ export class Round {
     this.primeSpares();
     this.box = [...this.active].filter((p) => !this.table.clusterOf(p).locked);
     this.shuffle(this.box);
+    const order = this.board.order;
+    if (order) this.box.sort((a, b) => order.indexOf(a) - order.indexOf(b));
     if (this.mods.borderFirst) this.box.sort((a, b) => Number(this.layout.isBorder(b)) - Number(this.layout.isBorder(a)));
     this.twists();
     this.mistakesThisPainting = 0;
@@ -1361,6 +1365,27 @@ export class Round {
     if (kind === 'prism') return taught.includes('prism') || m.swatchFrom < 5 || m.swatches > 1;
     return true;
   }
+  /** The tutorial: how many fits earn a Stroke from now on, counted afresh. */
+  strokesEvery(n: number): void { if (this.mods.strokeEvery === n) return; this.mods.strokeEvery = n; this.steps = 0; }
+  /** Fits made towards the next Stroke. */
+  get fitsMade(): number { return this.steps; }
+  /** The tutorial: brings out those of these pieces still in the box. Other loose single ones without a mark go back in, to make room. */
+  fetch(cells: readonly number[]): GameEvent[] {
+    const want = cells.filter((p) => this.box.includes(p)), back: { piece: number; x: number; y: number }[] = [];
+    if (!want.length) return [];
+    let count = this.loose().reduce((n, c) => n + c.members.length, 0);
+    for (const c of this.strays().reverse()) {
+      if (count + want.length <= this.mods.capacity) break;
+      const p = c.members[0]!;
+      if (cells.includes(p) || this.specials.has(p)) continue;
+      back.push({ piece: p, x: c.x, y: c.y });
+      this.table.move(c, 1000 + p * 50, 1000);
+      count--;
+    }
+    this.box = [...this.box.filter((p) => !want.includes(p)), ...back.map((b) => b.piece)];
+    for (const p of want) this.dealPiece(p);
+    return [{ type: 'fetched', back, dealt: want }];
+  }
   /** The tutorial: a mark of this kind on a loose piece, where it would place something. */
   grant(kind: Special): GameEvent[] | null { const out: GameEvent[] = []; return this.pushSpecial(out, kind) ? out : null; }
   private pushSpecial(out: GameEvent[], kind: Special): boolean {
@@ -1369,7 +1394,8 @@ export class Round {
     const spots = this.loose().flatMap((c) => c.members).filter((p) => !this.specials.has(p) && !this.forged.has(p))
       .flatMap((piece) => kinds.map((k) => ({ piece, kind: k, gain: this.gain(k, piece) }))).filter((s) => s.gain > 0);
     if (!spots.length) return false;
-    const good = Math.min(2, Math.max(...spots.map((s) => s.gain))), best = spots.filter((s) => s.gain >= good), s = best[Math.floor(this.rng() * best.length)]!;
+    const good = Math.min(2, Math.max(...spots.map((s) => s.gain))), best = spots.filter((s) => s.gain >= good), any = best[Math.floor(this.rng() * best.length)]!, bonus = this.board.bonus;
+    const s = (bonus && kinds.flatMap((k) => (bonus[k] ?? []).flatMap((p) => spots.filter((x) => x.kind === k && x.piece === p)))[0]) ?? any;
     this.specials.set(s.piece, s.kind);
     out.push({ type: 'special', piece: s.piece, kind: s.kind });
     return true;

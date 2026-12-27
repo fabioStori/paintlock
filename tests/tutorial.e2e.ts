@@ -69,7 +69,7 @@ const clear = (page: Page) => page.evaluate(() => {
   const pts = [v.screen(p), { x: r.x + (a.x + (p % n) + 0.5) * v.cellPx, y: r.y + (a.y + Math.floor(p / n) + 0.5) * v.cellPx }];
   return pts.every((q: Pt) => q.x < b.left || q.x > b.right || q.y < b.top || q.y > b.bottom);
 });
-const ALL = ['1-place', '1-join', '1-palette', '1-quick', '1-finish', '2-block', '2-splash', '2-stroke', '2-swatch', '3-supply', '3-goal'];
+const ALL = ['1-place', '1-join', '1-palette', '1-quick', '1-finish', '2-block', '2-splash', '2-fits', '2-stroke', '2-five', '2-swatch', '2-finish', '3-supply', '3-goal'];
 /** Steps come in their order, each painting's first is shown, and the last is the goal. A step done in passing is skipped. */
 const inOrder = (seen: string[]) => {
   expect(seen.map((s) => ALL.indexOf(s))).toEqual(seen.map((s) => ALL.indexOf(s)).sort((a, b) => a - b));
@@ -158,6 +158,18 @@ test.describe('on a computer', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a drop on the place of a look-alike is forgiven, and still answered', async ({ page }) => {
+    const errors = await open(page, true);
+    await learn(page, 1);
+    await started(page);
+    await page.evaluate(() => { (window as any).__game.round.twins = () => [23]; }); // browsers read a picture's colours a little differently: the case is set by hand
+    const a = (await aimed(page))!;
+    await drag(page, a.from, await at(page, 23, true));
+    await expect(page.locator('#coach-text em')).toHaveText('Not there: drop it right on the outline.');
+    expect(await page.evaluate(() => (window as any).__game.round.mistakes)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   test('wrong drops and parks on every step of the first painting: the line stays true and play goes on', async ({ page }) => {
     const errors = await open(page);
     await page.click('#arcade');
@@ -235,6 +247,84 @@ test.describe('on a computer', () => {
     expect(errors).toEqual([]);
   });
 
+  test('each painting is one painting: the same board from its first step to its last, and the same for everyone', async ({ page }) => {
+    const errors = await open(page, true), first: number[][] = [];
+    for (let go = 0; go < 2; go++) {
+      await learn(page, 1);
+      // every table laid out, and what hangs in the frame beside it
+      await page.evaluate(() => { const w = window as any, seen = (w.__tables = [] as string[]); let last: unknown = null; w.__watch = (w.__watch ?? 0) + 1; const me = w.__watch, look = () => { if (w.__watch !== me) return; const r = w.__game.round; if (r && document.body.dataset.part === '2' && r.table !== last) { last = r.table; seen.push(document.getElementById('lid-title')!.textContent ?? ''); } requestAnimationFrame(look); }; look(); });
+      await started(page);
+      first.push(await page.evaluate(() => (window as any).__game.round.loose().map((c: any) => c.members[0])));
+      if (go) break;
+      await page.waitForTimeout(3000);
+      for (let i = 0; i < 60 && (await step(page)).startsWith('2-'); i++) {
+        const t = await aimed(page);
+        if (t) await drag(page, t.from, t.to);
+        await page.waitForTimeout(250);
+      }
+      expect(await page.evaluate(() => (window as any).__tables)).toEqual(['Sunflowers, Vincent van Gogh']);
+      await expect(page.locator('#card h2')).toHaveText('The shop', { timeout: 8000 });
+      await page.click('#quit'); // no walk-through for someone taught already
+      await page.click('#go');
+      await expect(page.locator('#menu')).toBeVisible();
+    }
+    expect(first[1]).toEqual(first[0]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a block broken by placing its pieces one by one: others come out of the box, on the same painting', async ({ page }) => {
+    const errors = await open(page, true);
+    await learn(page, 1);
+    await started(page);
+    const table = () => page.evaluate(() => { const w = window as any; w.__first ??= w.__game.round.table; return w.__first === w.__game.round.table; });
+    await table();
+    for (const p of [0, 12]) { await drag(page, await at(page, p), await at(page, p, true)); await page.waitForTimeout(400); }
+    await expect.poll(async () => !!(await aimed(page)), { timeout: 5000 }).toBe(true);
+    expect(await table()).toBe(true);
+    for (let i = 0; i < 8 && (await step(page)) === '2-block'; i++) { const t = await aimed(page); if (t) await drag(page, t.from, t.to); await page.waitForTimeout(400); }
+    expect(await step(page)).toBe('2-splash');
+    expect(await table()).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('pieces placed one by one instead of five at once: the painting is finished first, then set out again', async ({ page }) => {
+    const errors = await open(page, true);
+    await learn(page, 1);
+    await started(page);
+    for (let i = 0; i < 30 && (await step(page)) !== '2-five'; i++) { const t = await aimed(page); if (t) await drag(page, t.from, t.to); await page.waitForTimeout(250); }
+    expect(await step(page)).toBe('2-five');
+    const left = () => page.evaluate(() => { const r = (window as any).__game.round; return { complete: r.complete, same: ((window as any).__t ??= r.table) === r.table, loose: r.loose().map((c: any) => c.members[0]) as number[] }; });
+    await left();
+    for (let i = 0; i < 16; i++) {
+      const s = await left();
+      if (s.complete || !s.loose.length) break;
+      expect(s.same, 'never taken away unfinished').toBe(true);
+      await drag(page, await at(page, s.loose[0]!), await at(page, s.loose[0]!, true));
+      await page.waitForTimeout(200);
+    }
+    expect((await left()).complete).toBe(true);
+    await expect.poll(async () => (await left()).same, { timeout: 8000 }).toBe(false); // set out again
+    expect(await page.locator('#lid-title').textContent()).toContain('Sunflowers');
+    expect(await step(page)).toBe('2-five');
+    expect(errors).toEqual([]);
+  });
+
+  test('the shop and the act card have a way out too', async ({ page }) => {
+    const errors = await open(page, true);
+    for (const where of ['shop', 'act']) {
+      await learn(page, 2);
+      await expect(page.locator('#card h2')).toHaveText('The shop');
+      if (where === 'act') await page.click('#go');
+      const out = page.locator(where === 'act' ? '#end-tutorial' : '#quit');
+      await expect(out).toHaveText('End tutorial');
+      await out.click();
+      await expect(page.locator('#card h2')).toHaveText('The rules in short');
+      await page.click('#go');
+      await expect(page.locator('#menu')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('Try it in the guide plays a painting of the tutorial again, from the menu only', async ({ page }) => {
     const errors = await open(page, true);
     await page.click('[data-guide]');
@@ -281,3 +371,60 @@ test.describe('on a phone', () => {
     expect(errors).toEqual([]);
   });
 });
+
+for (const [name, width, height] of [['a small phone', 360, 640], ['a phone', 412, 800], ['a phone on its side', 800, 412]] as const) {
+  test.describe(`the largest text on ${name}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test('no line of the coach is cut, nothing covers the pieces as a painting begins, and the cards fit without a scroll', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('paintlock.settings', '{"lessons":false,"text":1.3}'));
+      const errors = await open(page, true);
+      /** Words of the coach that are out of its card. */
+      const cut = () => page.evaluate(() => {
+        const box = document.querySelector('#coach .what')!.getBoundingClientRect(), card = document.getElementById('coach')!.getBoundingClientRect(), r = document.createRange();
+        r.selectNodeContents(document.querySelector('#coach .what')!);
+        const all = [...r.getClientRects()].filter((q) => q.width > 1);
+        return Math.round(Math.max(...all.map((q) => Math.max(q.bottom - Math.min(innerHeight, card.bottom), box.top - q.top - 12, q.right - box.right))));
+      });
+      const fits = () => page.evaluate(() => { const c = document.getElementById('card')!, b = c.getBoundingClientRect(); return { scroll: c.scrollHeight - c.clientHeight, inside: b.top >= 0 && b.bottom <= innerHeight, parts: [...c.querySelectorAll<HTMLElement>('.views *, .shop')].filter((e) => e.scrollHeight > e.clientHeight + 2 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowY)).length }; });
+      await learn(page, 1);
+      await started(page);
+      await expect(page.locator('#banner')).toBeHidden();
+      // a slip on the first step: its note is whole, and then the line is back
+      const slip = async () => { const t = await aimed(page); if (!t) return; await drag(page, t.from, await at(page, 23, true)); await page.waitForTimeout(250); };
+      await slip();
+      await expect(page.locator('#coach-text em')).toBeVisible();
+      const whole = async (what: string) => expect.poll(cut, { message: `${what}: ${await page.locator('#coach-text').innerText()}`, timeout: 1500, intervals: [50, 150, 300, 500] }).toBeLessThanOrEqual(1); // once the card's small bounce is over
+      await whole('a slip');
+      const seen = await playThrough(page, whole);
+      expect(seen).toEqual(expect.arrayContaining(['2-fits', '2-five', '3-goal']));
+      await page.waitForTimeout(500); // the card has come in
+      expect(await fits(), 'the rules in short').toEqual({ scroll: 0, inside: true, parts: 0 });
+      await page.click('#go');
+      await learn(page, 2);
+      await expect(page.locator('#card h2')).toHaveText('The shop');
+      await page.waitForTimeout(500);
+      expect(await fits(), 'the shop').toEqual({ scroll: 0, inside: true, parts: 0 });
+      await page.click('#go');
+      await expect(page.locator('#card h2')).toHaveText('Acts and bosses');
+      await page.waitForTimeout(400);
+      expect(await fits(), 'the act card').toEqual({ scroll: 0, inside: true, parts: 0 });
+      expect(errors).toEqual([]);
+    });
+
+    test('the rules in short fit without a scroll on a first visit, with both of its buttons', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('paintlock.settings', '{"lessons":false,"text":1.3}'));
+      const errors = await open(page);
+      await page.click('#campaign');
+      await started(page);
+      await page.click('#skip');
+      await expect(page.locator('#card h2')).toHaveText('The rules in short');
+      await expect(page.locator('#go')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#home')).toBeInViewport({ ratio: 1 });
+      await page.waitForTimeout(400);
+      expect(await page.evaluate(() => { const c = document.getElementById('card')!, b = c.getBoundingClientRect(); return { scroll: c.scrollHeight - c.clientHeight, inside: b.top >= 0 && b.bottom <= innerHeight }; })).toEqual({ scroll: 0, inside: true });
+      await page.screenshot({ path: `test-results/tutorial-rules-${width}.png` });
+      expect(errors).toEqual([]);
+    });
+  });
+}

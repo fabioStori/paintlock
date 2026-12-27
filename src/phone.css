@@ -125,23 +125,28 @@ body.phone .word:is(.masterstroke, .score) { font-size: calc(26px * var(--ts, 1)
 body.phone .word.big { font-size: calc(32px * var(--ts, 1)); }
 body.phone .word.huge { font-size: calc(42px * var(--ts, 1)); }
 /* Tutorial: in the place of the cards */
-body.phone.coached { grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px 108px; }
+body.phone.coached { --coach: calc(108px + 48px * (var(--ts, 1) - 1)); grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px var(--coach); }
 body.phone.coached #chain { inset: auto; }
 body.phone.coached :is(#curios, #boosters) { display: none; }
 /* The third painting shows the tools and supplies too: the steps go under them. */
-body.phone.coached[data-part="3"] { grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px auto 108px; grid-template-areas: "ref ref ref sum sum sum sum sum sum sum men men" "ref ref ref nam nam nam nam nam tim tim tim tim" ". . . . . . . . . . . ." "tic tic tic tic tic cha cha cha cha cha cha cha" "cur cur cur cur cur cur cur boo boo boo boo boo" ". . . . . . . . . . . ."; }
+body.phone.coached[data-part="3"] { grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px auto var(--coach); grid-template-areas: "ref ref ref sum sum sum sum sum sum sum men men" "ref ref ref nam nam nam nam nam tim tim tim tim" ". . . . . . . . . . . ." "tic tic tic tic tic cha cha cha cha cha cha cha" "cur cur cur cur cur cur cur boo boo boo boo boo" ". . . . . . . . . . . ."; }
 body.phone.coached[data-part="3"] :is(#curios, #boosters) { display: flex; }
+body.phone[data-step="supply"] #boosters .chip { outline-offset: -3px; } /* inside, clear of the words over it */
 body.phone.coached[data-part="3"] #coach { grid-area: 6 / 1 / 7 / 13; }
 body.phone #coach { grid-area: 5 / 1 / 6 / 13; position: relative; inset: auto; translate: none; width: auto; min-height: 0; padding: 8px 10px; gap: 10px; font-size: calc(14px * var(--ts, 1)); }
 body.phone #coach-title { font-size: calc(15px * var(--ts, 1)); line-height: 1.1; }
 body.phone #coach-part { display: none; } /* the name plate says it */
 body.phone #coach .what { max-height: 100%; overflow-y: auto; }
-body.phone #coach .what > div { justify-content: space-between; }
+/* The steps' dots go over the title, on a line of their own, so that a title never wraps for them. */
+body.phone #coach .what > div { display: block; padding-top: 11px; }
+body.phone #coach-dots { position: absolute; left: 11px; top: 8px; }
 body.phone #coach-dots i { width: 8px; height: 8px; }
 body.phone #coach-next { font-size: calc(14px * var(--ts, 1)); padding: 6px 10px; }
 body.phone #skip { padding: 4px 0; }
 
 /* ---- upright: cards and guide */
+body.phone #card .row.in-line { flex-wrap: nowrap; } /* two buttons share a line, however large the words */
+body.phone #card .row.in-line .big-btn { font-size: min(calc(20px * var(--ts, 1)), 5.6vw); padding: 10px 16px; white-space: nowrap; }
 body.phone #overlay { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 body.phone #card { width: calc(100vw - 16px); max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-x: hidden; padding: 16px 12px; }
 body.phone #card h1 { font-size: calc(clamp(46px, 16vw, 72px) * var(--ts, 1)); }

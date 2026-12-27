@@ -300,11 +300,12 @@ test('the tutorial runs on a first visit, follows what the player does, and lead
   await page.waitForTimeout(500);
   await shot(page, '17-coach-2');
   const join = async () => {
-    const [a, b] = await hint();
-    const from = await at(page, a!), to = await at(page, b!), ha = await at(page, a!, true), hb = await at(page, b!, true);
-    // The outline shows exactly this spot.
-    const aim = await page.evaluate(() => { const g = (window as any).__game.view, t = g.aim(null), r = g.canvasRect, p = t.cluster.members[0], n = (window as any).__game.round.layout.cols; return { x: r.x + (t.x + (p % n) + 0.5) * g.cellPx, y: r.y + (t.y + Math.floor(p / n) + 0.5) * g.cellPx }; });
-    expect(Math.hypot(aim.x - (to.x + ha.x - hb.x), aim.y - (to.y + ha.y - hb.y))).toBeLessThan(2);
+    const glows = await hint();
+    expect(glows).toHaveLength(1); // one piece glows, the one to move
+    const from = await at(page, glows[0]!);
+    // The outline shows the spot beside a neighbour, exactly where the two join.
+    const aim = await page.evaluate(() => { const g = (window as any).__game.view, rd = (window as any).__game.round, t = g.aim(null), r = g.canvasRect, p = t.cluster.members[0], n = rd.layout.cols; return { x: r.x + (t.x + (p % n) + 0.5) * g.cellPx, y: r.y + (t.y + Math.floor(p / n) + 0.5) * g.cellPx, beside: rd.loose().some((c: any) => c !== t.cluster && Math.hypot(c.x - t.x, c.y - t.y) < 0.02 && c.members.some((q: number) => rd.table.neighbours(p).includes(q))) }; });
+    expect(aim.beside).toBe(true);
     await drag(page, from, aim);
   };
   await join();
@@ -338,15 +339,17 @@ test('the tutorial runs on a first visit, follows what the player does, and lead
   expect(errors).toEqual([]);
 });
 
-test('finishing a painting in the tutorial deals another and keeps teaching', async ({ page }) => {
+test('finishing a painting in the tutorial early sets the same one out again and keeps teaching', async ({ page }) => {
   test.slow(); // dozens of placements, seconds each where the canvas is drawn in software
   const errors = await open(page, '');
   await page.click('#arcade');
   await started(page);
+  const title = await page.locator('#lid-title').textContent();
   for (let i = 0; i < 30 && !(await state(page)).complete; i++) await slam(page, (await state(page)).loose[0]!.p);
   await page.waitForFunction(() => { const g = (window as any).__game; return !g.round.complete && g.round.running; });
   expect(await step(page)).toBe('1-join');
-  expect(await page.evaluate(() => (window as any).__game.view.hint.length)).toBe(2);
+  expect(await page.evaluate(() => (window as any).__game.view.hint.length)).toBe(1);
+  expect(await page.locator('#lid-title').textContent()).toBe(title);
   expect(errors).toEqual([]);
 });
 
@@ -396,7 +399,7 @@ test('the guide opens anywhere, and stops the clock in play', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('a tutorial of nothing but slams is never stuck: there is always a pair to join, or a new board', async ({ page }) => {
+test('a tutorial of nothing but slams is never stuck: there is always a pair to join, or the rest to place', async ({ page }) => {
   test.slow();
   const errors = await open(page, '');
   await learn(page, 0);
@@ -411,7 +414,11 @@ test('a tutorial of nothing but slams is never stuck: there is always a pair to 
   expect(await step(page)).toBe('1-join');
   await page.waitForFunction(() => { const g = (window as any).__game; return !g.view.blocked && !g.round.complete && g.round.running; });
   // Show me does each step, from wherever the table stands.
-  for (const n of ['1-palette', '1-quick', '1-finish']) { await next(page); await expect.poll(() => step(page)).toBe(n); }
+  // With too little left to join, the rest is placed first, and the same painting starts again.
+  for (let i = 0; i < 16 && (await step(page)) === '1-join'; i++) { await next(page).catch(() => {}); await page.waitForTimeout(300); }
+  expect(await step(page)).toBe('1-palette');
+  await next(page);
+  await expect.poll(() => step(page)).toBe('1-quick');
   for (let i = 0; i < 20 && (await step(page)).startsWith('1-'); i++) await next(page).catch(() => {});
   await expect.poll(() => step(page), { timeout: 8000 }).toBe('2-block');
   expect(errors).toEqual([]);
@@ -434,7 +441,7 @@ test('Show me alone walks through the whole tutorial: three paintings, the shop 
       for (let k = 0; k < 10 && (await page.locator('#tour').count()); k++) { said.push((await page.locator('#tour .tip p').textContent()) ?? ''); await page.click('#tour-next'); }
       await expect(page.locator('#tour')).toHaveCount(0);
       expect(said.join(' ')).toContain('Tools are always on');
-      expect(said.length).toBe(7);
+      expect(said.length).toBe(4);
       await page.click('#tour-again'); // it can be seen again, and Escape ends it
       await expect(page.locator('#tour')).toHaveCount(1);
       await page.keyboard.press('Escape');
@@ -464,10 +471,10 @@ test('Show me alone walks through the whole tutorial: three paintings, the shop 
     if (await page.locator('#coach').isVisible()) await next(page).catch(() => {});
   }
   // In order; a step learned in passing (a Splash that sets off a Stroke) may go by unseen.
-  const all = ['1-place', '1-join', '1-palette', '1-quick', '1-finish', '2-block', '2-splash', '2-stroke', '2-swatch', '3-supply', '3-goal'], at = seen.map((s) => all.indexOf(s));
+  const all = ['1-place', '1-join', '1-palette', '1-quick', '1-finish', '2-block', '2-splash', '2-fits', '2-stroke', '2-five', '2-swatch', '2-finish', '3-supply', '3-goal'], at = seen.map((s) => all.indexOf(s));
   expect(at).toEqual([...at].sort((a, b) => a - b));
   expect(at).not.toContain(-1);
-  expect(seen).toEqual(expect.arrayContaining(['1-place', '1-join', '2-block', '3-supply', '3-goal']));
+  expect(seen).toEqual(expect.arrayContaining(['1-place', '1-join', '2-block', '2-splash', '2-fits', '2-stroke', '2-five', '2-swatch', '3-supply', '3-goal']));
   await expect(page.locator('#card h2')).toHaveText('The rules in short');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.lessons') ?? '[]'))).toEqual(expect.arrayContaining(['splash', 'swatch']));
   await page.click('#go'); // from the title's Tutorial, it leads back there

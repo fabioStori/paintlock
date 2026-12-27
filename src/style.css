@@ -331,7 +331,9 @@ body.big-text #chain { padding: 6px 12px 7px; }
 #coach { position: fixed; left: calc((var(--l) + 100vw - var(--r)) / 2); bottom: 12px; translate: -50% 0; width: min(580px, 100vw - var(--l) - var(--r) - 30px); min-height: 86px; font-size: calc(15px * var(--ts, 1)); display: flex; align-items: center; gap: 16px; background: var(--paper); color: var(--ink); border: var(--line, 0); border-radius: 12px; padding: 9px 14px 9px 16px; font-weight: 400; box-shadow: var(--edge); z-index: 6; }
 #coach .what { flex: 1; min-width: 0; }
 #coach .what > div { display: flex; align-items: center; gap: 12px; }
-#coach p { margin: 3px 0 0; min-height: 2.5em; line-height: 1.25; }
+#coach p { text-wrap: pretty; margin: 3px 0 0; min-height: 2.5em; line-height: 1.25; }
+#coach.noted p > span { display: none; } /* no room for both: the note, for its few seconds */
+#coach.noted em { margin-top: 0; }
 #coach em { font-style: normal; border-left: 4px solid var(--hint); padding-left: 8px; display: block; margin-top: 3px; font-size: .92em; }
 #coach-title { font-size: calc(16px * var(--ts, 1)); }
 #coach-dots { display: flex; gap: 5px; }
@@ -345,7 +347,6 @@ body.big-text #chain { padding: 6px 12px 7px; }
 #skip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 #coach.yes { animation: fire .4s; }
 body.coached:not([data-part="3"]) :is(#curios, #boosters) { visibility: hidden; }
-body:is([data-step="join"], [data-step="palette"]) #ticket { outline: 4px solid var(--hint); outline-offset: 3px; }
 #ticket.taught, #boosters .chip.taught { animation: fire .45s; }
 /* The tutorial's hand: a fingertip that shows the drag, then goes. */
 #hand { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: radial-gradient(circle, #fffdf4 0 38%, rgb(255 253 244 / .55) 40% 62%, transparent 64%); box-shadow: 0 0 0 3px var(--hint), 0 3px 10px rgb(0 0 0 / .35); pointer-events: none; z-index: 5; }
@@ -354,14 +355,9 @@ body:is([data-step="join"], [data-step="palette"]) #ticket { outline: 4px solid 
 #guide.can-try .try { display: inline-block; }
 body[data-step="supply"] #boosters .chip { outline: 3px solid var(--hint); outline-offset: 2px; }
 #coach-part { display: block; font-size: calc(12px * var(--ts, 1)); opacity: .7; letter-spacing: .02em; }
-.shop .teach { text-align: left; background: rgba(255, 196, 64, .14); background: color-mix(in srgb, var(--hint) 14%, transparent); border-left: 4px solid var(--hint); border-radius: 8px; padding: 8px 14px; margin: 0 0 10px; }
-#card .shop .teach p { margin: 0 0 4px; max-width: none; text-wrap: pretty; }
-#card .shop .teach ul { margin: 0; padding-left: 18px; max-width: none; }
-.shop .teach li { margin: 2px 0; }
-.shop p.teach { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.shop p.teach button { font-size: calc(14px * var(--ts, 1)); padding: 4px 12px; }
-/* The 2×2 block on the coach: the places already joined are filled. */
+/* How far a step is, on the coach: the block's four places, five pieces or four fits in a row. Those done are filled. */
 #coach .quad { display: inline-grid; grid-template-columns: repeat(2, 9px); gap: 2px; vertical-align: -3px; margin-left: 8px; }
+#coach .quad.row { grid-template-columns: none; grid-auto-flow: column; vertical-align: 1px; }
 #coach .quad i { width: 9px; height: 9px; border-radius: 2px; border: 2px solid currentColor; opacity: .5; }
 #coach .quad i.on { background: var(--hint); border-color: var(--hint); opacity: 1; }
 /* A walk through a busy screen: all dimmed but one part. */

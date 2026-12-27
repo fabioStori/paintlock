@@ -138,7 +138,7 @@ body.short .shop .purse .tile { --size: 30px; }
 body.short #card.paged > .shop { position: relative; }
 body.short #card.paged > .shop > header { height: 44px; }
 body.short #card.paged > .shop > .views { gap: 5px; }
-body.short #card.paged > .shop:not(:has(> .duo-bar, > .teach)) .view-tabs { position: absolute; top: 0; left: 6.4em; right: 7.4em; }
+body.short #card.paged > .shop:not(:has(> .duo-bar, > .teach)) .view-tabs { position: absolute; top: 0; left: calc(min(calc(22px * var(--ts, 1)), 6.4vh) * 4.9 + 10px); right: 7.4em; } /* clear of the title, which grows with the words */
 body.short #card.paged .shop .view[data-view="sale"] { flex-direction: row; }
 body.short #card.paged .shop .zone.sale { flex: 1 1 0; min-width: 0; }
 body.short #card.paged .shop .zone.counter { flex: 0 0 27%; }

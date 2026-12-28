@@ -42,8 +42,9 @@ jobs:
           - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-looks, only: tests/looks.e2e.ts }
           # the walks through every screen, once more in Portuguese: nothing cut, nothing to scroll, nothing left in English
           - { project: edge, install: msedge, workers: 1, shard: 1/1, name: edge-pt, only: tests/sweep.e2e.ts tests/comfort.e2e.ts tests/views.e2e.ts tests/pages.e2e.ts, tongue: pt }
-          - { project: safari, install: webkit, workers: 1, shard: 1/2, name: safari-pt-1, only: tests/sweep.e2e.ts tests/comfort.e2e.ts tests/views.e2e.ts tests/pages.e2e.ts, tongue: pt }
-          - { project: safari, install: webkit, workers: 1, shard: 2/2, name: safari-pt-2, only: tests/sweep.e2e.ts tests/comfort.e2e.ts tests/views.e2e.ts tests/pages.e2e.ts, tongue: pt }
+          - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-pt-1, only: tests/sweep.e2e.ts tests/comfort.e2e.ts, tongue: pt }
+          - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-pt-2, only: tests/pages.e2e.ts, tongue: pt }
+          - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-pt-3, only: tests/views.e2e.ts, tongue: pt }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -46,6 +46,8 @@ const prism = svg(['#ff4b3a', '#ffc21a', '#1fc98b', '#3b7bff', '#b9a6d9'].map((c
 const comet = svg('<polygon points="-46,0 -24,-18 -24,-8 24,-8 24,-18 46,0 24,18 24,8 -24,8 -24,18" fill="#ffe14a" stroke="#2a1030" stroke-width="4"/>');
 
 const part = (title: string, body: string) => `<section><h3>${title}</h3>${body}</section>`;
+/** The guide speaks of the campaign and of Arcade at once: a translation's [etapa|rodada] is read as "etapa ou rodada". */
+const eitherWord = (s: string): string => s.replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, level: string, round: string) => (level.includes(round) ? level : level + tr` or ` + round));
 const dl = (rows: readonly (readonly [string, string])[]) => `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 const EASY = DIFFICULTIES.filter((d): d is typeof d & { id: keyof typeof PRESETS } => d.id !== 'own');
 /** Plays a painting of the tutorial again; shown only when the guide is opened from the menu. */
@@ -125,7 +127,7 @@ const items = () => [
   part(tr`Eyes`, `<p>${tr`An <b>Eye</b> lights and <b>numbers</b> pieces and the places they go: the same number, the same place. <b>Colour Eye</b> lights the places whose colours match the piece you hold, and numbers the first few you pick up on each level. <kbd>E</kbd> turns Eyes off and on.`}</p>`),
   part(tr`The shop`, `<p>${tr`Two closed shelves are drawn at random. Open one to see up to three items; the other goes away. <b>New shelves</b>, beside them, draws two others. Selling pays half the price.`}</p><p>${tr`On a phone the shop is in parts: what is for sale, what is yours and what comes next. Under <b>Yours</b>, press a tool or a supply to read it, polish it or sell it.`}</p><p>${tr`Arcade has no shop: between rounds you pick one of four instead.`}</p><p>${tr`In a campaign the <b>counter</b> is always there: <b>Longer sitting</b> adds 10 seconds to each level of the next painting.`}</p><p>${tr`<b>Infrared Camera</b> (a tool, in a campaign only): the canvases you choose from show their paintings. Level 1 shows them in grey, as the underdrawing; level 2 in colour; level 3 in colour, and under each canvas you choose the prize it gives. Playing with a second player, level 3 shows colour only.`}</p>`),
   ...(Object.keys(SHELVES) as ShelfId[]).map((id) => {
-    const s = SHELVES[id], rows = s.ids.map((x) => { const i = id === 'boosters' ? booster(x) : curio(x); return [`<span class="named">${tile(x, 1, false)}${i.name}</span>`, `${fill(i.text, i)} <span class="cost">$${i.price}</span>${id === 'boosters' && fill(i.text, i, 3) !== fill(i.text, i) ? `<br><small>${tr`At level 3: ${fill(i.text, i, 3).replace(/\[([^|\]]*)\|[^\]]*\]/g, '$1')}`}</small>` : ''}`] as const; });
+    const s = SHELVES[id], rows = s.ids.map((x) => { const i = id === 'boosters' ? booster(x) : curio(x); return [`<span class="named">${tile(x, 1, false)}${i.name}</span>`, `${eitherWord(fill(i.text, i))} <span class="cost">$${i.price}</span>${id === 'boosters' && fill(i.text, i, 3) !== fill(i.text, i) ? `<br><small>${tr`At level 3: ${eitherWord(fill(i.text, i, 3))}`}</small>` : ''}`] as const; });
     return part(`<span class="named">${shelfIcon(id)}${s.name}</span> <small>${id === 'boosters' ? tr`one use` : tr`always on`}</small>`, `${id === 'subjects' ? `<p>${tr`Faces and trees: not in Arcade.`}</p>` : ''}${dl(rows)}`);
   }),
 ];

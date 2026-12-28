@@ -390,7 +390,7 @@ body[data-step="supply"] #boosters .chip { outline: 3px solid var(--hint); outli
 #guide .cols { columns: 3 300px; column-gap: 14px; }
 #guide section { break-inside: avoid; background: var(--inset); border-radius: 12px; padding: 8px 13px; margin-bottom: 10px; }
 #guide p { margin: 3px 0; }
-#guide dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 4px 0; }
+#guide dl { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 2px 10px; margin: 4px 0; }
 #guide dt { font-weight: 700; }
 #guide dt.c, #guide dt.m { border-radius: 6px; padding: 0 8px; align-self: start; }
 #guide .c { background: var(--blue); color: #fff; }

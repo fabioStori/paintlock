@@ -1,5 +1,7 @@
 // Choosing a language (v0.121): on the menu, in Settings opened from it, and by the browser on a first visit.
 import { expect, test, type Page } from '@playwright/test';
+import { LESSONS, TITLES, line } from '../src/core/teach';
+import pt from '../src/i18n/pt';
 import { cut, english } from './words';
 
 test.skip(!!process.env.TONGUE, 'chooses its own language');
@@ -38,7 +40,7 @@ test('the menu offers the other language, and keeps the one chosen', async ({ pa
 test('Settings from the menu change it too; Settings during a painting do not offer it', async ({ page }) => {
   const errors = await open(page);
   await page.click('#prefs');
-  await page.locator('.langs label', { hasText: 'Português' }).click();
+  await page.locator('.langs button', { hasText: 'Português' }).click();
   await expect(page.locator('#campaign')).toHaveText('Começar a campanha', { timeout: 15000 });
   await page.goto('/?auto=custom&board=4x5&levels=1&secs=0&seed=3');
   await page.waitForFunction(() => { const g = (window as any).__game; return g?.round && g.view.round === g.round && !g.view.blocked; });
@@ -75,4 +77,28 @@ test.describe('a browser in Portuguese', () => {
     await expect(page.locator('#target')).toHaveText(/^\d{1,3}\.\d{3}$/, { timeout: 15000 });
     expect(errors).toEqual([]);
   });
+});
+
+/** Every title and line the coach can show, put into the coach on the smallest phone at the largest text: a step's line is always whole. */
+for (const tongue of ['pt', 'en']) test(`every step of the tutorial shows its whole line on the smallest phone, ${tongue}`, async ({ browser }) => {
+  const page = await (await browser.newContext({ ...test.info().project.use, viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, storageState: { cookies: [], origins: [] } })).newPage();
+  await page.addInitScript((tongue) => { localStorage.setItem('paintlock.lang', tongue); localStorage.setItem('paintlock.settings', '{"text":1.3}'); }, tongue);
+  await page.goto('/');
+  await ready(page);
+  await page.click('#campaign');
+  await page.waitForFunction(() => document.body.classList.contains('coached') && !document.getElementById('coach')!.hidden);
+  const steps = LESSONS.flat().flatMap((id) => [true, false].flatMap((outline) => [true, false].flatMap((ready) => [true, false].map((joined) => {
+    const said = line(id, { outline, rest: false, ready, joined, desktop: false, target: 0 });
+    return `${TITLES[id]}|${id === 'goal' ? 'Reach <b>{0}</b> points before the clock runs out.' : said}|${id}`;
+  }))));
+  const shown = [...new Set(steps)].map((s) => { const [t, l, id] = s.split('|') as [string, string, string]; const words = (s: string) => (tongue === 'pt' ? pt[s]! : s); return [words(t), words(l).replace('{0}', '12.500'), id]; });
+  expect(shown.length).toBeGreaterThan(18);
+  const cut = await page.evaluate((shown) => shown.flatMap(([title, line, id]) => {
+    const text = document.getElementById('coach-text')!, what = text.parentElement!;
+    document.getElementById('coach-title')!.innerHTML = title + (['block', 'fits', 'five'].includes(id!) ? `<span class="${id === 'block' ? 'quad' : 'quad row'}">${'<i></i>'.repeat(id === 'five' ? 5 : 4)}</span>` : '');
+    text.innerHTML = `<span>${line}</span>`;
+    return what.scrollHeight > what.clientHeight + 1 ? [`${what.scrollHeight} in ${what.clientHeight}: ${title} / ${line}`] : [];
+  }), shown);
+  expect(cut).toEqual([]);
+  await page.context().close();
 });

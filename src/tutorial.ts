@@ -348,7 +348,7 @@ export class Tutor {
     $('coach-title').insertAdjacentHTML('beforeend', this.count()); // beside the title, so the line keeps its room
     $('coach-part').textContent = tr`Painting ${this.part + 1} of ${PARTS.length}: ${PARTS[this.part]!.title}`;
     const p = this.plan(), said = line(id, { outline, rest: this.needs === 'rest', ready: outline && !!p && parts(this.round, p).length === 1, joined: this.round.loose().some((c) => c.members.length > 1), desktop: !touch(), target: this.round.spec.target });
-    const note = this.note && (outline || !/outline|glow/i.test(this.note)) ? this.note : ''; // said while the outline was there
+    const note = this.note && (outline || !/outline|glow|contorno|brilh/i.test(this.note)) ? this.note : ''; // said while the outline was there
     const text = $('coach-text'), what = text.parentElement!;
     el.classList.remove('noted');
     text.innerHTML = `<span>${said}</span>`;

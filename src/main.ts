@@ -30,7 +30,7 @@ import { BOOSTER_SLOTS, CURIO_SLOTS, Run, type Offer, type Pick } from './core/r
 import * as ask from './params';
 import { VERSION } from './patches';
 import { markSeen, rulesHtml } from './lessons';
-import { bindSettings, readSettings, settingsHtml, startSettings } from './settings';
+import { bindSettings, languageHtml, readSettings, settingsHtml, startSettings } from './settings';
 import { quality, resolutionFor } from './view/quality';
 import { startPad } from './pad';
 import { ARCADE_SKIP, BEST, dropOldName, newsRead, newsToRead, openedList, sealed, canKeep, feats, noteFeat, seedTold, choiceWaiting, deeds, openedNow, FURTHEST, framed, freshlyOpened, ladderClimbed, opened, openNow, topStep, dailyLog, firstTip, gallery, keepLook, keepMine, keptOpen, LOG, openPresets, paintbox, pastCampaigns, playRecord, progress, store, stored, TAUGHT, tried, wardrobe, wonIn } from './store';
@@ -815,11 +815,11 @@ async function main(): Promise<void> {
   function prefs(): void {
     // the second player's keys only where there are keys: a phone has none to press (v0.116)
     const keys = matchMedia('(any-pointer: fine)').matches ? `<details class="how"><summary>${tr`Keys for the second player, in a game for two`}</summary>${keysHtml()}</details>` : '';
-    card(pageHtml(tr`Settings`, { id: 'home', label: tr`Close` }, settingsHtml(true) + keys, { body: 'prefs-page' }));
+    card(pageHtml(tr`Settings`, { id: 'home', label: tr`Close` }, settingsHtml() + keys, { head: languageHtml(), body: 'prefs-page' }));
     bindSettings($('card'));
     bindKeys($('card'));
     $('home').onclick = title;
-    $('card').querySelector('input')?.focus();
+    $('card').querySelector<HTMLElement>('.settings input')?.focus();
   }
 
   /** The start of the game: the menu, the way in to everything. */

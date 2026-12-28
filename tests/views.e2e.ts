@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { readAll } from './lessons';
+import { said } from './words';
 
 // The crowded cards show one part at a time where the screen is too small for all (v0.118): a painting's result, the shop and a
 // campaign's last card. At the largest text, on every screen, nothing on them has to be scrolled to, runs off the screen, lies on
@@ -126,7 +127,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
     await page.waitForSelector('.duo-plan');
     found.push(...await read(page, 'the doors for two'));
     for (const id of ['#swap-parts', '#quit', '#alone']) await expect(page.locator(id)).toBeVisible();
-    await expect(page.locator('#card .camp-head')).toContainText('Either of you may choose a canvas');
+    await expect(page.locator('#card .camp-head')).toContainText(said('Either of you may choose a canvas.').slice(0, 20));
     await page.click('[data-door="0"]');
     await readAll(page);
     await win(page);
@@ -224,7 +225,7 @@ test('a shop in parts, by the keys: a tool moves twice, its panel is reached, an
   await page.keyboard.press('Enter');
   expect(await at()).toBe('polish glue');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.slot-tell')).toContainText('Strong Glue');
+  await expect(page.locator('.slot-tell')).toContainText(said('Strong Glue'));
   expect(['polish glue', 'tool-glue']).toContain(await at());
   // the card arranged once more, as when a font comes late or the phone is turned: still there
   await page.focus('.slot-tell [data-sell]');
@@ -297,7 +298,7 @@ test('the doors name the step of the ladder, as the setup does', async ({ browse
   await page.click('#campaign');
   await page.click('[data-to="difficulty"]');
   const name = await page.locator('#card .ladder b').first().textContent();
-  expect(name).toContain('Step 3');
+  expect(name).toContain(said('Step {0}').replace('{0}', '3'));
   await page.click('#go');
   await page.waitForSelector('[data-door]');
   await expect(page.locator('.camp-head .which')).toHaveText(name!);
@@ -312,19 +313,19 @@ test('a shop on a phone: a tool pressed is told about, polished and sold there, 
   await page.click('#go');
   await page.click('[data-to-view="mine"]');
   const tell = page.locator('.slot-tell'), run = () => page.evaluate(() => { const r = (window as any).__game.camp.c.run; return { tools: [...r.curios], hot: r.level('hot') }; });
-  await expect(tell).toContainText('Strong Glue');
+  await expect(tell).toContainText(said('Strong Glue'));
   await page.tap('[data-tool="1"]');
-  await expect(tell).toContainText('Wet on Wet');
+  await expect(tell).toContainText(said('Wet on Wet'));
   await expect(page.locator('[data-tool="1"]')).toHaveClass(/told/);
   await tell.locator('[data-polish]').tap();
   expect((await run()).hot).toBe(2);
   await expect(page.locator('[data-to-view="mine"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(tell).toContainText('Wet on Wet'); // still the one being worked on
+  await expect(tell).toContainText(said('Wet on Wet')); // still the one being worked on
   // moved to another place, it is still the one told about
   await page.focus('[data-tool="1"]');
   await page.keyboard.press('ArrowRight');
   expect((await run()).tools).toEqual(['glue', 'solo', 'hot']);
-  await expect(tell).toContainText('Wet on Wet');
+  await expect(tell).toContainText(said('Wet on Wet'));
   await tell.locator('[data-sell]').tap();
   expect((await run()).tools).toEqual(['glue', 'solo']);
   await expect(tell).toBeVisible();
@@ -333,7 +334,7 @@ test('a shop on a phone: a tool pressed is told about, polished and sold there, 
   await expect(tell).toBeVisible();
   await page.setViewportSize({ width: 412, height: 800 });
   await page.tap('[data-tool="0"]');
-  await expect(tell).toContainText('Strong Glue');
+  await expect(tell).toContainText(said('Strong Glue'));
   expect(errors).toEqual([]);
   await page.context().close();
 });

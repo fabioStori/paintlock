@@ -40,9 +40,9 @@ const note = (id: string, text: string): string => `<span class="named">${tile(i
 
 /** A page to look through (v0.116): its title and the close button stay at the top, and only the body scrolls, fading at its
  *  foot where there is more. The same on every page opened from the menu, so leaving one is always in the same place. */
-export interface PageParts { kicker?: string; sub?: string; foot?: string; body?: string }
+export interface PageParts { kicker?: string; /** A small choice beside the title. */ head?: string; sub?: string; foot?: string; body?: string }
 export const pageHtml = (title: string, close: { id: string; label: string }, body: string, o: PageParts = {}): string =>
-  `<div class="page-head"><div class="page-title">${o.kicker ? `<p class="kicker">${o.kicker}</p>` : ''}<h2>${title}</h2></div><button class="shut" id="${close.id}" aria-label="${close.label}" title="${close.label}">${CROSS}</button></div>${o.sub ?? ''}<div class="page-body${o.body ? ` ${o.body}` : ''}" tabindex="0" aria-label="${title}">${body}</div>${o.foot ?? ''}`;
+  `<div class="page-head"><div class="page-title">${o.kicker ? `<p class="kicker">${o.kicker}</p>` : ''}<h2>${title}</h2></div>${o.head ?? ''}<button class="shut" id="${close.id}" aria-label="${close.label}" title="${close.label}">${CROSS}</button></div>${o.sub ?? ''}<div class="page-body${o.body ? ` ${o.body}` : ''}" tabindex="0" aria-label="${title}">${body}</div>${o.foot ?? ''}`;
 const TO_PROGRESS = { id: 'home', label: tr`Back to Your progress` };
 
 /** What a collection gathers its paintings by. */
@@ -87,7 +87,7 @@ export function routeHtml(c: Campaign | null): string {
   return `<ol class="route" aria-label="${tr`The campaign's paintings`}">${STANDARD.map((p, i) => {
     const h = i === now || i > at ? undefined : c?.gallery[i];
     const state = i === now ? 'now' : h ? (h.met === false ? 'missed' : h.gold ? 'gold' : 'met') : i < at ? 'met' : 'ahead';
-    const say = { now: tr`you are here`, missed: tr`goal missed`, gold: tr`gold frame`, met: tr`goal reached`, ahead: 'ahead' }[state];
+    const say = { now: tr`you are here`, missed: tr`goal missed`, gold: tr`gold frame`, met: tr`goal reached`, ahead: tr`ahead` }[state];
     const mark = { now: String(i + 1), missed: '✗', gold: '★', met: '✓', ahead: p.boss ? '♛' : String(i + 1) }[state];
     return `<li class="${state}${p.boss ? ' boss' : ''}" title="${tr`Painting ${i + 1}${p.boss ? tr`, boss` : ''}: ${say}`}">${p.boss && state === 'now' ? '♛' : mark}</li>`;
   }).join('')}</ol>`;
@@ -404,7 +404,7 @@ export function shopHtml(run: Run, v: ShopView): string {
   const counter = v.counter.map((s) => `<button class="stock service" data-counter="${s.id}" ${s.done !== null || s.price > run.coins ? 'disabled' : ''}>${tile(s.id)}<span><b>${s.name}</b><small>${s.text}</small></span>${s.done === null ? price(s.price, run.coins) : `<span class="price done">${s.done}</span>`}</button>`).join('');
   return `<div class="shop"><header><h2>${v.title}</h2><span class="purse" title="${tr`Your coins`}">${tile('coin')}<b>$${run.coins}</b></span></header>${v.rows}
     ${viewsHtml('shop', tr`The shop`, [{ id: 'gift', name: tr`Prize`, html: gift }, { id: 'sale', name: tr`For sale`, html: `<section class="zone sale"><div class="sale-head"><h3>${tr`For sale`} <small>${head}</small></h3><button class="quiet" id="reroll" title="${tr`Draws two new shelves`}" ${run.coins < v.rerollCost ? 'disabled' : ''}>${tr`New shelves ${v.rerollCost ? `$${v.rerollCost}` : tr`free`}`}</button></div><div class="row">${run.shelves.length ? run.shelves.map(shelf).join('') : offers}</div></section>
-      <section class="zone counter"><h3>${tr`Counter`} <small>${tr`always here`}</small></h3>${counter}</section>` }, { id: 'mine', name: tr`Yours`, html: `<section class="zone mine"><h3>${tr`Your tools`} <small>${tr`always on`}<i class="spare">${tr`, worked from 1 to ${shown}`}</i>${run.curios.length > 1 ? `<i class="spare">${tr`. Drag ${say('one', tr`a picture`)} to change the order`}</i>` : ''}</small></h3><ol class="slots" id="slots">${tools}</ol></section>
+      <section class="zone counter"><h3>${tr`Counter`} <small>${tr`always here`}</small></h3>${counter}</section>` }, { id: 'mine', name: tr`Yours`, html: `<section class="zone mine"><h3>${tr`Your tools`} <small>${tr`always on`}<i class="spare">${tr`, worked from 1 to ${shown}`}</i>${run.curios.length > 1 ? `<i class="spare">${tr`. Drag ${say(tr`one‹tool›`, tr`a picture`)} to change the order`}</i>` : ''}</small></h3><ol class="slots" id="slots">${tools}</ol></section>
       <section class="zone bench"><h3>${tr`Your supplies`} <small>${tr`one use each`}<i class="spare">${tr`; buy the same again for a level higher`}</i></small></h3><ul class="supplies">${supplies}</ul></section>` }, { id: 'next', name: tr`Next`, html: `<div class="next">${v.next}</div>` }])}
     <div class="row foot-row"><button class="quiet" data-guide>${tr`Guide`}</button>${v.campaign ? `<button class="quiet" id="quit">${tr`Save and quit`}</button>` : ''}<button class="big-btn" id="go">${v.button}</button></div></div>`;
 }

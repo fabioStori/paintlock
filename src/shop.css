@@ -110,6 +110,7 @@ body.phone .dots i { width: 11px; height: 11px; border-width: 2px; }
 .slot.supply .tile { --size: 42px; }
 .slot.supply .about > span { flex: 1; min-width: 0; }
 .slot.supply :is(b, small) { display: block; }
+html[lang="pt-BR"] .slot.supply b { font-size: min(calc(14.5px * var(--ts, 1)), 15.5px); }
 .slot.supply small { font-size: calc(12px * var(--ts, 1)); }
 .slot.lifted { opacity: .35; outline: 3px dashed var(--head); }
 .ghost { position: fixed !important; z-index: 50; margin: 0; list-style: none; pointer-events: none; cursor: grabbing; box-shadow: 0 14px 24px #0009 !important; font-weight: 400; }

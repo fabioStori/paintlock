@@ -182,6 +182,7 @@ body.short #card.paged > .over .over-line { max-width: none; font-size: min(calc
 body.short #card.paged .over .choose-open .stocks { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
 body.short #card.paged .over :is(.stock b) { font-size: min(calc(14.5px * var(--ts, 1)), 4.3vh); }
 body.short #card.paged .over :is(.stock small, p, dt, dd) { font-size: min(calc(12.5px * var(--ts, 1)), 3.7vh); line-height: 1.2; }
+html[lang="pt-BR"] body.short #card.paged .over :is(.stock small, p, dt, dd) { font-size: min(calc(12.5px * var(--ts, 1)), 3.4vh); line-height: 1.15; }
 body.short #card.paged .over .stock.theme img, body.short #card.paged .over .stock > span.school-mark { width: 56px; height: 46px; }
 body.short #card.paged .over .giftbox { padding: 6px 10px; }
 body.short #card.paged .over .giftbox .stocks { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 4px 0 0; gap: 6px; }
@@ -394,3 +395,7 @@ body.short #card.paged .over .wall:has(.hung:nth-child(5)) .hung img { height: 4
 body.short #card.paged .over .wall:has(.hung:nth-child(5)) { gap: 5px; margin-block: 6px; }
 .abyme + .label p { display: flow-root; } /* one line, with a big first letter: the frame holds both */
 body.short #card.paged .over .view > .label:only-child { margin-inline: auto; }
+/* Portuguese runs a fifth longer: on phones, at the largest text, the fullest cards use letters a little smaller, so nothing on them scrolls (v0.121) */
+html[lang="pt-BR"] body:is(.phone, .short).big-text #card:is(.paged, :has(.duo-plan), :has(.daily-about)) { --ts: 1.08; }
+html[lang="pt-BR"] body.short.big-text #card > dl.prose { font-size: 4.2vh; }
+html[lang="pt-BR"] body.phone.big-text #card.paged .duo-bar .undo { padding-inline: 8px; font-size: 3.6vw; }

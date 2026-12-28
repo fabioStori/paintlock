@@ -42,7 +42,8 @@ const SOUNDS = { cash: () => sounds.cash(), pick: () => sounds.pick(), special: 
 type Sound = keyof typeof SOUNDS;
 
 /** A name typed here or sent from the other device: short, plain, never empty. */
-const cleanName = (s: unknown, fallback: string): string => (typeof s === 'string' && s.trim() ? s.trim().replace(/\s+/g, ' ').slice(0, 16) : fallback);
+/** A name as typed, or the fallback; the names given to who types none count as none, in either language. */
+const cleanName = (s: unknown, fallback: string): string => (typeof s === 'string' && s.trim() && !/^(Player|Jogador) [12]$/.test(s.trim()) ? s.trim().replace(/\s+/g, ' ').slice(0, 16) : fallback);
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const seed = () => ask.whole('seed', 0, 2 ** 31 - 1) ?? Math.floor(Math.random() * 2 ** 31);
 const tab = () => ask.text('duo') === 'tab';

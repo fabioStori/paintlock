@@ -85,6 +85,7 @@ body:not(.phone)[data-look="hokusai"] #reference { background: #14233f; padding-
   background: radial-gradient(closest-side, var(--dial) 77%, #0000 79%), conic-gradient(var(--pie) calc(var(--left, 1) * 360deg), var(--track) 0);
   box-shadow: 0 6px 16px #0b173a66; }
 #clock-box label { font-size: calc(9.5px * var(--ts, 1)); letter-spacing: .14em; }
+html[lang="pt-BR"] #clock-box label { font-size: min(calc(9.5px * var(--ts, 1)), 10.5px); letter-spacing: .02em; } /* "Tempo" is longer than "Time": inside the ring at any size */
 #clock { font-size: calc(26px * var(--ts, 1)); }
 #clock-box.low { background: radial-gradient(closest-side, var(--alarm) 77%, #0000 79%), conic-gradient(#fff calc(var(--left, 1) * 360deg), #fff5 0); color: #fff; }
 #clock-box.low label { color: #fffc; }

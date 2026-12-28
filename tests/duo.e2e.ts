@@ -415,7 +415,7 @@ test('a campaign played with a friend counts on this device: listed among past c
   await shot(page, 'duo-counted');
   const past = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.past') ?? '[]'));
   expect(past).toHaveLength(1);
-  expect(past[0]).toMatchObject({ won: false, rules: 'Studio Painter, with a friend' });
+  expect(past[0]).toMatchObject({ won: false, rules: 'studio, friend' });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save') ?? 'null'))).toBeNull(); // the campaign is over
   await page.goto('/');
   await page.waitForFunction(() => '__game' in window);

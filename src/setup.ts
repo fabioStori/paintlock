@@ -67,7 +67,7 @@ function howOpens(s: Start, b: Begins): string {
 function painter(pick: Choice, b: Begins, seen: string): string {
   const custom = b.points !== false && b.points !== undefined, pic = (s: Start) => tile(s.tools[0]!, s.polish?.[s.tools[0]!] ?? 1, false);
   const picks = [pickHtml('start', 'none', tr`Bare canvas`, BARE, pick.start === null, false, seen === 'none'),
-    ...STARTS.map((s) => pickHtml('start', s.id, s.name.replace(/^The /, ''), pic(s), pick.start === s.id, !b.open.includes(s.id), seen === s.id, b.fresh?.includes(s.id))),
+    ...STARTS.map((s) => pickHtml('start', s.id, s.name.replace(/^(The|O|A) /, ''), pic(s), pick.start === s.id, !b.open.includes(s.id), seen === s.id, b.fresh?.includes(s.id))),
     pickHtml('start', 'custom', tr`Custom`, BOX, pick.start === 'custom', !custom, seen === 'custom')].join('');
   const s = STARTS.find((x) => x.id === seen);
   const tell = s

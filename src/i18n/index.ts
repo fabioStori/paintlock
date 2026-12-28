@@ -27,7 +27,7 @@ export const LOCALE = LANGS.find(([id]) => id === lang)![2];
 if (globalThis.document) document.documentElement.lang = LOCALE;
 
 /** The words of the language shown. They load before the game does, and only when they are needed. */
-const words: Readonly<Record<string, string>> = lang === 'en' ? {} : (await import('./pt')).default;
+const words: Readonly<Record<string, string>> = lang === 'en' ? {} : (await import('./pt').catch(() => ({ default: {} }))).default; // did not load: the game goes on in English
 
 /** The words written in index.html: the page is there before the game, so they are changed in place. */
 if (lang !== 'en' && globalThis.document) {
@@ -82,11 +82,12 @@ export async function inOurWords(art: { id: string }[], base: string): Promise<v
   for (const a of art) Object.assign(a, said[a.id]);
 }
 
-/** Keeps the language and starts the page again in it. Only offered on the menu, where nothing is lost by it. */
+/** Keeps the language and starts the page again in it, on the menu. Only offered there, where nothing is lost by it. */
 export function setLang(to: Lang): void {
   if (to === lang) return;
   try { localStorage.setItem(KEY, to); } catch { /* a private window: this visit only, by the address */ }
   const url = new URL(location.href);
+  for (const k of ['mode', 'auto', 'join']) url.searchParams.delete(k); // a link that opened the daily or a friend's game has done its work
   if (keptLang() === to) url.searchParams.delete('lang'); else url.searchParams.set('lang', to);
   location.replace(url);
 }

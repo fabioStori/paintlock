@@ -1,11 +1,15 @@
 // Shared by the tests that look for words cut off.
 import type { Page } from '@playwright/test';
+import pt from '../src/i18n/pt';
+
+/** A phrase of the game as this run shows it: in English, or in Portuguese with TONGUE=pt. */
+export const said = (phrase: string): string => (process.env.TONGUE === 'pt' ? pt[phrase]! : phrase);
 
 /** English still on the screen of a game in Portuguese (TONGUE=pt): its commonest words, in any text or label in sight. Names and addresses stay as they are. */
 export const english = async (page: Page): Promise<string[]> => process.env.TONGUE !== 'pt' ? [] : page.evaluate(() => {
-  const COMMON = /(?<![\p{L}])(the|and|of|your|you|with|from|is|are|it|in|on|to|not|this|that|each|every|pieces?|paint|painting|paintings|level|levels|goal|score|time|back|next|new|open|close|play|start|flow|clock|boss|tool|tools|supply|supplies|table|canvas|free|won|best|left|points?|seconds?|blue|orange|artist|style|subject|colours?)(?![\p{L}])/iu;
+  const COMMON = /(?<![\p{L}])(the|and|of|your|you|with|from|is|are|it|in|on|to|not|this|that|each|every|pieces?|paint|painting|paintings|level|levels|goal|score|time|back|next|new|open|close|play|start|flow|clock|boss|tool|tools|supply|supplies|table|canvas|free|won|best|left|one|ahead|points?|seconds?|blue|orange|artist|style|subject|colours?)(?![\p{L}])/iu;
   const out: string[] = [];
-  const say = (s: string | null, e: Element) => { const t = (s ?? '').trim(); if (COMMON.test(t.replace(/Art Institute of Chicago|Paintlock/g, '')) && !e.closest('[lang="en"], code, script, style, svg.loader')) out.push(`in English: ${t.slice(0, 80)}`); };
+  const say = (s: string | null, e: Element) => { const t = (s ?? '').trim(); if (/\[[^\]|]+\|[^\]]*\]|\{[^}|]*\|/.test(t)) out.push(`a choice of words left open: ${t.slice(0, 80)}`); if (COMMON.test(t.replace(/Art Institute of Chicago|Paintlock/g, '')) && !e.closest('[lang="en"], code, script, style, svg.loader')) out.push(`in English: ${t.slice(0, 80)}`); };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) { const e = walk.currentNode.parentElement!; if (e.getClientRects().length) say(walk.currentNode.textContent, e); }
   for (const a of ['aria-label', 'title', 'alt', 'placeholder']) for (const e of document.body.querySelectorAll(`[${a}]`)) if (e.getClientRects().length) say(e.getAttribute(a), e);

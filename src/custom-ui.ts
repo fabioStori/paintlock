@@ -155,4 +155,4 @@ export class CustomUi {
     $('go').focus();
   }
 }
-const dateName = (day: string): string => new Date(dayNumber(day)! * 864e5).toLocaleDateString(lang === 'en' ? 'en-GB' : LOCALE, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dateName = (day: string): string => new Date(dayNumber(day)! * 864e5).toLocaleDateString(lang === 'en' ? 'en-GB' : LOCALE, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', ...(lang === 'en' ? { year: 'numeric' } : {}) }); // Portuguese days are long words: the year is left out

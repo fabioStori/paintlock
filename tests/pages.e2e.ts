@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { said } from './words';
 
 // The pages opened from the menu (v0.116): one head on each, the title and the close at the top, that never scrolls away;
 // only the body under it scrolls. The ways in (Daily, Arcade, Custom) and Settings fit the screen, their buttons in sight.
@@ -101,7 +102,7 @@ test('Settings on the pause card is a page too, and goes back to the pause card'
   await page.waitForFunction(() => { const g = (window as any).__game; return g?.round && g.view.round === g.round && !g.view.blocked; });
   await page.click('#pause');
   await page.click('#pause-prefs');
-  await expect(page.locator('#card > .page-head h2')).toHaveText('Settings');
+  await expect(page.locator('#card > .page-head h2')).toHaveText(said('Settings'));
   await expect(page.locator('#card .prefs-paused')).toBeVisible();
   const m = await look(page);
   expect(m.card).toBeLessThanOrEqual(1);

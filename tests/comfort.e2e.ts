@@ -51,6 +51,10 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
       await page.waitForFunction(() => '__game' in window);
       await page.click(id, { timeout: 15000 }); // WebKit without a graphics card can take seconds over a tap
       await look(where);
+      if (where === 'guide') for (const [i, tab] of (await page.locator('#guide [data-page]').all()).entries()) {
+        await tab.click();
+        found.push(...(await english(page)).map((c) => `guide ${i}: ${c}`), ...await page.locator('#guide section:visible').evaluateAll((ss, i) => ss.filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => `guide ${i}: a part wider than the page, ${s.scrollWidth} in ${s.clientWidth}: ${s.textContent!.trim().slice(0, 40)}`), i));
+      }
     }
     await page.goto('/?seed=12&painting=4');
     await page.waitForFunction(() => '__game' in window);

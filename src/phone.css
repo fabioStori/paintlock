@@ -136,6 +136,9 @@ body.phone[data-step="supply"] #boosters .chip { outline-offset: -3px; } /* insi
 body.phone.coached[data-part="3"] #coach { grid-area: 6 / 1 / 7 / 13; }
 body.phone #coach { grid-area: 5 / 1 / 6 / 13; position: relative; inset: auto; translate: none; width: auto; min-height: 0; padding: 8px 10px; gap: 10px; font-size: calc(14px * var(--ts, 1)); }
 body.phone #coach-title { font-size: calc(15px * var(--ts, 1)); line-height: 1.1; }
+/* the largest text on a narrow phone: a little smaller than asked, so a step's line is always whole */
+body.phone.big-text #coach { font-size: min(calc(14px * var(--ts, 1)), 4.2vw); }
+body.phone.big-text #coach-title { font-size: min(calc(15px * var(--ts, 1)), 4.5vw); }
 body.phone #coach-part { display: none; } /* the name plate says it */
 body.phone #coach .what { max-height: 100%; overflow-y: auto; }
 /* The steps' dots go over the title, on a line of their own, so that a title never wraps for them. */
@@ -155,6 +158,7 @@ body.phone #card h2 { font-size: calc(27px * var(--ts, 1)); }
 body.phone #card ul { padding-left: 20px; margin: 10px 4px; }
 body.phone .row { gap: 8px; margin: 10px 0; }
 body.phone .row > .quiet { padding: 11px clamp(9px, 3.3vw, 15px); }
+body.phone #card .row:has(> #end-campaign) > .quiet { font-size: min(calc(16px * var(--ts, 1)), 4.6vw); } /* the pause: two to a line at the largest text too */
 body.phone .big-btn { font-size: calc(21px * var(--ts, 1)); padding: 12px 26px; }
 body.phone .fan { margin: 16px 0 22px; }
 body.phone .fan img { width: 23vw; height: 17vw; border-width: 4px; margin: 0 -4vw; }
@@ -216,6 +220,11 @@ body.phone #guide .cols { columns: 1; }
 body.phone #guide section { overflow-x: auto; }
 body.phone #guide dl:not(.marks) { grid-template-columns: fit-content(42%) 1fr; }
 body.phone #guide :is(th, td) { padding: 1px 5px; }
+/* the largest text: a tool's words go under its name, and the difficulties keep all their columns in sight */
+body.phone.big-text #guide dl:not(.marks) { display: block; }
+body.phone.big-text #guide dl:not(.marks) dd { margin: 0 0 8px; }
+body.phone.big-text #guide table { font-size: min(1em, 3.4vw); }
+body.phone.big-text #guide :is(th, td) { padding-inline: 2px; }
 
 /* ---- on its side: the same column as on a computer, only smaller */
 body.short { --hud: clamp(176px, 24vw, 220px); --far: max(8px, env(safe-area-inset-right)); --l: calc(var(--hud) + env(safe-area-inset-left) + 18px); --r: var(--far); }

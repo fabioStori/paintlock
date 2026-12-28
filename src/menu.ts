@@ -2,7 +2,8 @@
 // The painting on the easel fills the hero, half painted and half still its underdrawing; the campaign is the big button.
 // Then the other ways to play, your progress, and a quiet row for the rest. One grid exactly the screen's size: nothing scrolls.
 // (16 Dec 2026: the museum around it was put away to focus on the core game; it is kept on the feature/museum branch.)
-import { lang, LANGS, setLang, tr } from './i18n';
+import { tr } from './i18n';
+import { bindLanguage, languageHtml } from './language';
 import '@fontsource/cormorant-garamond/latin-600.css';
 import '@fontsource/cormorant-garamond/latin-700.css';
 import '@fontsource/cormorant-garamond/latin-700-italic.css';
@@ -46,13 +47,12 @@ const ICON = {
   ...WAY_ICONS,
   duo: '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c1-3 3-4 5-4s4 1 5 4M11 19c1-3 3-4 5-4s4 1 5 4"/></svg>',
   progress: '<svg viewBox="0 0 24 24"><path d="M4 20h16M6 20v-5M10 20V11M14 20V8M18 20V4"/></svg>',
-  lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg>',
 } as const;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function menuHtml(f: MenuFacts): string {
-  const going = !!f.campaign, other = LANGS.find(([id]) => id !== lang)!;
+  const going = !!f.campaign;
   const pic = f.art ? `${f.base}${f.art.file}` : '';
   const way = (id: string, icon: keyof typeof ICON, name: string, sub: string, cls = '') => {
     // a way still closed is a plain line on how it opens, not a button (v0.107)
@@ -62,7 +62,7 @@ export function menuHtml(f: MenuFacts): string {
     return `<button class="home-way${cls}" id="${id}">${ICON[icon]}<span><b>${name}${fresh}</b><small>${esc(sub)}</small></span></button>`;
   };
   return `<div class="home-top"><div><h1 class="home-title">${tr`Paintlock`}</h1><p class="home-sub">${tr`${f.hung} of ${f.of} paintings hung`}</p></div>
-      <div class="home-corner"><button class="quiet home-lang" id="lang" lang="${other[2]}" title="${other[1]}" aria-label="${other[1]}">${ICON.lang}<span class="long">${other[3]}</span><span class="brief" aria-hidden="true">${other[0].toUpperCase()}</span></button><button class="quiet home-news" id="patches">${tr`News`}${f.news ? `<i class="home-new">${tr`New`}</i>` : ''}</button></div></div>
+      <div class="home-corner">${languageHtml()}<button class="quiet home-news" id="patches">${tr`News`}${f.news ? `<i class="home-new">${tr`New`}</i>` : ''}</button></div></div>
     <section class="home-hero" aria-label="${tr`The campaign`}">
       <div class="home-canvas">${pic ? `<div class="home-art"><img src="${pic}" alt="" draggable="false"><img class="under" src="${pic}" alt="" draggable="false"></div>` : ''}</div>
       <div class="home-foot"><div><span class="home-kicker">${esc(going ? tr`Campaign · painting ${f.campaign}` : tr`Campaign · ten paintings`)}</span>
@@ -142,6 +142,7 @@ export class Menu {
     this.root.inert = false;
     this.paintSky();
     this.grid.innerHTML = menuHtml(this.host.facts());
+    bindLanguage(this.grid);
     fitHeroArt(this.grid);
     // the keys start on the campaign; a mouse or a finger is not shown a focus ring it did not ask for
     if (this.keyed) this.grid.querySelector<HTMLElement>('#campaign')?.focus({ preventScroll: true });
@@ -162,7 +163,6 @@ export class Menu {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b || this.root?.inert) return;
     if (b.matches('[data-guide]')) { this.host.go('guide'); return; }
-    if (b.id === 'lang') { setLang(lang === 'en' ? 'pt' : 'en'); return; }
     if (!WAYS.has(b.id)) return;
     sounds.pick();
     this.host.go(b.id as MenuWay);

@@ -30,7 +30,8 @@ import { BOOSTER_SLOTS, CURIO_SLOTS, Run, type Offer, type Pick } from './core/r
 import * as ask from './params';
 import { VERSION } from './patches';
 import { markSeen, rulesHtml } from './lessons';
-import { bindSettings, languageHtml, readSettings, settingsHtml, startSettings } from './settings';
+import { bindLanguage, languageHtml } from './language';
+import { bindSettings, readSettings, settingsHtml, startSettings } from './settings';
 import { quality, resolutionFor } from './view/quality';
 import { startPad } from './pad';
 import { ARCADE_SKIP, BEST, dropOldName, newsRead, newsToRead, openedList, sealed, canKeep, feats, noteFeat, seedTold, choiceWaiting, deeds, openedNow, FURTHEST, framed, freshlyOpened, ladderClimbed, opened, openNow, topStep, dailyLog, firstTip, gallery, keepLook, keepMine, keptOpen, LOG, openPresets, paintbox, pastCampaigns, playRecord, progress, store, stored, TAUGHT, tried, wardrobe, wonIn } from './store';
@@ -817,6 +818,7 @@ async function main(): Promise<void> {
     const keys = matchMedia('(any-pointer: fine)').matches ? `<details class="how"><summary>${tr`Keys for the second player, in a game for two`}</summary>${keysHtml()}</details>` : '';
     card(pageHtml(tr`Settings`, { id: 'home', label: tr`Close` }, settingsHtml() + keys, { head: languageHtml(), body: 'prefs-page' }));
     bindSettings($('card'));
+    bindLanguage($('card'));
     bindKeys($('card'));
     $('home').onclick = title;
     $('card').querySelector<HTMLElement>('.settings input')?.focus();

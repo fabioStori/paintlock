@@ -13,17 +13,14 @@
 .home-title { margin: 0; font: italic 700 calc(38px * var(--ts, 1))/1 var(--display, 'Cormorant Garamond', serif); color: #fff; text-shadow: 0 2px 10px #0b173a99; }
 .home-sub { margin: 3px 0 0; font-size: calc(16px * var(--ts, 1)); color: #fff; text-shadow: 0 1px 3px #0b173a, 0 1px 8px #0b173a; }
 .home-corner { display: flex; flex: none; gap: 8px; }
-/* the other language: its name where there is room, two letters where there is not */
-#menu .home-lang { display: flex; align-items: center; gap: 6px; }
-.home-lang svg { width: 20px; height: 20px; }
-.home-lang .brief { display: none; }
+/* the language: its name where there is room, two letters where there is not */
 @media (max-width: 640px) {
-  .home-lang :is(.long, svg) { display: none; }
-  .home-lang .brief { display: inline; }
-  #menu .home-corner button { min-width: 44px; padding: 0 9px; justify-content: center; font-size: min(calc(16px * var(--ts, 1)), 4.3vw); }
+  #menu .lang-pick :is(.long, .globe) { display: none; }
+  #menu .lang-pick .brief { display: inline; }
+  #menu .home-corner :is(button, .lang-pick) { min-width: 44px; padding: 0 9px; justify-content: center; font-size: min(calc(16px * var(--ts, 1)), 4.3vw); }
   .home-title { font-size: min(calc(38px * var(--ts, 1)), 10.6vw); }
 }
-#menu :is(.home-news, .home-lang) { flex: none; min-height: 44px; padding: 0 16px; background: var(--glass, #f6f2e8eb); color: var(--glass-text, #1f2c4f); box-shadow: 0 4px 12px #0b173a33; font-size: calc(16px * var(--ts, 1)); }
+#menu :is(.home-news, .lang-pick) { flex: none; min-height: 44px; padding: 0 16px; background: var(--glass, #f6f2e8eb); color: var(--glass-text, #1f2c4f); box-shadow: 0 4px 12px #0b173a33; font-size: calc(16px * var(--ts, 1)); }
 .home-hero { grid-area: hero; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--glass, #f6f2e8eb); border-radius: calc(var(--radius, 12px) * 1.4); box-shadow: 0 10px 30px #0b173a55; overflow: hidden; }
 /* the painting takes only the room left over: out of the flow, so the hero is never taller than its words and button need
    (16 Dec 2026: at the largest text on a tall phone, the painting's own size pushed the bottom row off the screen) */
@@ -72,7 +69,7 @@
   /* the ways share the height left, so no gap opens above Your progress (17 Dec 2026) */
   .home-ways { align-content: stretch; }
   #menu .home-way { min-height: 48px; }
-  .home-more { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.2em), 1fr)); font-size: calc(14px * var(--ts, 1)); }
+  .home-more { font-size: min(calc(14px * var(--ts, 1)), 2.3vw); } /* four in a row at the largest text too (v0.122) */
   .home-way small { display: none; }
 }
 /* a short phone (or large text): the same menu, compact; the names stay, the second lines go */

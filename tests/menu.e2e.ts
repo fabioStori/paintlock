@@ -27,7 +27,7 @@ const saveOne = async (page: Page) => {
 };
 /** Every button of the menu inside the screen, none on top of another. */
 const laidOut = (page: Page) => page.evaluate(() => {
-  const bs = [...document.querySelectorAll<HTMLElement>('#card button, .menu-home button')].filter((b) => b.offsetParent).map((b) => ({ id: b.id || b.textContent, r: b.getBoundingClientRect() }));
+  const bs = [...document.querySelectorAll<HTMLElement>('#card :is(button, .lang-pick), .menu-home :is(button, .lang-pick)')].filter((b) => b.offsetParent).map((b) => ({ id: b.id || b.textContent, r: b.getBoundingClientRect() }));
   const out = bs.filter(({ r }) => r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1).map((b) => b.id);
   const over: string[] = [];
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
@@ -47,6 +47,18 @@ test('the menu takes the colours of the look worn', async ({ page }) => {
   expect(await laidOut(page)).toEqual({ out: [], over: [] });
   await page.screenshot({ path: 'test-results/m-phone-look.png' });
   expect(errors).toEqual([]);
+});
+
+test('at the largest text no button at the foot of the menu is left alone on a row', async ({ page }) => {
+  await open(page, '{"lessons":false,"text":1.3}');
+  for (const [width, height] of [[360, 640], [412, 800], [568, 320], [740, 360], [844, 390], [1280, 720]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    const rows = await page.evaluate(() => { const n: Record<number, number> = {}; for (const b of document.querySelectorAll('.home-more button')) { const y = Math.round(b.getBoundingClientRect().top); n[y] = (n[y] ?? 0) + 1; } return Object.values(n); });
+    expect([[4], [2, 2]], `${width}x${height}`).toContainEqual(rows);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.home-more button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)), `${width}x${height}`).toEqual([]);
+    expect(await laidOut(page), `${width}x${height}`).toEqual({ out: [], over: [] });
+  }
 });
 
 for (const [name, size] of [['desk', DESK], ['phone', PHONE], ['side', SIDE]] as const) {

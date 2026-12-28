@@ -1,5 +1,5 @@
 // Settings: how loud the game is, how much it moves, how much it draws, and how much it explains. Kept between visits.
-import { lang, LANGS, setLang, type Lang, tr } from './i18n';
+import { tr } from './i18n';
 import { music } from './audio/music';
 import { setVolume, sounds } from './audio/sounds';
 import { MUSIC, store, stored } from './store';
@@ -67,8 +67,6 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 /** A group of settings under a small spaced label. */
 const group = (name: string, rows: string) => `<div class="set-group" role="group" aria-label="${name}"><span class="kit-label" aria-hidden="true">${name}</span>${rows}</div>`;
 const check = (k: 'still' | 'lessons' | 'marks', name: string, about: string) => `<label class="check"><span><b>${name}</b><small>${about}</small></span><input type="checkbox" data-set="${k}" ${now[k] ? 'checked' : ''}></label>`;
-/** The languages, beside the title of the settings opened from the menu. Only there may the language change, as the page starts again in it. */
-export const languageHtml = (): string => `<div class="langs" role="group" aria-label="${tr`Language`}">${LANGS.map(([id, name, locale, short]) => `<button type="button" lang="${locale}" data-lang="${id}" aria-pressed="${id === lang}" aria-label="${name}"><span class="long">${short}</span><span class="brief">${id.toUpperCase()}</span></button>`).join('')}</div>`;
 export const settingsHtml = (): string => `<div class="settings">${group(tr`Sound`, SLIDERS.map(([k, name]) =>
   `<label class="slider"><span>${name}</span><input type="range" min="0" max="100" step="5" value="${Math.round(now[k] * 100)}" data-set="${k}" style="--f:${now[k]}"><output>${percent(now[k])}</output></label>`).join(''))}
   ${group(tr`Comfort`, check('still', tr`Less motion`, tr`Fewer sparks, no shaking or swaying`)
@@ -80,7 +78,6 @@ export const settingsHtml = (): string => `<div class="settings">${group(tr`Soun
 
 /** Makes the controls of settingsHtml work. */
 export function bindSettings(root: HTMLElement): void {
-  for (const el of root.querySelectorAll<HTMLElement>('[data-lang]')) el.onclick = () => { if (el.dataset.lang !== lang) setLang(el.dataset.lang as Lang); };
   for (const el of root.querySelectorAll<HTMLInputElement>('[data-set]')) {
     const k = el.dataset.set as keyof Settings;
     el.oninput = () => {

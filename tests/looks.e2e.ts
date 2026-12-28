@@ -51,7 +51,7 @@ async function faint(page: Page, where: string, must: string[] = []): Promise<st
       const line = [...range.getClientRects()].find((r) => {
         if (r.width < 3 || r.height < 3 || r.left < 0 || r.right > innerWidth || r.top + r.height * 0.25 < top || r.bottom - r.height * 0.25 > foot) return false; // by its letters: a line's box may be taller than what holds it
         const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return !!at && (at === e || e.contains(at) || at.contains(e) && !at.querySelector('dialog[open]'));
+        return !!at && (at === e || e.contains(at) || at.contains(e) && !at.querySelector('dialog[open]') || at.matches('.lang-pick select') && at.parentElement!.contains(e)); // the list of languages lies unseen over its words
       });
       if (!line) continue;
       const size = parseFloat(s.fontSize), bold = +s.fontWeight >= 700;

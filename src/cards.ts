@@ -30,7 +30,7 @@ export { list, num, plural };
 /** Where there are levels, clocks run per level. */
 export function textOf(x: Curio | Booster, levels: boolean, level = 1): string {
   const t = fill(x.text, x, level);
-  if (lang !== 'en') return esc(t.replace(/\[([^|\]]*)\|([^\]]*)\]/g, levels ? '$1' : '$2')); // a translation gives both words: [etapa|rodada]
+  if (lang !== 'en') return esc(t.replace(/\[([^|\]]*)\|([^\]]*)\]/g, levels ? '$1' : '$2')); // a translation gives both words: [nível|rodada]
   return esc(levels ? t.replace(/round or level/g, 'level').replace(/\b([Ee]ach|this|a|the) round/g, '$1 level').replace('Rounds last', 'Levels last') : t.replace(/round or level/g, 'round').replace('level or painting', 'painting').replace('on each level', 'each round').replace('on this level', 'this round'));
 }
 const item = (id: string): Curio | Booster => curio(id) ?? booster(id);

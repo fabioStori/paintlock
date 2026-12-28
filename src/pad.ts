@@ -103,6 +103,12 @@ export function startPad(h: PadHooks): void {
     best.focus({ preventScroll: true });
     best.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
+  /** Presses what has the focus. A list can't be opened for a controller, so each press chooses its next line. */
+  const press = (e: HTMLElement) => {
+    if (!(e instanceof HTMLSelectElement)) { e.click(); return; }
+    e.selectedIndex = (e.selectedIndex + 1) % e.options.length;
+    e.dispatchEvent(new Event('change', { bubbles: true }));
+  };
   const back = (root: HTMLElement) => {
     const out = root.querySelector<HTMLElement>('#home, #back, #close-guide, [data-close]');
     if (out && shown(out)) { out.click(); return; }
@@ -158,7 +164,7 @@ export function startPad(h: PadHooks): void {
     if (stepped) step(root, stepped);
     const focused = document.activeElement as HTMLElement | null;
     if (pressed(A)) {
-      if (focused && root.contains(focused) && focused !== root) focused.click();
+      if (focused && root.contains(focused) && focused !== root) press(focused);
       else step(root, 'down');
     }
     if (pressed(B)) back(root);

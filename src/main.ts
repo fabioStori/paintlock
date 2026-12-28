@@ -1,3 +1,4 @@
+import { dec, inOurWords, tr } from './i18n';
 import 'pixi.js/unsafe-eval'; // lets the page forbid code built from text
 import { Application, UPDATE_PRIORITY } from 'pixi.js';
 import { music, onTrack, trackLine, trackNow } from './audio/music';
@@ -52,7 +53,7 @@ const EXPLAINED = 'paintlock.explained', EXPLAIN_FOR = 3;
 const TUTOR_COINS = 10;
 /** The same shelves in its shop for everyone: tools for joining, just learned, and supplies. */
 const TUTOR_SEED = 8;
-const fmtMult = (v: number) => (v >= 100 ? num(v) : String(Math.round(v * 10) / 10));
+const fmtMult = (v: number) => (v >= 100 ? num(v) : dec(v));
 const base = import.meta.env.BASE_URL;
 const randomSeed = () => ask.whole('seed', 0, 2 ** 31 - 1) ?? Math.floor(Math.random() * 2 ** 31);
 
@@ -67,6 +68,7 @@ async function main(): Promise<void> {
   seedTold(); // the first time v0.110 or later runs: presets a deed opened already are not news
   const fx = new Fx($('words')), view = new TableView(app, fx);
   const art = (await (await fetch(`${base}puzzles/puzzles.json`)).json()) as Art[];
+  await inOurWords(art, base);
 
   let run = new Run(1, art.length), round: Round | null = null, info = art[0]!, runScore = 0, mode: Mode = 'arcade';
   let playing = false, paused = false, shownScore = 0, lastSecond = 0, formulaUntil = 0, clockTime = 0;
@@ -154,14 +156,14 @@ async function main(): Promise<void> {
     $('lid').style.setProperty('--fog', String(rules.strength ?? 1));
     $<HTMLImageElement>('lid').src = c.toDataURL('image/jpeg', 0.9);
     $('lid-title').textContent = `${i.title}, ${i.artist}`;
-    $<HTMLImageElement>('lid').alt = `The finished painting: ${i.title}`;
+    $<HTMLImageElement>('lid').alt = tr`The finished painting: ${i.title}`;
   }
 
   // What plays: under the painting, and in the pause card.
   onTrack(() => {
     const t = trackNow(), el = $('track');
     el.textContent = trackLine(t);
-    el.title = t ? `${t.composer}: ${t.title}${t.performer ? `, played by ${t.performer}` : ''}` : '';
+    el.title = t ? `${t.composer}: ${t.title}${t.performer ? tr`, played by ${t.performer}` : ''}` : '';
   });
 
   let starting = false; // a double click must not start two rounds
@@ -186,7 +188,7 @@ async function main(): Promise<void> {
     $('plate').classList.toggle('has-rules', !!rulesOf());
     clockless = view.clockless = !!b.clockless;
     $('hud').classList.toggle('boss', b.boss);
-    $('target').textContent = Number.isFinite(round.spec.target) ? num(round.spec.target) : 'None';
+    $('target').textContent = Number.isFinite(round.spec.target) ? num(round.spec.target) : tr`None`;
     // Pentimento: the reference and the underdrawing show an earlier version in places; the pieces stay as the painting is.
     const before = round.rules.earlier ? overpainted(b.picture, round.board.cols, overpaints(round.layout.cells, round.board.rows, round.board.cols, earlierCount(round.rules.strength), round.board.seed, round.board.looks)) : null;
     showLid(b.info, before ? { ...b.picture, canvas: before.canvas } : b.picture, round.rules);
@@ -209,26 +211,26 @@ async function main(): Promise<void> {
     view.blocked = false;
     playing = true;
     music.play(b.info.music ?? b.info.id);
-    if (round.help > 1 && round.active.size > 0) view.after(1.2, () => tip('twins', 'Some pieces <b>look alike</b>. Hold one and their places are outlined; a drop on the wrong one of them costs nothing.'));
+    if (round.help > 1 && round.active.size > 0) view.after(1.2, () => tip('twins', tr`Some pieces <b>look alike</b>. Hold one and their places are outlined; a drop on the wrong one of them costs nothing.`));
     const r0 = round;
-    if (r0.forgeries) view.after(1.6, () => tip('forgeries', 'Some pieces are <b>fakes</b>, a little off in colour. They never join. Drop one in the <b>bin for fakes</b> for paint and time; placing one is a mistake.'));
-    else if (r0.sleeping.length) view.after(1.6, () => tip('living', 'While you hold a piece, parts of the painting show a coloured outline. Finish one and it <b>comes alive</b>, helping you for the rest of the level.'));
-    else if (r0.commission.size) view.after(1.6, () => tip('commission', 'While you hold a piece, the <b>commission</b> shows a gold outline. Place all of it with no mistakes and nothing grey for the patron’s prize.'));
-    if (ownedEyes().length) view.after(3, () => tip('eyes', `An <b>Eye</b> lights up pieces and the places they go. ${say('Press <kbd>E</kbd>', 'Tap it')} to turn it off and on.`));
+    if (r0.forgeries) view.after(1.6, () => tip('forgeries', tr`Some pieces are <b>fakes</b>, a little off in colour. They never join. Drop one in the <b>bin for fakes</b> for paint and time; placing one is a mistake.`));
+    else if (r0.sleeping.length) view.after(1.6, () => tip('living', tr`While you hold a piece, parts of the painting show a coloured outline. Finish one and it <b>comes alive</b>, helping you for the rest of the level.`));
+    else if (r0.commission.size) view.after(1.6, () => tip('commission', tr`While you hold a piece, the <b>commission</b> shows a gold outline. Place all of it with no mistakes and nothing grey for the patron’s prize.`));
+    if (ownedEyes().length) view.after(3, () => tip('eyes', `${tr`An <b>Eye</b> lights up pieces and the places they go. ${say(tr`Press <kbd>E</kbd>`, tr`Tap it`)} to turn it off and on.`}`));
   }
   const startRound = () => once(async () => {
     mode = 'arcade';
     const plan = run.plan(), got = await takeBoard();
     const r = new Round({ board: got.board, time: ask.whole('time', 1, 9999) ?? plan.time + run.extra, target: ask.whole('target', 1, 1e9) ?? plan.target, curios: run.curios, polish: run.polish, boss: null, memo: run.memo });
     run.extra = 0;
-    const name = `Round ${run.index + 1}`;
+    const name = tr`Round ${run.index + 1}`;
     begin({
       round: r, run, info: got.info, picture: got.picture, sketch: sketch(), boss: false, name,
-      note: () => `${plan.rows * plan.cols} pieces`,
+      note: () => tr`${plan.rows * plan.cols} pieces`,
       rules: () => '',
-      aim: () => (`<p><b>Round ${run.index + 1}.</b> ${num(r.score)} of ${num(r.spec.target)} points so far. ${r.targetHit ? 'The round is won: finish the painting for its bonus, or sign it.' : 'Run out of time or finish the painting short of the goal, and the run ends.'}</p>`),
+      aim: () => (`<p>${tr`<b>Round ${run.index + 1}.</b> ${num(r.score)} of ${num(r.spec.target)} points so far. ${r.targetHit ? tr`The round is won: finish the painting for its bonus, or sign it.` : tr`Run out of time or finish the painting short of the goal, and the run ends.`}`}</p>`),
     });
-    banner(name, `Reach ${num(r.spec.target)} in this painting\nThe clock starts with your first piece`, 2.4, true);
+    banner(name, tr`Reach ${num(r.spec.target)} in this painting\nThe clock starts with your first piece`, 2.4, true);
   });
 
   async function nextBoard(): Promise<void> {
@@ -268,21 +270,21 @@ async function main(): Promise<void> {
     }
     for (const e of events) {
       if (e.type === 'slam') {
-        formula(e.chips, e.mult, e.pot ? `palette ${num(e.pot)} used` : `${e.pieces.length} ${e.pieces.length === 1 ? 'piece' : 'pieces'}`);
+        formula(e.chips, e.mult, e.pot ? tr`palette ${num(e.pot)} used` : plural(e.pieces.length, 'piece'));
         lastParts = { parts: e.parts, size: e.size, gained: e.gained };
         // On a phone it would cover the tools and supplies: there it opens only when the score is tapped.
         if (explaining && !document.body.classList.contains('phone')) showBreakdown(lastParts);
         for (const id of e.curios) replay(document.querySelector(`#curios [data-id="${id}"]`), 'fire');
       } else if (e.type === 'join') { replay($('chips'), 'pop'); replay($('mult'), 'pop'); }
       else if (e.type === 'mistake') {
-        if (e.forgery) { replay($('flash'), 'on'); tip('forgery', 'That was a <b>fake</b>: it is marked now. Drop it in the <b>bin for fakes</b>.'); }
-        else if (!e.forgiven) { replay($('flash'), 'on'); tip('mistake', 'A wrong place costs the palette, half the flow and time. <b>Not sure? Drop it on clear table</b>, which is free.'); }
+        if (e.forgery) { replay($('flash'), 'on'); tip('forgery', tr`That was a <b>fake</b>: it is marked now. Drop it in the <b>bin for fakes</b>.`); }
+        else if (!e.forgiven) { replay($('flash'), 'on'); tip('mistake', tr`A wrong place costs the palette, half the flow and time. <b>Not sure? Drop it on clear table</b>, which is free.`); }
       } else if (e.type === 'unmasked' || e.type === 'alive') { replay($('chips'), 'pop'); }
-      else if (e.type === 'special') tip('special', 'A <b>bonus piece</b>! Place the piece with the mark to set it off.');
+      else if (e.type === 'special') tip('special', tr`A <b>bonus piece</b>! Place the piece with the mark to set it off.`);
       else if (e.type === 'target') {
         if (mode !== 'arcade' && closing) continue; // told with the level, or as it completes itself
         sounds.target();
-        if (mode === 'arcade') { $('cash').hidden = false; banner('Goal reached!', 'Finish the painting for its bonus, or sign it', 1.4, true); } else banner('Goal reached!', mode === 'practice' ? 'In a campaign, the rest now places itself' : 'Keep going for a better score', 1.4, true);
+        if (mode === 'arcade') { $('cash').hidden = false; banner(tr`Goal reached!`, tr`Finish the painting for its bonus, or sign it`, 1.4, true); } else banner(tr`Goal reached!`, mode === 'practice' ? tr`In a campaign, the rest now places itself` : tr`Keep going for a better score`, 1.4, true);
       }
       else if (e.type === 'painting') finishPainting(e);
       else if (e.type === 'settled') settling(host, e);
@@ -292,13 +294,13 @@ async function main(): Promise<void> {
         if (!run.gain(e.id)) continue;
         drawCards();
         replay(document.querySelector(`#boosters [data-slot="${run.boosters.indexOf(e.id)}"]`), 'pop');
-        tip('gift', 'A <b>free supply</b> turned up. Use it before it is lost with the painting.');
+        tip('gift', tr`A <b>free supply</b> turned up. Use it before it is lost with the painting.`);
       } else if (e.type === 'brief') {
         const until = performance.now() + 1800;
-        if (e.state === 'done') { sounds.special(); briefEnd = { html: `<b class="tag">Brief met</b><span class="ask">+${num(e.points)} points, +${e.seconds} seconds</span>`, cls: 'met', until }; }
-        else if (e.state === 'failed') briefEnd = { html: `<b class="tag">Brief missed</b><span class="ask">${e.seconds < 0 ? `−${-e.seconds} seconds` : 'It cost nothing'}</span>`, cls: 'missed', until };
-        else if (e.state === 'new') tip('brief', 'A <b>brief</b>: a small side goal, in the card under the score. Meet it before its bar runs out, for points and 5 more seconds.');
-      } else if (e.type === 'patch' && e.swept) tip('sweep', 'The <b>varnish line</b> dries what it passes: places still empty behind it go grey.');
+        if (e.state === 'done') { sounds.special(); briefEnd = { html: `<b class="tag">${tr`Brief met`}</b><span class="ask">${tr`+${num(e.points)} points, +${e.seconds} seconds`}</span>`, cls: 'met', until }; }
+        else if (e.state === 'failed') briefEnd = { html: `<b class="tag">${tr`Brief missed`}</b><span class="ask">${e.seconds < 0 ? tr`−${-e.seconds} seconds` : tr`It cost nothing`}</span>`, cls: 'missed', until };
+        else if (e.state === 'new') tip('brief', tr`A <b>brief</b>: a small side goal, in the card under the score. Meet it before its bar runs out, for points and 5 more seconds.`);
+      } else if (e.type === 'patch' && e.swept) tip('sweep', tr`The <b>varnish line</b> dries what it passes: places still empty behind it go grey.`);
     }
     tutor?.see(events);
   };
@@ -310,7 +312,7 @@ async function main(): Promise<void> {
     view.after(0.75, () => {
       sounds.complete();
       view.reveal();
-      banner(e.flawless ? 'Flawless!' : 'Finished!', `+${num(e.bonus)}\n${info.title}\n${info.artist}`, 1.4);
+      banner(e.flawless ? tr`Flawless!` : tr`Finished!`, `+${num(e.bonus)}\n${info.title}\n${info.artist}`, 1.4);
     });
     view.after(2.2, () => { if (r.over) return; if (mode === 'arcade') { r.close(); endRound(r.targetHit, true); } else void nextBoard(); }); // in Arcade, one painting a round
   }
@@ -329,7 +331,7 @@ async function main(): Promise<void> {
     stop();
     runScore += r.score;
     store(LOG, [...stored<object[]>(LOG, []).slice(-199), { round: run.index + 1, won, score: r.score, target: r.spec.target, secondsLeft: Math.round(r.clock), slams: r.slams, mistakes: r.mistakes, paintings: r.paintings, bestCombo: r.bestCombo, bestSlam: r.bestSlam, curios: [...run.curios], ...view.pace.report() }]);
-    if (!won) { sounds.lose(); banner(short ? 'Finished short' : 'Time!', '', 1); }
+    if (!won) { sounds.lose(); banner(short ? tr`Finished short` : tr`Time!`, '', 1); }
     const wait = r.complete && !short ? 2.3 : 1.1;
     view.after(wait, () => (won ? arcadePick(r) : defeat(r)));
   }
@@ -383,9 +385,9 @@ async function main(): Promise<void> {
     const p = b.parts, list = (xs: [number, string][]) => xs.filter(([v]) => Math.abs(v) >= 0.05).map(([v, t]) => `${v < 0 ? '−' : ''}${fmtMult(Math.abs(v))} ${t}`).join(', ');
     const paint = p.palette + p.pieces + p.edges + p.speed + p.gold + p.leaves + p.tools, times = p.flow + p.group + p.bonus + p.figures + p.toolsMult;
     const el = $('breakdown');
-    el.innerHTML = `<p><b>${num(Math.max(0, paint))} paint:</b> ${esc(list([[p.palette, 'from the palette'], [p.pieces, 'from pieces'], [p.edges, 'from edges'], [p.speed, 'from speed'], [p.gold, 'from gold leaf'], [p.leaves, 'from the greenery'], [p.tools, 'from tools']]))}</p>
-      <p><b>× ${fmtMult(times)}:</b> ${esc(list([[p.flow, 'from the flow'], [p.group, `for a group of ${b.size}`], [p.bonus, 'for bonus pieces'], [p.figures, 'from the figures'], [p.toolsMult, 'from tools']]))}</p>
-      ${p.solo !== 1 ? `<p><b>× ${fmtMult(p.solo)}</b> for a single piece, by the boss’s rule</p>` : ''}${p.own && p.own !== 1 ? `<p><b>× ${fmtMult(p.own)}</b> for your own corners</p>` : ''}<p class="total">= <b>${num(b.gained)}</b> points</p>`;
+    el.innerHTML = `<p>${tr`<b>${num(Math.max(0, paint))} paint:</b> ${esc(list([[p.palette, tr`from the palette`], [p.pieces, tr`from pieces`], [p.edges, tr`from edges`], [p.speed, tr`from speed`], [p.gold, tr`from gold leaf`], [p.leaves, tr`from the greenery`], [p.tools, tr`from tools`]]))}`}</p>
+      <p><b>× ${fmtMult(times)}:</b> ${esc(list([[p.flow, tr`from the flow`], [p.group, tr`for a group of ${b.size}`], [p.bonus, tr`for bonus pieces`], [p.figures, tr`from the figures`], [p.toolsMult, tr`from tools`]]))}</p>
+      ${p.solo !== 1 ? `<p>${tr`<b>× ${fmtMult(p.solo)}</b> for a single piece, by the boss’s rule`}</p>` : ''}${p.own && p.own !== 1 ? `<p>${tr`<b>× ${fmtMult(p.own)}</b> for your own corners`}</p>` : ''}<p class="total">${tr`= <b>${num(b.gained)}</b> points`}</p>`;
     el.hidden = false;
     replay(el, 'on');
     clearTimeout(breakdownTimer);
@@ -404,16 +406,16 @@ async function main(): Promise<void> {
     const share = Number.isFinite(r.spec.target) ? shownScore / r.spec.target : r.layout.cells.filter((p) => r.table.clusterOf(p).locked).length / r.layout.cells.length;
     $('progress').style.transform = `scaleX(${Math.min(1, share)})`;
     const ahead = view.forecast;
-    if (ahead) tip('ahead', 'The number by the piece you hold is what <b>placing it now</b> scores. It falls as the speed bonus drains. A blue <b>+paint</b> on a loose piece is what joining it adds to the palette.');
+    if (ahead) tip('ahead', tr`The number by the piece you hold is what <b>placing it now</b> scores. It falls as the speed bonus drains. A blue <b>+paint</b> on a loose piece is what joining it adds to the palette.`);
     if (clockTime >= formulaUntil) {
       setText('chips', num(ahead ? Math.round(ahead.chips) : r.pot));
       setText('mult', fmtMult(ahead ? ahead.mult : r.mult));
-      setText('formula-note', ahead ? `Place now: ${num(ahead.gained)}` : r.pot ? 'palette × multiplier: place to score' : 'palette × multiplier');
+      setText('formula-note', ahead ? tr`Place now: ${num(ahead.gained)}` : r.pot ? tr`palette × multiplier: place to score` : tr`palette × multiplier`);
     }
     $('ticket').classList.toggle('ahead', !!ahead && clockTime >= formulaUntil);
-    setText('clock', clockless && r.frozen <= 0 ? '∞' : r.frozen > 0 ? `❄ ${r.frozen.toFixed(1)}` : r.clock < 10 ? r.clock.toFixed(1) : String(Math.ceil(r.clock)));
+    setText('clock', clockless && r.frozen <= 0 ? '∞' : r.frozen > 0 ? `❄ ${dec(r.frozen, true)}` : r.clock < 10 ? dec(r.clock, true) : String(Math.ceil(r.clock)));
     $('clock-box').classList.toggle('low', !clockless && r.running && r.clock < 10 && r.frozen <= 0);
-    if (!clockless && r.running && r.clock < 15 && run.boosters.length && !r.spec.bare) tip('booster', `Short of time? Use a <b>supply</b>: ${say('click it, or press <kbd>1</kbd>', 'tap it')}.`);
+    if (!clockless && r.running && r.clock < 15 && run.boosters.length && !r.spec.bare) tip('booster', `${tr`Short of time? Use a <b>supply</b>: ${say(tr`click it, or press <kbd>1</kbd>`, tr`tap it`)}.`}`);
     $('clock-box').classList.toggle('ice', r.frozen > 0);
     const sec = Math.ceil(r.clock);
     music.rush(playing && !paused && !clockless && r.running && r.clock < 10 && r.frozen <= 0);
@@ -436,7 +438,7 @@ async function main(): Promise<void> {
     const b = r.brief;
     setText('round-note', noteOf());
     const end = !b && briefEnd && performance.now() < briefEnd.until ? briefEnd : null, card = $('brief');
-    const said = b ? `<b class="tag">Brief</b><span class="ask">${briefText(b)}</span><span class="got">${b.kind === 'clean' ? '' : `${b.got} of ${b.need} · `}${Math.ceil(b.left)}s</span><span class="left"><i></i></span>` : end?.html ?? '';
+    const said = b ? `<b class="tag">${tr`Brief`}</b><span class="ask">${briefText(b)}</span><span class="got">${b.kind === 'clean' ? '' : tr`${b.got} of ${b.need} · `}${Math.ceil(b.left)}s</span><span class="left"><i></i></span>` : end?.html ?? '';
     if (said !== shownBrief) { shownBrief = said; card.innerHTML = said; card.className = b ? '' : end?.cls ?? ''; }
     if (b) card.querySelector<HTMLElement>('.left i')!.style.transform = `scaleX(${Math.max(0.004, b.left / b.time)})`;
     card.classList.toggle('idle', (!b && !end) || r.over);
@@ -447,7 +449,7 @@ async function main(): Promise<void> {
     $('levels').hidden = n < 2;
     $('round-note').textContent = noteOf();
     $('levels').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${round!.settled || i < round!.level ? 'past' : i === round!.level ? 'now' : ''}"></i>`).join('');
-    $('levels').title = n ? `Level ${round!.level + 1} of ${n}` : '';
+    $('levels').title = n ? tr`Level ${round!.level + 1} of ${n}` : '';
     for (const u of document.querySelectorAll('#plaque u')) u.remove();
     for (const l of round?.spec.levels ?? []) if (l.pace) $('progress').insertAdjacentHTML('afterend', `<u style="left:${Math.min(100, (l.pace / round!.spec.target) * 100)}%"></u>`);
     $('purse').hidden = mode === 'custom' || mode === 'practice' || mode === 'arcade';
@@ -492,11 +494,11 @@ async function main(): Promise<void> {
     const id = run.boosters[i];
     if (!id || !round || !playing || paused || view.blocked) return;
     unlockAudio();
-    if (round.spec.bare) { sounds.deny(); tip('bare', 'No supplies on a <b>Master copy</b>: they wait for the next painting.'); return; }
+    if (round.spec.bare) { sounds.deny(); tip('bare', tr`No supplies on a <b>Master copy</b>: they wait for the next painting.`); return; }
     const s = mode === 'duo' ? duo.session : null;
     if (s) { // a supply takes both hands: the same one, pressed by each within about a second
       s.act(['u', s.me, id]);
-      tip('duet', `Supplies take <b>both of you</b>: ${esc(s.names[1 - s.me]!)} presses the same one within about a second.`);
+      tip('duet', `${tr`Supplies take <b>both of you</b>: ${esc(s.names[1 - s.me]!)} presses the same one within about a second.`}`);
       return;
     }
     const got = run.takeSupply(i)!; // before the effect, since it may end the round
@@ -586,10 +588,10 @@ async function main(): Promise<void> {
       const top = topStep();
       return {
         art: art.find((a) => !hung[a.id]) ?? art[0], base,
-        campaign: save ? `Continue · ${save.nextUp + 1} of ${STANDARD.length}` : 'Start a campaign',
-        daily: day.streak ? `Daily · ${plural(day.streak, 'day')} in a row` : day.best ? `Daily · best ${num(day.best)}` : 'Daily',
-        arcade: best ? `Arcade · best ${num(best)}` : 'Arcade',
-        progress: `Paintbox ${budget(progress())} of ${MOST_POINTS} · ${ladderClimbed() ? 'Ladder climbed' : `Step ${top} of ${TOP_STEP}`}`,
+        campaign: save ? tr`${save.nextUp + 1} of ${STANDARD.length}` : '',
+        daily: day.streak ? tr`${plural(day.streak, 'day')} in a row` : day.best ? tr`Best ${num(day.best)}` : '',
+        arcade: best ? tr`Best ${num(best)}` : '',
+        progress: tr`Paintbox ${budget(progress())} of ${MOST_POINTS} · ${ladderClimbed() ? tr`Ladder climbed` : tr`Step ${top} of ${TOP_STEP}`}`,
         hung: Object.keys(hung).length, of: art.length,
         closed: Object.fromEntries(OPENINGS.filter((o) => !isOpened(o.id, opened())).map((o) => [o.id, o.short])), fresh: freshlyOpened(), news: newsToRead(),
       };
@@ -642,9 +644,9 @@ async function main(): Promise<void> {
     run.extra = 0;
     begin({
       round: r, run, info: got.info, picture: got.picture, sketch: 0.5, boss: false, clockless: !clock, name: p.title,
-      note: () => `Tutorial, ${part + 1} of ${PARTS.length}`,
+      note: () => tr`Tutorial, ${part + 1} of ${PARTS.length}`,
       rules: () => (rules ? rulesHtml(rules, crows.by) : ''),
-      aim: () => (clock ? `<p>${num(r.score)} of ${num(r.spec.target)} points so far.</p>` : '<p>Nothing is timed here.</p>'),
+      aim: () => (clock ? `<p>${tr`${num(r.score)} of ${num(r.spec.target)} points so far.`}</p>` : `<p>${tr`Nothing is timed here.`}</p>`),
     });
     tutor = new Tutor(view, r, part, { done: () => lessonDone(part), supply: () => useBooster(0), supplies: () => run.boosters.filter(Boolean).length });
     drawLevels();
@@ -659,10 +661,10 @@ async function main(): Promise<void> {
   }
   /** The shop, one part at a time, the first time it opens. */
   const shopStops = (): Stop[] => [
-    { at: '.shop .zone.sale', html: `Each painting pays <b>coins</b>; here are <b>$${TUTOR_COINS}</b>. Open <b>one of the two shelves</b>, and the other goes away.` },
-    { at: '.shop .zone.mine', html: '<b>Tools</b> are always on, and work from left to right.' },
-    { at: '.shop .zone.bench', html: '<b>Supplies</b> work once, when you use them in play. Here are two to start.' },
-    { at: '#go', html: 'Buy what you like, then go on to the <b>next painting</b>.' },
+    { at: '.shop .zone.sale', html: `${tr`Each painting pays <b>coins</b>; here are <b>$${TUTOR_COINS}</b>. Open <b>one of the two shelves</b>, and the other goes away.`}` },
+    { at: '.shop .zone.mine', html: tr`<b>Tools</b> are always on, and work from left to right.` },
+    { at: '.shop .zone.bench', html: tr`<b>Supplies</b> work once, when you use them in play. Here are two to start.` },
+    { at: '#go', html: tr`Buy what you like, then go on to the <b>next painting</b>.` },
   ];
   /** Between the second painting and the third: the shop, with coins to try it. */
   function tutorShop(): void {
@@ -673,16 +675,16 @@ async function main(): Promise<void> {
     run.openShop();
     sounds.cash();
     shop({
-      campaign: true, title: 'The shop', button: 'Next painting',
+      campaign: true, title: tr`The shop`, button: tr`Next painting`,
       rows: '',
-      next: () => `<p>Next: <b>painting 3 of ${PARTS.length}</b>, the start of an act, with a clock and a goal.</p>`,
-      counter: () => [sitting(run, 'in the next painting')], serve: () => run.buySitting(),
+      next: () => `<p>${tr`Next: <b>painting 3 of ${PARTS.length}</b>, the start of an act, with a clock and a goal.`}</p>`,
+      counter: () => [sitting(run, tr`in the next painting`)], serve: () => run.buySitting(),
       gift: () => [], rerollCost: () => run.rerollCost, open: (id) => run.open(id), reroll: () => { run.reroll(); },
       drawn: () => {
-        $('quit').textContent = 'End tutorial'; // nothing to save
+        $('quit').textContent = tr`End tutorial`; // nothing to save
         $('quit').onclick = ready;
         const again = $('card').querySelector<HTMLElement>('.foot-row [data-guide]'); // in the guide's place, so that all of the shop fits a small phone
-        if (again) { again.removeAttribute('data-guide'); again.id = 'tour-again'; again.textContent = 'How it works'; again.onclick = (e) => { e.stopPropagation(); tour(shopStops()); }; }
+        if (again) { again.removeAttribute('data-guide'); again.id = 'tour-again'; again.textContent = tr`How it works`; again.onclick = (e) => { e.stopPropagation(); tour(shopStops()); }; }
         if (!toured) { toured = true; setTimeout(() => { if (document.getElementById('slots')) tour(shopStops()); }, 350); } // once the card has landed
       },
       leave: actCard,
@@ -692,8 +694,8 @@ async function main(): Promise<void> {
   function actCard(): void {
     const crows = bossOf(ACT_BOSS)!, rules = gentle(crows, ACT_STRENGTH);
     document.body.classList.add('title');
-    card(`<h2>Acts and bosses</h2><p>Each act of a campaign ends with a <b>boss</b> and its rule. The paintings before it practise the rule, gently. This act’s boss is <b>${esc(crows.name)}</b>:</p><div class="lesson-pages">${rulesHtml(rules, crows.by)}</div>
-      <div class="row"><button class="quiet" id="end-tutorial">End tutorial</button><button class="big-btn" id="lesson-ok">Play it</button></div>`);
+    card(`<h2>${tr`Acts and bosses`}</h2><p>${tr`Each act of a campaign ends with a <b>boss</b> and its rule. The paintings before it practise the rule, gently. This act’s boss is <b>${esc(crows.name)}</b>:`}</p><div class="lesson-pages">${rulesHtml(rules, crows.by)}</div>
+      <div class="row"><button class="quiet" id="end-tutorial">${tr`End tutorial`}</button><button class="big-btn" id="lesson-ok">${tr`Play it`}</button></div>`);
     const ok = $('lesson-ok');
     ok.focus();
     $('end-tutorial').onclick = ready;
@@ -704,8 +706,8 @@ async function main(): Promise<void> {
   function tutorTime(r: Round): void {
     halt();
     sounds.lose();
-    card(`<h2>Time!</h2><p>${num(r.score)} of ${num(r.spec.target)} points. In a campaign, a missed goal ends it. Here you can try again.</p>
-      <div class="row"><button class="quiet" id="on">End tutorial</button><button class="big-btn" id="again">Try again</button></div>`);
+    card(`<h2>${tr`Time!`}</h2><p>${tr`${num(r.score)} of ${num(r.spec.target)} points. In a campaign, a missed goal ends it. Here you can try again.`}</p>
+      <div class="row"><button class="quiet" id="on">${tr`End tutorial`}</button><button class="big-btn" id="again">${tr`Try again`}</button></div>`);
     $('again').onclick = () => lesson(2);
     $('on').onclick = ready;
     $('again').focus();
@@ -721,7 +723,7 @@ async function main(): Promise<void> {
   function ready(): void {
     turn++;
     store(TAUGHT, true);
-    card(readyHtml({ title: 'To the menu', campaign: 'Start the campaign', arcade: 'Start playing' }[onward], onward !== 'title'));
+    card(readyHtml({ title: tr`To the menu`, campaign: tr`Start the campaign`, arcade: tr`Start playing` }[onward], onward !== 'title'));
     $('go').onclick = { title, campaign: newCampaign, arcade: () => (stored(ARCADE_SKIP, false) ? newRun() : arcadeIntro()) }[onward];
     if (onward !== 'title') $('home').onclick = title;
     $('go').focus();
@@ -762,15 +764,15 @@ async function main(): Promise<void> {
   /** A button that ends something asks for a second press. */
   function twice(b: HTMLElement, act: () => void): void {
     let since = 0; // a double-click is not a second thought
-    b.onclick = () => { if (b.dataset.sure) { if (performance.now() - since > 400) act(); return; } since = performance.now(); b.dataset.sure = '1'; b.textContent = 'End it? Press again'; sounds.pick(); };
+    b.onclick = () => { if (b.dataset.sure) { if (performance.now() - since > 400) act(); return; } since = performance.now(); b.dataset.sure = '1'; b.textContent = tr`End it? Press again`; sounds.pick(); };
   }
   /** Your progress: where the campaign stands, and the next step on each track (the paintbox, the gallery, the collections, the ladder). */
   function ledger(): void {
     const save = camp.saved(), owned = paintbox();
     const steps = nextStepsHtml(nearestPreset(owned, openPresets(keptOpen(), owned).map((s) => s.id), canKeep, feats()), budget(progress()), [Object.keys(gallery()).length, art.length], wonIn(), topStep(), ladderClimbed(), nextOpenHtml(nextToOpen(deeds(), opened())) + (choiceWaiting() ? '' : chooseRowHtml(false, ...closedCounts())), choiceWaiting() ? chooseRowHtml(true, 0, 0) : '');
-    const where = save ? `Painting ${save.nextUp + 1} of ${STANDARD.length}, ${save.step !== null ? stepName(save.step) : difficultyOf(save.rules).name}` : `${STANDARD.length} paintings, 3 bosses, saved as you go`;
+    const where = save ? tr`Painting ${save.nextUp + 1} of ${STANDARD.length}, ${save.step !== null ? stepName(save.step) : difficultyOf(save.rules).name}` : tr`${STANDARD.length} paintings, 3 bosses, saved as you go`;
     // a page like the others (v0.116): its close at the top, the campaign's buttons pinned at its foot
-    card(pageHtml('Your progress', { id: 'home', label: 'Close' }, `<section class="camp-panel" aria-label="Campaign">${routeHtml(save)}<p${save ? '' : ' class="camp-blurb"'}>${where}</p>${steps}</section>`, { body: 'progress-page', foot: `<div class="row page-foot">${save ? '<button class="quiet" id="end-campaign">End campaign</button>' : ''}<button class="big-btn" id="ledger-go">${save ? 'Continue the campaign' : 'Start the campaign'}</button></div>` }));
+    card(pageHtml(tr`Your progress`, { id: 'home', label: tr`Close` }, `<section class="camp-panel" aria-label="${tr`Campaign`}">${routeHtml(save)}<p${save ? '' : ' class="camp-blurb"'}>${where}</p>${steps}</section>`, { body: 'progress-page', foot: `<div class="row page-foot">${save ? `<button class="quiet" id="end-campaign">${tr`End campaign`}</button>` : ''}<button class="big-btn" id="ledger-go">${save ? tr`Continue the campaign` : tr`Start the campaign`}</button></div>` }));
     $('home').onclick = title;
     $('ledger-go').onclick = startCampaign;
     if (save) twice($('end-campaign'), () => { unlockAudio(); camp.end(true); });
@@ -788,7 +790,7 @@ async function main(): Promise<void> {
     document.getElementById('choose-open')?.addEventListener('click', () => {
       const o = choiceWaiting();
       if (!o) { ledger(); return; }
-      card(`${chooseHtml(o, art, base, gallery(), 'h2')}<div class="row"><button class="quiet" id="back">Back</button></div>`);
+      card(`${chooseHtml(o, art, base, gallery(), 'h2')}<div class="row"><button class="quiet" id="back">${tr`Back`}</button></div>`);
       bindChoice($('card'), art, base);
       $('back').onclick = ledger;
       $('card').querySelector<HTMLElement>('[data-open-pick]:not([disabled])')?.focus({ preventScroll: true });
@@ -805,15 +807,15 @@ async function main(): Promise<void> {
     card(patchesHtml());
     $('log').onclick = async () => {
       const log = JSON.stringify(playRecord(VERSION));
-      $('log').textContent = await navigator.clipboard.writeText(log).then(() => 'Copied. Paste it in a message', () => 'This browser blocked copying');
+      $('log').textContent = await navigator.clipboard.writeText(log).then(() => tr`Copied. Paste it in a message`, () => tr`This browser blocked copying`);
     };
     $('home').onclick = title;
     $('home').focus({ preventScroll: true });
   }
   function prefs(): void {
     // the second player's keys only where there are keys: a phone has none to press (v0.116)
-    const keys = matchMedia('(any-pointer: fine)').matches ? `<details class="how"><summary>Keys for the second player, in a game for two</summary>${keysHtml()}</details>` : '';
-    card(pageHtml('Settings', { id: 'home', label: 'Close' }, settingsHtml() + keys, { body: 'prefs-page' }));
+    const keys = matchMedia('(any-pointer: fine)').matches ? `<details class="how"><summary>${tr`Keys for the second player, in a game for two`}</summary>${keysHtml()}</details>` : '';
+    card(pageHtml(tr`Settings`, { id: 'home', label: tr`Close` }, settingsHtml(true) + keys, { body: 'prefs-page' }));
     bindSettings($('card'));
     bindKeys($('card'));
     $('home').onclick = title;
@@ -903,7 +905,7 @@ async function main(): Promise<void> {
     sounds.special();
     if ($('card').querySelector('.studio')) looks(true);
     else if (b.classList.contains('lookcard')) for (const x of $('card').querySelectorAll<HTMLElement>('.lookcard')) x.setAttribute('aria-pressed', String(x === b));
-    else { b.textContent = 'On!'; (b as HTMLButtonElement).disabled = true; }
+    else { b.textContent = tr`On!`; (b as HTMLButtonElement).disabled = true; }
   });
 
   function shop(o: ShopOptions): () => void {
@@ -996,15 +998,15 @@ async function main(): Promise<void> {
   function saveBest(): string {
     const best = stored(BEST, 0), reached = run.index + 1;
     if (reached > stored(FURTHEST, 0)) store(FURTHEST, reached);
-    if (runScore <= best) return `Best run: ${num(best)}`;
+    if (runScore <= best) return tr`Best run: ${num(best)}`;
     store(BEST, runScore);
-    return 'New best run!';
+    return tr`New best run!`;
   }
   function defeat(r: Round): void {
     const advice = adviceFor(r, run);
-    card(`<h2>${num(r.spec.target - r.score)} short</h2><p>${esc($('round-name').textContent ?? '')}: ${num(r.score)} of ${num(r.spec.target)}. ${r.complete ? 'The painting was finished short of the goal.' : 'The clock ran out.'}</p>
-      <p>Best placement ${num(r.bestSlam)} · Longest flow ${r.bestCombo} · Mistakes ${r.mistakes}</p><p>Run total ${num(runScore)}. ${saveBest()}</p>${advice ? tipHtml(advice) : ''}
-      <div class="row"><button class="quiet" id="home">Menu</button><button class="big-btn" id="go">Go again <kbd>Enter</kbd></button></div>`);
+    card(`<h2>${tr`${num(r.spec.target - r.score)} short`}</h2><p>${tr`${esc($('round-name').textContent ?? '')}: ${num(r.score)} of ${num(r.spec.target)}. ${r.complete ? tr`The painting was finished short of the goal.` : tr`The clock ran out.`}`}</p>
+      <p>${tr`Best placement ${num(r.bestSlam)} · Longest flow ${r.bestCombo} · Mistakes ${r.mistakes}`}</p><p>${tr`Run total ${num(runScore)}. ${saveBest()}`}</p>${advice ? tipHtml(advice) : ''}
+      <div class="row"><button class="quiet" id="home">${tr`Menu`}</button><button class="big-btn" id="go">${tr`Go again <kbd>Enter</kbd>`}</button></div>`);
     $('go').onclick = newRun;
     $('home').onclick = title;
     $('go').focus();
@@ -1028,7 +1030,7 @@ async function main(): Promise<void> {
     if (quality.mode !== 'auto' || quality.light) return;
     slowSeen = true;
     drawLight(true);
-    tip('light', 'The game was running slowly here, so it now draws <b>Light</b> graphics. Settings can change it.');
+    tip('light', tr`The game was running slowly here, so it now draws <b>Light</b> graphics. Settings can change it.`);
   };
   /** The column's settings: during a painting they open on the pause card, so the clock stops (16 Dec 2026); between paintings, beside the column. */
   const panel = $('settings-panel'), gear = $('settings');
@@ -1036,7 +1038,7 @@ async function main(): Promise<void> {
     panel.hidden = !open;
     gear.setAttribute('aria-expanded', String(open));
     if (!open) return;
-    panel.innerHTML = `<h3>Settings</h3>${settingsHtml()}`;
+    panel.innerHTML = `<h3>${tr`Settings`}</h3>${settingsHtml()}`;
     bindSettings(panel);
     panel.querySelector('input')?.focus();
   };
@@ -1049,7 +1051,7 @@ async function main(): Promise<void> {
   /** The pause card's fold, named for what it holds: the collection's way, the rules in pictures, or both. */
   const foldName = (html: string): string => {
     const way = html.includes('class="way-line'), pictures = html.includes('class="lesson');
-    return way && pictures ? 'This painting’s way and rules' : way ? 'This painting’s way' : 'This painting’s rules, in pictures';
+    return way && pictures ? tr`This painting’s way and rules` : way ? tr`This painting’s way` : tr`This painting’s rules, in pictures`;
   };
   /** `quiet`: the other player paused, so it is not sent back. */
   /** `rules`: opened from the name plate, to read the painting's rules in pictures. `prefs`: opened from the settings, which show at once. */
@@ -1060,9 +1062,9 @@ async function main(): Promise<void> {
     hideTip(); // a tip left over the pause card reads as part of it
     const s = mode === 'duo' ? duo.session : null;
     if (s && !quiet) s.send({ t: 'pause', on: true });
-    const leave = mode === 'campaign' ? 'Save and quit' : s ? (s.guest ? 'Leave' : s.link ? 'Save and leave' : 'Save and quit') : 'Quit';
+    const leave = mode === 'campaign' ? tr`Save and quit` : s ? (s.guest ? tr`Leave` : s.link ? tr`Save and leave` : tr`Save and quit`) : tr`Quit`;
     const drawPause = () => {
-      card(`<h2>Paused</h2>${s && quiet ? `<p>${esc(s.names[1 - s.me]!)} paused the game</p>` : ''}${aimOf()}${rulesOf() ? `<details class="how lessons"${rules ? ' open' : ''}><summary>${foldName(rulesOf())}</summary>${rulesOf()}</details>` : ''}${s ? duo.pauseHtml() : ''}${trackLine() ? `<p class="small track-line">${esc(trackLine())}</p>` : ''}<div class="row"><button class="quiet" id="quit">${leave}</button>${mode === 'campaign' ? `<button class="quiet" id="end-campaign" title="Ends this campaign for good. What you hung stays in the gallery">End campaign</button><button class="quiet" id="friend-next" aria-pressed="${camp.friendNext}" title="A second player joins this campaign once this painting is done">A friend joins next</button>` : ''}<button class="quiet" id="pause-prefs">Settings</button><button class="quiet" data-guide>Guide</button><button class="big-btn" id="go">Resume</button></div>`, true); // opaque, so pausing gives no free look
+      card(`<h2>${tr`Paused`}</h2>${s && quiet ? `<p>${tr`${esc(s.names[1 - s.me]!)} paused the game`}</p>` : ''}${aimOf()}${rulesOf() ? `<details class="how lessons"${rules ? ' open' : ''}><summary>${foldName(rulesOf())}</summary>${rulesOf()}</details>` : ''}${s ? duo.pauseHtml() : ''}${trackLine() ? `<p class="small track-line">${esc(trackLine())}</p>` : ''}<div class="row"><button class="quiet" id="quit">${leave}</button>${mode === 'campaign' ? `<button class="quiet" id="end-campaign" title="${tr`Ends this campaign for good. What you hung stays in the gallery`}">${tr`End campaign`}</button><button class="quiet" id="friend-next" aria-pressed="${camp.friendNext}" title="${tr`A second player joins this campaign once this painting is done`}">${tr`A friend joins next`}</button>` : ''}<button class="quiet" id="pause-prefs">${tr`Settings`}</button><button class="quiet" data-guide>${tr`Guide`}</button><button class="big-btn" id="go">${tr`Resume`}</button></div>`, true); // opaque, so pausing gives no free look
       $('go').onclick = () => resume();
       $('pause-prefs').onclick = () => { sounds.pick(); drawPrefs(); };
       $('quit').onclick = mode === 'campaign' ? camp.quit : s ? () => duo.leave() : title;
@@ -1075,7 +1077,7 @@ async function main(): Promise<void> {
     };
     /** The settings, on the pause card: the close returns to it, Resume to the painting. */
     const drawPrefs = () => {
-      card(pageHtml('Settings', { id: 'prefs-back', label: 'Back to the pause card' }, settingsHtml(), { sub: '<p class="prefs-paused page-sub">Paused while you change these.</p>', body: 'prefs-page', foot: '<div class="row page-foot"><button class="big-btn" id="go">Resume</button></div>' }), true);
+      card(pageHtml(tr`Settings`, { id: 'prefs-back', label: tr`Back to the pause card` }, settingsHtml(), { sub: `<p class="prefs-paused page-sub">${tr`Paused while you change these.`}</p>`, body: 'prefs-page', foot: `<div class="row page-foot"><button class="big-btn" id="go">${tr`Resume`}</button></div>` }), true);
       bindSettings($('card'));
       $('prefs-back').onclick = drawPause;
       $('go').onclick = () => resume();
@@ -1201,7 +1203,7 @@ async function main(): Promise<void> {
 
 void main().catch((e: unknown) => { // the loading screen says so, rather than turning forever
   const t = document.getElementById('loading-text');
-  if (t) t.textContent = 'The game could not start in this browser. Try reloading the page.';
+  if (t) t.textContent = tr`The game could not start in this browser. Try reloading the page.`;
   document.querySelector('#card.loading .loader')?.remove();
   throw e;
 });

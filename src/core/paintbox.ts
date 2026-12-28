@@ -1,4 +1,5 @@
 // The paintbox: tools kept for good from earlier campaigns, and what can be packed for the next one.
+import { tr } from '../i18n';
 import { booster, curio, LEVELS, POLISH } from './items.ts';
 import { BOOSTER_SLOTS, CURIO_SLOTS } from './run.ts';
 
@@ -17,9 +18,9 @@ export interface Source { name: string; /** The name for one. */ one: string; co
 export function sources(p: Progress): Source[] {
   const each = (name: string, one: string, count: number, per: number): Source => ({ name, one, count, points: Math.floor(count / per), next: per - (count % per) });
   return [
-    { name: 'bosses beaten', one: 'boss beaten', count: p.bosses, points: Math.min(BOSS_POINTS, p.bosses), next: p.bosses < BOSS_POINTS ? 1 : null },
-    each('paintings hung', 'painting hung', p.hung, HUNG_EACH),
-    each('paintings in gold', 'painting in gold', p.gold, GOLD_EACH),
+    { name: tr`bosses beaten`, one: tr`boss beaten`, count: p.bosses, points: Math.min(BOSS_POINTS, p.bosses), next: p.bosses < BOSS_POINTS ? 1 : null },
+    each(tr`paintings hung`, tr`painting hung`, p.hung, HUNG_EACH),
+    each(tr`paintings in gold`, tr`painting in gold`, p.gold, GOLD_EACH),
   ];
 }
 /** Points to pack with. */

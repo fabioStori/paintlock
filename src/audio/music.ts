@@ -1,4 +1,5 @@
 // One track per painting, fetched only when it is played. Tracks fade into each other.
+import { tr } from '../i18n';
 import { context } from './sounds';
 
 const LOUD = 0.5, QUIET = 0.2, STEP = 50;
@@ -80,7 +81,7 @@ function learn(): void {
   if (asked) return;
   asked = true;
   fetch(`${import.meta.env.BASE_URL}music/music.json`).then((r) => r.json()).then((list: Track[]) => {
-    tracks = new Map(list.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.composer === 'string').map((t) => [t.id, t]));
+    tracks = new Map(list.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.composer === 'string').map((t) => [t.id, { ...t, title: tr(t.title) }]));
     told();
   }).catch(() => { /* no names: the line stays empty */ });
 }

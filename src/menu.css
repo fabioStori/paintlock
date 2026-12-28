@@ -12,7 +12,18 @@
 .home-top { grid-area: top; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .home-title { margin: 0; font: italic 700 calc(38px * var(--ts, 1))/1 var(--display, 'Cormorant Garamond', serif); color: #fff; text-shadow: 0 2px 10px #0b173a99; }
 .home-sub { margin: 3px 0 0; font-size: calc(16px * var(--ts, 1)); color: #fff; text-shadow: 0 1px 3px #0b173a, 0 1px 8px #0b173a; }
-#menu .home-news { flex: none; min-height: 44px; padding: 0 16px; background: var(--glass, #f6f2e8eb); color: var(--glass-text, #1f2c4f); box-shadow: 0 4px 12px #0b173a33; font-size: calc(16px * var(--ts, 1)); }
+.home-corner { display: flex; flex: none; gap: 8px; }
+/* the other language: its name where there is room, two letters where there is not */
+#menu .home-lang { display: flex; align-items: center; gap: 6px; }
+.home-lang svg { width: 20px; height: 20px; }
+.home-lang .brief { display: none; }
+@media (max-width: 640px) {
+  .home-lang :is(.long, svg) { display: none; }
+  .home-lang .brief { display: inline; }
+  #menu .home-corner button { min-width: 44px; padding: 0 9px; justify-content: center; font-size: min(calc(16px * var(--ts, 1)), 4.3vw); }
+  .home-title { font-size: min(calc(38px * var(--ts, 1)), 10.6vw); }
+}
+#menu :is(.home-news, .home-lang) { flex: none; min-height: 44px; padding: 0 16px; background: var(--glass, #f6f2e8eb); color: var(--glass-text, #1f2c4f); box-shadow: 0 4px 12px #0b173a33; font-size: calc(16px * var(--ts, 1)); }
 .home-hero { grid-area: hero; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--glass, #f6f2e8eb); border-radius: calc(var(--radius, 12px) * 1.4); box-shadow: 0 10px 30px #0b173a55; overflow: hidden; }
 /* the painting takes only the room left over: out of the flow, so the hero is never taller than its words and button need
    (16 Dec 2026: at the largest text on a tall phone, the painting's own size pushed the bottom row off the screen) */
@@ -31,6 +42,7 @@
 #menu .home-way { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px; text-align: left; background: var(--paper, #f6f2e8); color: var(--ink, #1f2c4f); border-radius: var(--radius, 12px); box-shadow: 0 2px 0 #0002, 0 6px 16px #0b173a33; line-height: 1.1; }
 /* the largest text on the narrowest phone: the names a little smaller than asked, so each stays whole on its button */
 .home-way b { display: block; font-weight: 600; font-size: min(calc(18px * var(--ts, 1)), 5.4vw); }
+@media (max-width: 640px) { html[lang="pt-BR"] .home-way b { font-size: min(calc(18px * var(--ts, 1)), 4.8vw); } }
 .home-way small { display: block; margin-top: 2px; font-weight: 400; font-size: calc(14px * var(--ts, 1)); opacity: .9; }
 #menu .home-visit { grid-area: visit; min-height: 56px; }
 /* four in a row, or two and two when the words are too large for four */

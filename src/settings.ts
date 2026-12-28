@@ -1,4 +1,5 @@
 // Settings: how loud the game is, how much it moves, how much it draws, and how much it explains. Kept between visits.
+import { lang, LANGS, setLang, type Lang, tr } from './i18n';
 import { music } from './audio/music';
 import { setVolume, sounds } from './audio/sounds';
 import { MUSIC, store, stored } from './store';
@@ -9,7 +10,7 @@ export interface Settings { all: number; music: number; effects: number; still: 
 export const CURSORS = ['hand', 'system'] as const;
 export type Cursor = (typeof CURSORS)[number];
 /** The text sizes offered. */
-export const TEXT_SIZES = [[1, 'Usual'], [1.15, 'Large'], [1.3, 'Largest']] as const;
+export const TEXT_SIZES = [[1, tr`Usual`], [1.15, tr`Large`], [1.3, tr`Largest`]] as const;
 const KEY = 'paintlock.settings', EFFECTS = 0.6;
 const share = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
 
@@ -57,26 +58,28 @@ export function startSettings(onMotion: (still: boolean) => void, onLook: () => 
   apply();
 }
 
-const SLIDERS = [['all', 'All sound'], ['music', 'Music'], ['effects', 'Effects']] as const;
-const DRAWN: Record<Graphics, string> = { auto: 'Auto', full: 'Full', light: 'Light' };
-const POINTERS: Record<Cursor, string> = { hand: 'Painted hand', system: 'Usual pointer' };
+const SLIDERS = [['all', tr`All sound`], ['music', tr`Music`], ['effects', tr`Effects`]] as const;
+const DRAWN: Record<Graphics, string> = { auto: tr`Auto`, full: tr`Full`, light: tr`Light` };
+const POINTERS: Record<Cursor, string> = { hand: tr`Painted hand`, system: tr`Usual pointer` };
 /** The pointer can be chosen only where there is a mouse: a finger has none. */
 const mouse = () => !!globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 /** A group of settings under a small spaced label. */
 const group = (name: string, rows: string) => `<div class="set-group" role="group" aria-label="${name}"><span class="kit-label" aria-hidden="true">${name}</span>${rows}</div>`;
 const check = (k: 'still' | 'lessons' | 'marks', name: string, about: string) => `<label class="check"><span><b>${name}</b><small>${about}</small></span><input type="checkbox" data-set="${k}" ${now[k] ? 'checked' : ''}></label>`;
-export const settingsHtml = (): string => `<div class="settings">${group('Sound', SLIDERS.map(([k, name]) =>
+/** `home`: opened from the menu. Only there may the language change, as the page starts again in it. */
+export const settingsHtml = (home = false): string => `<div class="settings">${home ? group(tr`Language`, `<div class="sizes langs" role="radiogroup" aria-label="${tr`Language`}">${LANGS.map(([id, name, locale]) => `<label lang="${locale}"><input type="radio" name="lang" data-lang value="${id}" ${id === lang ? 'checked' : ''}><b>${name}</b></label>`).join('')}</div>`) : ''}${group(tr`Sound`, SLIDERS.map(([k, name]) =>
   `<label class="slider"><span>${name}</span><input type="range" min="0" max="100" step="5" value="${Math.round(now[k] * 100)}" data-set="${k}" style="--f:${now[k]}"><output>${percent(now[k])}</output></label>`).join(''))}
-  ${group('Comfort', check('still', 'Less motion', 'Fewer sparks, no shaking or swaying')
-    + check('lessons', 'Picture lessons', 'Before each painting or boss, its rules in pictures')
-    + check('marks', 'Colour marks', 'A sign or pattern wherever colour alone tells things apart'))}
-  ${group('Look', `<div class="sizes" role="radiogroup" aria-label="Text size"><span>Text size</span>${TEXT_SIZES.map(([v, name]) => `<label><input type="radio" name="text-size" data-set="text" value="${v}" ${now.text === v ? 'checked' : ''}><b style="font-size:${Math.round(13 * v)}px">${name}</b></label>`).join('')}</div>
-  <div class="sizes" role="radiogroup" aria-label="Graphics"><span>Graphics</span>${GRAPHICS.map((g) => `<label><input type="radio" name="graphics" data-set="graphics" value="${g}" ${now.graphics === g ? 'checked' : ''}><b>${DRAWN[g]}</b></label>`).join('')}<small>Light draws less, for slower devices; Auto turns it on when the game runs slowly. Smooth edges change after a reload.</small></div>${mouse() ? `
-  <div class="sizes" role="radiogroup" aria-label="Cursor"><span>Cursor</span>${CURSORS.map((c) => `<label><input type="radio" name="cursor" data-set="cursor" value="${c}" ${now.cursor === c ? 'checked' : ''}><b>${POINTERS[c]}</b></label>`).join('')}</div>` : ''}`)}</div>`;
+  ${group(tr`Comfort`, check('still', tr`Less motion`, tr`Fewer sparks, no shaking or swaying`)
+    + check('lessons', tr`Picture lessons`, tr`Before each painting or boss, its rules in pictures`)
+    + check('marks', tr`Colour marks`, tr`A sign or pattern wherever colour alone tells things apart`))}
+  ${group(tr`Look`, `<div class="sizes" role="radiogroup" aria-label="${tr`Text size`}"><span>${tr`Text size`}</span>${TEXT_SIZES.map(([v, name]) => `<label><input type="radio" name="text-size" data-set="text" value="${v}" ${now.text === v ? 'checked' : ''}><b style="font-size:${Math.round(13 * v)}px">${name}</b></label>`).join('')}</div>
+  <div class="sizes" role="radiogroup" aria-label="${tr`Graphics`}"><span>${tr`Graphics`}</span>${GRAPHICS.map((g) => `<label><input type="radio" name="graphics" data-set="graphics" value="${g}" ${now.graphics === g ? 'checked' : ''}><b>${DRAWN[g]}</b></label>`).join('')}<small>${tr`Light draws less, for slower devices; Auto turns it on when the game runs slowly. Smooth edges change after a reload.`}</small></div>${mouse() ? `
+  <div class="sizes" role="radiogroup" aria-label="${tr`Cursor`}"><span>${tr`Cursor`}</span>${CURSORS.map((c) => `<label><input type="radio" name="cursor" data-set="cursor" value="${c}" ${now.cursor === c ? 'checked' : ''}><b>${POINTERS[c]}</b></label>`).join('')}</div>` : ''}`)}</div>`;
 
 /** Makes the controls of settingsHtml work. */
 export function bindSettings(root: HTMLElement): void {
+  for (const el of root.querySelectorAll<HTMLInputElement>('[data-lang]')) el.onchange = () => { if (el.checked) setLang(el.value as Lang); };
   for (const el of root.querySelectorAll<HTMLInputElement>('[data-set]')) {
     const k = el.dataset.set as keyof Settings;
     el.oninput = () => {

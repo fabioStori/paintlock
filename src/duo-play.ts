@@ -2,6 +2,7 @@
 // the host checks each one, applies it and sends the list on; the guest applies the lists it is sent.
 // Time moves only with the host's 't' ops, so both rounds stay the same, piece for piece.
 // On one computer there is no guest: the second hand is a cursor moved with keys, and its ops go straight in.
+import { tr } from './i18n';
 import { sounds } from './audio/sounds';
 import type { Cluster } from './core/clusters';
 import { PLAYER_CSS } from './core/duo';
@@ -240,7 +241,7 @@ export class Session {
           const ev = r.drop(c, p);
           if (ev.some((e) => e.type === 'mistake' || e.type === 'back' || e.type === 'twin')) t.move(c, h.fromX, h.fromY); // bounces back
           const kept = ev.find((e) => e.type === 'kept');
-          if (kept && (!this.link || p === this.me)) v.note(kept.why === 'full' ? 'That tray is full' : `Not ${NOT_NAMES[r.trays[kept.tray]?.kind ?? 'rest']}${kept.seconds ? ` · −${-kept.seconds} seconds` : ''}`, c.x + (kept.piece % r.board.cols) + 0.5, c.y + Math.floor(kept.piece / r.board.cols) + 0.5);
+          if (kept && (!this.link || p === this.me)) v.note(kept.why === 'full' ? tr`That tray is full` : tr`Not ${NOT_NAMES[r.trays[kept.tray]?.kind ?? 'rest']}${kept.seconds ? tr` · −${-kept.seconds} seconds` : ''}`, c.x + (kept.piece % r.board.cols) + 0.5, c.y + Math.floor(kept.piece / r.board.cols) + 0.5);
           this.saw(ev);
           if (!ev.length || ev[0]!.type === 'back' || ev[0]!.type === 'twin') sounds.drop();
           return ev;
@@ -460,10 +461,10 @@ export class Session {
 export function whyNot(r: Round, p: number, c: Cluster | null, s: Session): string {
   if (!c || c.locked) return '';
   const d = r.spec.duo, other = s.handOf(c);
-  if (other) return `${s.names[other.p] ?? 'The other hand'} has it`;
-  if (d?.sorter !== undefined && d.sorter !== p) return 'Only pieces from the trays';
-  if (d?.sorter === p && c.members.some((q) => (r.resting.get(q) ?? -1) > r.elapsed)) return 'It rests a moment';
-  if (d?.reach) return 'Out of reach';
+  if (other) return tr`${s.names[other.p] ?? tr`The other hand`} has it`;
+  if (d?.sorter !== undefined && d.sorter !== p) return tr`Only pieces from the trays`;
+  if (d?.sorter === p && c.members.some((q) => (r.resting.get(q) ?? -1) > r.elapsed)) return tr`It rests a moment`;
+  if (d?.reach) return tr`Out of reach`;
   return '';
 }
 

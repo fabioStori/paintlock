@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readAll } from './lessons';
 import { ALL_BOSSES } from '../src/core/custom';
-import { cut } from './words';
+import { cut, english } from './words';
 
 test.describe.configure({ timeout: 420000 });
 const LARGEST = '{"lessons":false,"text":1.3,"marks":true}';
@@ -25,6 +25,7 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
       let list = await cut(page);
       // a slow engine may still be settling something: what's cut is what stays cut a moment later
       if (list.length) { await page.waitForTimeout(800); const again = await cut(page); list = list.filter((c) => again.includes(c)); }
+      list = list.concat(await english(page));
       for (const c of list) found.push(`${where}: ${c}`);
       if (list.length) await page.screenshot({ path: `test-results/sweep-${label}-${where.replace(/\W+/g, '-')}.png` });
     };

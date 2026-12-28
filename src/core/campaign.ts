@@ -1,4 +1,5 @@
 // A campaign: ten paintings from one box, three levels each, a shop after each painting, two covered canvases to choose from.
+import { tr } from '../i18n';
 import { collection, paintingsIn, themedWon } from './collections.ts';
 import type { Commission } from './mix.ts';
 import { CUTS, makeRng, type CutStyle } from './cut.ts';
@@ -67,7 +68,7 @@ export const STUDY = { less: 1, goal: 0.85, coins: 5 } as const;
 /** A Master copy asks a little less, for its lack of supplies. */
 export const COPY = { goal: 0.92 } as const;
 /** A new kind of canvas, said as its painting begins. */
-export const KIND_NEWS: Record<CanvasKind, string> = { study: 'A Study: a smaller canvas on shorter clocks', copy: 'A Master copy: no supplies and no helps', under: 'An Underpainting: pieces painted in for you as each level starts' };
+export const KIND_NEWS: Record<CanvasKind, string> = { study: tr`A Study: a smaller canvas on shorter clocks`, copy: tr`A Master copy: no supplies and no helps`, under: tr`An Underpainting: pieces painted in for you as each level starts` };
 /** An Underpainting: pieces painted in as each level starts; its goal a little lower, since fewer pieces are left to place (tools/canvas-check.mjs). */
 export const UNDER = { assist: 3, goal: 0.95 } as const;
 
@@ -425,7 +426,7 @@ export class Campaign {
   /** The collection's way, as the campaign begins, and in the Exhibition as each act begins. */
   wayNews(i = this.index): string[] {
     const way = this.trait(i), actStart = i === 0 || ACT_ENDS.includes(i - 1);
-    const seal = this.sealAt(i), sealed = seal && (i === 0 || !this.sealAt(i - 1)) ? [`Seal of ${collection(this.seal!).name}: ${seal.brief}`] : [];
+    const seal = this.sealAt(i), sealed = seal && (i === 0 || !this.sealAt(i - 1)) ? [tr`Seal of ${collection(this.seal!).name}: ${seal.brief}`] : [];
     return [...(way && (i === 0 || (this.rooms.length && actStart)) ? [`${way.name}: ${way.brief}`] : []), ...sealed];
   }
   /** What this painting brings in, one line each, for its opening. */
@@ -433,10 +434,10 @@ export class Campaign {
     return [
       ...this.wayNews(i),
       ...(i === this.index && this.phase === 'level' && this.canvas?.kind ? [KIND_NEWS[this.canvas.kind]] : []),
-      ...(i === TAUGHT.splash ? ['New: placing a 2×2 block makes a Splash'] : []),
-      ...(i === TAUGHT.swatch ? ['New: placing 5 or more at once makes a Swatch'] : []),
-      ...(on.has('commission') && i === IDEA_FROM.commission ? ['New: a patron may ask for a commission on one of the canvases'] : []),
-      ...TWISTS.filter((t) => on.has(t.id) && IDEA_FROM[t.id] === i).map((t) => `New idea: ${t.name}`),
+      ...(i === TAUGHT.splash ? [tr`New: placing a 2×2 block makes a Splash`] : []),
+      ...(i === TAUGHT.swatch ? [tr`New: placing 5 or more at once makes a Swatch`] : []),
+      ...(on.has('commission') && i === IDEA_FROM.commission ? [tr`New: a patron may ask for a commission on one of the canvases`] : []),
+      ...TWISTS.filter((t) => on.has(t.id) && IDEA_FROM[t.id] === i).map((t) => tr`New idea: ${t.name}`),
     ];
   }
   /** The first boss leaves the flow alone. */

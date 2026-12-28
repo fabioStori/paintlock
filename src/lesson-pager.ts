@@ -1,5 +1,6 @@
 // "How it works, in pictures" opens as a sheet that fits the screen, one lesson at a time,
 // instead of unfolding inside the card and making it scroll (14 Dec 2026: no scrolls anywhere).
+import { tr } from './i18n';
 
 /** Turns every folded picture lesson into a paged sheet when it opens. Call once. */
 export function startLessonPager(): void {
@@ -22,11 +23,11 @@ function open(d: HTMLDetailsElement): void {
     // the lessons move into a box on a dimmed backdrop; a press on the backdrop folds it
     const sheet = document.createElement('div'), box = document.createElement('div');
     sheet.className = 'sheet'; box.className = 'sheet-box';
-    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', d.querySelector('summary')?.textContent ?? 'How it works, in pictures');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', d.querySelector('summary')?.textContent ?? tr`How it works, in pictures`);
     box.append(...[...d.children].filter((c) => c.tagName !== 'SUMMARY'));
     const nav = document.createElement('div');
     nav.className = 'pager';
-    nav.innerHTML = `<button type="button" class="quiet" data-go="-1">Previous</button><span aria-live="polite"></span><button type="button" class="quiet" data-go="1">Next</button><button type="button" class="big-btn" data-go="0">Close</button>`;
+    nav.innerHTML = `<button type="button" class="quiet" data-go="-1">${tr`Previous`}</button><span aria-live="polite"></span><button type="button" class="quiet" data-go="1">${tr`Next`}</button><button type="button" class="big-btn" data-go="0">${tr`Close`}</button>`;
     box.append(nav); sheet.append(box); d.append(sheet);
     sheet.addEventListener('click', (e) => {
       if (e.target === sheet) { d.open = false; return; }
@@ -49,5 +50,5 @@ function show(d: HTMLDetailsElement, i: number): void {
   const [prev, count, next] = [...nav.children] as HTMLButtonElement[];
   prev!.disabled = k === 0;
   next!.disabled = k >= n - 1;
-  count!.textContent = n > 1 ? `${k + 1} of ${n}` : '';
+  count!.textContent = n > 1 ? tr`${k + 1} of ${n}` : '';
 }

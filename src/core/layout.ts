@@ -1,4 +1,5 @@
 // Which cells of the grid exist. A piece keeps the number row × cols + col even when the board has holes.
+import { tr } from '../i18n';
 export interface Layout {
   readonly rows: number;
   readonly cols: number;
@@ -33,7 +34,7 @@ export function makeLayout(rows: number, cols: number, mask: (r: number, c: numb
 }
 
 export type Shape = 'rect' | 'frame' | 'cross' | 'steps' | 'tondo' | 'arch' | 'fan' | 'lozenge' | 'triptych';
-export const SHAPE_NAMES: Record<Shape, string> = { rect: 'Rectangle', frame: 'Frame', cross: 'Cross', steps: 'Staircase', tondo: 'Tondo', arch: 'Arch', fan: 'Fan', lozenge: 'Lozenge', triptych: 'Triptych' };
+export const SHAPE_NAMES: Record<Shape, string> = { rect: tr`Rectangle`, frame: tr`Frame`, cross: tr`Cross`, steps: tr`Staircase`, tondo: tr`Tondo`, arch: tr`Arch`, fan: tr`Fan`, lozenge: tr`Lozenge`, triptych: tr`Triptych` };
 /** Odd boards in two sizes; `#` is a cell. */
 export const MASKS: Record<Exclude<Shape, 'rect'>, readonly [readonly string[], readonly string[]]> = {
   frame: [['######', '######', '##..##', '##..##', '######', '######'], ['########', '########', '##....##', '##....##', '##....##', '########', '########']],

@@ -1,5 +1,6 @@
 // A short walk through a busy screen: everything is dimmed but one part, with a line about it and Next. Used where a
 // screen has more to read than one look takes in, such as the shop the first time.
+import { tr } from './i18n';
 import { reveal } from './card-views';
 
 export interface Stop {
@@ -17,7 +18,7 @@ export function tour(stops: readonly Stop[], done?: () => void): () => void {
   const shown = stops.filter((s) => document.querySelector(s.at));
   if (!shown.length) { done?.(); return () => {}; }
   const root = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tour' }));
-  root.innerHTML = `<div class="hole"></div><div class="tip" role="dialog" aria-live="polite"><p></p><div class="row"><span class="dots"></span><button class="quiet" id="tour-skip">Skip</button><button class="big-btn" id="tour-next"></button></div></div>`;
+  root.innerHTML = `<div class="hole"></div><div class="tip" role="dialog" aria-live="polite"><p></p><div class="row"><span class="dots"></span><button class="quiet" id="tour-skip">${tr`Skip`}</button><button class="big-btn" id="tour-next"></button></div></div>`;
   const hole = root.querySelector<HTMLElement>('.hole')!, tip = root.querySelector<HTMLElement>('.tip')!, next = root.querySelector<HTMLButtonElement>('#tour-next')!;
   let i = 0, target: HTMLElement | null = null;
 
@@ -43,7 +44,7 @@ export function tour(stops: readonly Stop[], done?: () => void): () => void {
     target?.scrollIntoView({ block: 'center' });
     tip.querySelector('p')!.innerHTML = s.html;
     tip.querySelector('.dots')!.innerHTML = shown.map((_, k) => `<i class="${k < i ? 'past' : k === i ? 'now' : ''}"></i>`).join('');
-    next.textContent = i === shown.length - 1 ? 'Got it' : 'Next';
+    next.textContent = i === shown.length - 1 ? tr`Got it` : tr`Next`;
     place();
     root.classList.remove('on');
     void root.offsetWidth;

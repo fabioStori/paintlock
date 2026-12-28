@@ -40,6 +40,9 @@ jobs:
           - { project: safari, install: webkit, workers: 1, shard: 3/4, name: safari-3, only: '--grep-invert "words can be read in the"' }
           - { project: safari, install: webkit, workers: 1, shard: 4/4, name: safari-4, only: '--grep-invert "words can be read in the"' }
           - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-looks, only: tests/looks.e2e.ts }
+          # the walks through every screen, once more in Portuguese: nothing cut, nothing left in English
+          - { project: edge, install: msedge, workers: 1, shard: 1/1, name: edge-pt, only: tests/sweep.e2e.ts tests/comfort.e2e.ts, tongue: pt }
+          - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-pt, only: tests/sweep.e2e.ts tests/comfort.e2e.ts, tongue: pt }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -47,6 +50,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.install }}
       - run: npx playwright test ${{ matrix.only }} --project=${{ matrix.project }} --workers=${{ matrix.workers }} --shard=${{ matrix.shard }}
+        env: { TONGUE: '${{ matrix.tongue }}' }
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'results-${{ matrix.name }}', path: test-results, retention-days: 7 }

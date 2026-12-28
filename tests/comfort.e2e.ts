@@ -1,7 +1,7 @@
 // Comfort: the largest text and colour marks, with no words cut off anywhere.
 import { expect, test, type Page } from '@playwright/test';
 import { readAll } from './lessons';
-import { cut } from './words';
+import { cut, english } from './words';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
 const visit = async (_page: import('@playwright/test').Page, _sel?: string) => {};
 /** A painting of the tutorial, from the guide's Try it, opened from the menu (the museum's stool is gone, v0.106). */
@@ -42,7 +42,7 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
   test.use({ viewport: { width: w, height: h }, hasTouch: mobile, isMobile: mobile });
   test(`nothing is cut off on a ${label}`, async ({ page }) => {
     const found: string[] = [];
-    const look = async (where: string) => { await page.waitForTimeout(500); await settled(page); for (const c of await cut(page)) found.push(`${where}: ${c}`); await shot(page, `t-${label}-${where}`); };
+    const look = async (where: string) => { await page.waitForTimeout(500); await settled(page); for (const c of [...await cut(page), ...await english(page)]) found.push(`${where}: ${c}`); await shot(page, `t-${label}-${where}`); };
     const errors = await open(page);
     expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('19.5px');
     await look('menu');

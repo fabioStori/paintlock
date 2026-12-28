@@ -245,7 +245,7 @@ body.duo #boosters kbd { display: none; }
 #boosters .chip.chosen { outline: 3px solid #ffa24a; outline-offset: 2px; }
 /* The Hands do not see the finished painting. */
 body.blind #lid { visibility: hidden; }
-body.blind #reference::after { content: 'The Eyes can see it'; font-size: calc(13px * var(--ts, 1)); font-weight: 400; }
+body.blind #reference::after { content: var(--say-seen, 'The Eyes can see it'); font-size: calc(13px * var(--ts, 1)); font-weight: 400; }
 /* Two players: a name in its player's colour, and the pictures that teach a rule the first time it comes up. */
 .name-tag { background: var(--who); color: #14101f; border-radius: 5px; padding: 0 5px; white-space: nowrap; font-weight: 700; }
 .lesson { margin: 10px auto; max-width: 720px; text-align: left; }

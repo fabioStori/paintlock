@@ -131,8 +131,8 @@ body.tight .tip .who { display: block; }
 .chip.eye[aria-pressed="false"] { opacity: .55; }
 .chip.eye::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--eye); border: 2px solid var(--ink); }
 .chip.eye[aria-pressed="false"]::after { background: none; }
-#curios::before, #boosters::before { content: 'Always on'; position: absolute; left: 2px; top: 0; font-size: calc(12px * var(--ts, 1)); line-height: 1; white-space: nowrap; color: var(--on-ground); text-shadow: 0 0 4px var(--ground), 0 0 4px var(--ground), 0 0 8px var(--ground); }
-#boosters::before { content: 'One use'; left: auto; right: 2px; }
+#curios::before, #boosters::before { content: var(--say-on, 'Always on'); position: absolute; left: 2px; top: 0; font-size: calc(12px * var(--ts, 1)); line-height: 1; white-space: nowrap; color: var(--on-ground); text-shadow: 0 0 4px var(--ground), 0 0 4px var(--ground), 0 0 8px var(--ground); }
+#boosters::before { content: var(--say-once, 'One use'); left: auto; right: 2px; }
 
 /* Floating words */
 #words { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }

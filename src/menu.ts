@@ -2,6 +2,7 @@
 // The painting on the easel fills the hero, half painted and half still its underdrawing; the campaign is the big button.
 // Then the other ways to play, your progress, and a quiet row for the rest. One grid exactly the screen's size: nothing scrolls.
 // (16 Dec 2026: the museum around it was put away to focus on the core game; it is kept on the feature/museum branch.)
+import { lang, LANGS, setLang, tr } from './i18n';
 import '@fontsource/cormorant-garamond/latin-600.css';
 import '@fontsource/cormorant-garamond/latin-700.css';
 import '@fontsource/cormorant-garamond/latin-700-italic.css';
@@ -18,8 +19,9 @@ export interface MenuFacts {
   /** The painting on the easel, if any. */
   art: Art | undefined;
   base: string;
-  /** The campaign's short words: "Continue · 3 of 10" or "Start a campaign". */
+  /** The painting a saved campaign is at: "3 of 10"; empty when there is none. */
   campaign: string;
+  /** What is best or running in each, or nothing yet. */
   daily: string;
   arcade: string;
   /** The line under the progress button: "Paintbox 4 of 30 · Step 2 of 8". */
@@ -44,42 +46,41 @@ const ICON = {
   ...WAY_ICONS,
   duo: '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c1-3 3-4 5-4s4 1 5 4M11 19c1-3 3-4 5-4s4 1 5 4"/></svg>',
   progress: '<svg viewBox="0 0 24 24"><path d="M4 20h16M6 20v-5M10 20V11M14 20V8M18 20V4"/></svg>',
+  lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg>',
 } as const;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-/** "Daily · best 1,240" → "Best 1,240": the mode's name is already on the button. */
-const after = (note: string, fallback: string) => { const s = note.split(' · ').slice(1).join(' · '); return s ? s[0]!.toUpperCase() + s.slice(1) : fallback; };
 
 export function menuHtml(f: MenuFacts): string {
-  const going = f.campaign.startsWith('Continue');
+  const going = !!f.campaign, other = LANGS.find(([id]) => id !== lang)!;
   const pic = f.art ? `${f.base}${f.art.file}` : '';
   const way = (id: string, icon: keyof typeof ICON, name: string, sub: string, cls = '') => {
     // a way still closed is a plain line on how it opens, not a button (v0.107)
     const shut = f.closed[id as keyof MenuFacts['closed']];
     if (shut) return `<div class="home-way closed" id="${id}-closed" role="note">${ICON[icon]}<span><b>${name}</b><small>${esc(shut)}</small></span></div>`;
-    const fresh = f.fresh.includes(id) ? '<i class="home-new">New</i>' : '';
+    const fresh = f.fresh.includes(id) ? `<i class="home-new">${tr`New`}</i>` : '';
     return `<button class="home-way${cls}" id="${id}">${ICON[icon]}<span><b>${name}${fresh}</b><small>${esc(sub)}</small></span></button>`;
   };
-  return `<div class="home-top"><div><h1 class="home-title">Paintlock</h1><p class="home-sub">${f.hung} of ${f.of} paintings hung</p></div>
-      <button class="quiet home-news" id="patches">News${f.news ? '<i class="home-new">New</i>' : ''}</button></div>
-    <section class="home-hero" aria-label="The campaign">
+  return `<div class="home-top"><div><h1 class="home-title">${tr`Paintlock`}</h1><p class="home-sub">${tr`${f.hung} of ${f.of} paintings hung`}</p></div>
+      <div class="home-corner"><button class="quiet home-lang" id="lang" lang="${other[2]}" title="${other[1]}" aria-label="${other[1]}">${ICON.lang}<span class="long">${other[3]}</span><span class="brief" aria-hidden="true">${other[0].toUpperCase()}</span></button><button class="quiet home-news" id="patches">${tr`News`}${f.news ? `<i class="home-new">${tr`New`}</i>` : ''}</button></div></div>
+    <section class="home-hero" aria-label="${tr`The campaign`}">
       <div class="home-canvas">${pic ? `<div class="home-art"><img src="${pic}" alt="" draggable="false"><img class="under" src="${pic}" alt="" draggable="false"></div>` : ''}</div>
-      <div class="home-foot"><div><span class="home-kicker">${esc(going ? `Campaign · painting ${f.campaign.replace(/^Continue · /, '')}` : 'Campaign · ten paintings')}</span>
-        ${f.art ? `<h2>On the easel: ${esc(f.art.title)}${f.art.artist ? ` <span>· ${esc(f.art.artist)}</span>` : ''}</h2>` : ''}</div>
-        <button class="big-btn home-go" id="campaign">${ICON.play}${going ? 'Continue the campaign' : 'Start the campaign'}</button></div>
+      <div class="home-foot"><div><span class="home-kicker">${esc(going ? tr`Campaign · painting ${f.campaign}` : tr`Campaign · ten paintings`)}</span>
+        ${f.art ? `<h2>${tr`On the easel: ${esc(f.art.title)}${f.art.artist ? ` <span>· ${esc(f.art.artist)}</span>` : ''}`}</h2>` : ''}</div>
+        <button class="big-btn home-go" id="campaign">${ICON.play}${going ? tr`Continue the campaign` : tr`Start the campaign`}</button></div>
     </section>
-    <nav class="home-ways" aria-label="Ways to play">
-      ${way('daily', 'daily', 'Daily', after(f.daily, 'A painting a day'))}
-      ${way('arcade', 'arcade', 'Arcade', after(f.arcade, 'Quick rounds'))}
-      ${way('duo', 'duo', 'With a friend', 'Two players')}
-      ${way('custom', 'custom', 'Custom', 'Your own rules')}
+    <nav class="home-ways" aria-label="${tr`Ways to play`}">
+      ${way('daily', 'daily', tr`Daily`, f.daily || tr`A painting a day`)}
+      ${way('arcade', 'arcade', tr`Arcade`, f.arcade || tr`Quick rounds`)}
+      ${way('duo', 'duo', tr`With a friend`, tr`Two players`)}
+      ${way('custom', 'custom', tr`Custom`, tr`Your own rules`)}
     </nav>
-    ${way('ledger', 'progress', 'Your progress', f.progress, ' home-visit')}
+    ${way('ledger', 'progress', tr`Your progress`, f.progress, ' home-visit')}
     <div class="home-more">
-      <button class="quiet" id="hall">Gallery</button>
-      <button class="quiet" id="looks">Looks</button>
-      <button class="quiet" data-guide>Guide</button>
-      <button class="quiet" id="prefs">Settings</button>
+      <button class="quiet" id="hall">${tr`Gallery`}</button>
+      <button class="quiet" id="looks">${tr`Looks`}</button>
+      <button class="quiet" data-guide>${tr`Guide`}</button>
+      <button class="quiet" id="prefs">${tr`Settings`}</button>
     </div>`;
 }
 
@@ -161,6 +162,7 @@ export class Menu {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b || this.root?.inert) return;
     if (b.matches('[data-guide]')) { this.host.go('guide'); return; }
+    if (b.id === 'lang') { setLang(lang === 'en' ? 'pt' : 'en'); return; }
     if (!WAYS.has(b.id)) return;
     sounds.pick();
     this.host.go(b.id as MenuWay);

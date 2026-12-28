@@ -1,5 +1,6 @@
 // Mixing paintings: a patron's commission, a part of this painting from another one. Pure rules, no DOM.
 // A sky takes the place of a sky, a green field of a green field, a whole face of a whole face: the other painting's part is moved and scaled onto this one's.
+import { tr } from '../i18n';
 import { LEAST_CELLS } from './living.ts';
 import type { Layout } from './layout.ts';
 import { AREAS, PARTS, type Area, type Box, type Part, type Parts, type Thing } from './marks.ts';
@@ -15,13 +16,13 @@ export interface Commission { from: string; area: Part; prize: number }
 export const isPart = (k: unknown): k is Part => PARTS.includes(k as Part);
 
 export const KIND_WORDS: Record<Part, { the: string; a: string }> = {
-  sky: { the: 'The sky', a: 'a sky' },
-  water: { the: 'The water', a: 'water' },
-  field: { the: 'The green fields', a: 'green fields' },
-  gold: { the: 'The golden fields', a: 'golden fields' },
-  tree: { the: 'The trees', a: 'trees' },
-  figure: { the: 'The figures', a: 'figures' },
-  face: { the: 'The faces', a: 'faces' },
+  sky: { the: tr`The sky`, a: tr`a sky` },
+  water: { the: tr`The water`, a: tr`water` },
+  field: { the: tr`The green fields`, a: tr`green fields` },
+  gold: { the: tr`The golden fields`, a: tr`golden fields` },
+  tree: { the: tr`The trees`, a: tr`trees` },
+  figure: { the: tr`The figures`, a: tr`figures` },
+  face: { the: tr`The faces`, a: tr`faces` },
 };
 
 /** A piece of another painting set into this one: that painting is drawn so its box `from` lands on `to`, seen only through these cells. */

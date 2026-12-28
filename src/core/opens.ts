@@ -1,6 +1,7 @@
 // What opens as you play (v0.107): the ways to play beside the campaign open one at a time, each by any of a few deeds,
 // so a new player meets one thing at a time (PLAN §3.4b). Players from before keep everything open.
 // Since v0.109 the collections and the shop's schools open too, by a choice after each campaign.
+import { plural, tr } from '../i18n';
 import { COLLECTIONS } from './collections.ts';
 import { makeRng } from './cut.ts';
 import { CURIO_SHELVES, SHELVES, type ShelfId } from './items.ts';
@@ -32,16 +33,15 @@ export interface Opening {
   routes: readonly Route[];
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const hang: Route = { text: (n) => (n === 1 ? 'Hang a painting' : `Hang ${n} paintings`), need: 1, count: (d) => d.hung };
-const boss: Route = { text: (n) => (n === 1 ? 'Beat a boss' : `Beat ${n} bosses`), need: 1, count: (d) => d.bosses };
-const ended = (need: number): Route => ({ text: (n) => `End ${plural(n, 'campaign')}, won or lost`, need, count: (d) => d.ended });
-const won: Route = { text: () => 'Win a campaign', need: 1, count: (d) => d.won };
+const hang: Route = { text: (n) => (n === 1 ? tr`Hang a painting` : tr`Hang ${n} paintings`), need: 1, count: (d) => d.hung };
+const boss: Route = { text: (n) => (n === 1 ? tr`Beat a boss` : tr`Beat ${n} bosses`), need: 1, count: (d) => d.bosses };
+const ended = (need: number): Route => ({ text: (n) => tr`End ${plural(n, 'campaign')}, won or lost`, need, count: (d) => d.ended });
+const won: Route = { text: () => tr`Win a campaign`, need: 1, count: (d) => d.won };
 
 export const OPENINGS: readonly Opening[] = [
-  { id: 'daily', name: 'The daily', what: 'One painting a day, the same for everyone, with your best score kept', short: 'Opens: a painting hung', routes: [hang] },
-  { id: 'arcade', name: 'Arcade', what: 'Quick rounds, one painting each, as far as you can go', short: 'Opens: a boss or 2 campaigns', routes: [boss, ended(2)] },
-  { id: 'custom', name: 'Custom', what: 'One painting with your own rules: its size, clock, goal and boss', short: 'Opens: a win or 3 campaigns', routes: [won, ended(3)] },
+  { id: 'daily', name: tr`The daily`, what: tr`One painting a day, the same for everyone, with your best score kept`, short: tr`Opens: a painting hung`, routes: [hang] },
+  { id: 'arcade', name: tr`Arcade`, what: tr`Quick rounds, one painting each, as far as you can go`, short: tr`Opens: a boss or 2 campaigns`, routes: [boss, ended(2)] },
+  { id: 'custom', name: tr`Custom`, what: tr`One painting with your own rules: its size, clock, goal and boss`, short: tr`Opens: a win or 3 campaigns`, routes: [won, ended(3)] },
 ];
 export const openingOf = (id: string): Opening | undefined => OPENINGS.find((o) => o.id === id);
 
@@ -52,9 +52,9 @@ export interface Choosable { id: string; kind: 'collection' | 'school' | 'canvas
 export const CHOOSABLE: readonly Choosable[] = [
   ...COLLECTIONS.filter((c) => c.tag).map((c): Choosable => ({ id: `collection:${c.id}`, kind: 'collection', key: c.id, name: c.name, text: c.text })),
   ...CURIO_SHELVES.map((s): Choosable => ({ id: `school:${s}`, kind: 'school', key: s, name: SHELVES[s].name, text: SHELVES[s].text })),
-  { id: 'canvas:study', kind: 'canvas', key: 'study', name: 'The Study', text: 'A smaller canvas on shorter clocks, with coins for its prize' },
-  { id: 'canvas:copy', kind: 'canvas', key: 'copy', name: 'The Master copy', text: 'No supplies and no helps, with a tool for its prize' },
-  { id: 'canvas:under', kind: 'canvas', key: 'under', name: 'The Underpainting', text: 'Pieces painted in for you as each level starts' },
+  { id: 'canvas:study', kind: 'canvas', key: 'study', name: tr`The Study`, text: tr`A smaller canvas on shorter clocks, with coins for its prize` },
+  { id: 'canvas:copy', kind: 'canvas', key: 'copy', name: tr`The Master copy`, text: tr`No supplies and no helps, with a tool for its prize` },
+  { id: 'canvas:under', kind: 'canvas', key: 'under', name: tr`The Underpainting`, text: tr`Pieces painted in for you as each level starts` },
 ];
 export const choosableOf = (id: string): Choosable | undefined => CHOOSABLE.find((c) => c.id === id);
 /** Open from the start for a new player: the whole gallery and two collections, and the four schools the shop has from the first painting. */
@@ -94,7 +94,7 @@ export function nextToOpen(d: Deeds, opened: Opened, n = 3): Toward[] {
     .slice(0, n);
 }
 /** "Beat a boss, or end 2 campaigns, won or lost": how it opens, in a line. */
-export const howItOpens = (o: Opening): string => o.routes.map((r, i) => (i ? r.text(r.need).replace(/^./, (c) => c.toLowerCase()) : r.text(r.need))).join(', or ');
+export const howItOpens = (o: Opening): string => o.routes.map((r, i) => (i ? r.text(r.need).replace(/^./, (c) => c.toLowerCase()) : r.text(r.need))).join(tr`, or `);
 
 /** A stored value read safely: 'all', or the ids of openings. */
 export function readOpened(v: unknown): Opened | null {

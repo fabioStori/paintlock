@@ -1,14 +1,15 @@
 // The painting comes alive: parts of a painting that help once they are finished.
+import { tr } from '../i18n';
 import type { Part } from './marks.ts';
 
 export type Kind = 'sky' | 'water' | 'greenery' | 'figures';
 export const KINDS: Kind[] = ['figures', 'greenery', 'sky', 'water'];
 /** What each part does once it is finished, for the rest of the level. */
 export const ALIVE: Record<Kind, { name: string; text: string }> = {
-  sky: { name: 'The sky clears', text: '+8 seconds' },
-  water: { name: 'The water flows', text: '2 loose pieces float home' },
-  greenery: { name: 'The leaves grow', text: '+15 paint for each piece placed' },
-  figures: { name: 'The figures stir', text: '+1 multiplier' },
+  sky: { name: tr`The sky clears`, text: tr`+8 seconds` },
+  water: { name: tr`The water flows`, text: tr`2 loose pieces float home` },
+  greenery: { name: tr`The leaves grow`, text: tr`+15 paint for each piece placed` },
+  figures: { name: tr`The figures stir`, text: tr`+1 multiplier` },
 };
 export const SKY_SECONDS = 8, FLOATS = 2, FLOAT_PAINT = 10, LEAF_PAINT = 15;
 /** Fewer cells than this make no part. */

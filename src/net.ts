@@ -1,6 +1,7 @@
 // Two devices playing together: a room code, and messages between the host and the guest.
 // Over the internet the browsers talk to each other directly (WebRTC); a public broker only introduces them.
 // Two tabs of one browser can also meet without any network, which the tests use.
+import { tr } from './i18n';
 
 export interface Link {
   send(msg: unknown): void;
@@ -85,11 +86,11 @@ type PeerLib = typeof import('peerjs');
 let lib: Promise<PeerLib> | null = null;
 const peerjs = () => (lib ??= import('peerjs'));
 const ERRORS: Record<string, string> = {
-  'peer-unavailable': 'No game with that code. Check the letters, or ask for a new code',
-  network: 'Could not reach the server that introduces the two devices',
-  'server-error': 'Could not reach the server that introduces the two devices',
-  'browser-incompatible': 'This browser cannot play with another device',
-  'unavailable-id': 'That code is taken',
+  'peer-unavailable': tr`No game with that code. Check the letters, or ask for a new code`,
+  network: tr`Could not reach the server that introduces the two devices`,
+  'server-error': tr`Could not reach the server that introduces the two devices`,
+  'browser-incompatible': tr`This browser cannot play with another device`,
+  'unavailable-id': tr`That code is taken`,
 };
 /** Messages longer than this go in parts: the connection drops long ones. */
 const PART = 4000;

@@ -1,4 +1,5 @@
 // The campaign for two: what each painting asks of the pair, who does what, and who painted what.
+import { list, plural, tr } from '../i18n';
 import { KINDS, type Kind } from './living.ts';
 import type { Layout } from './layout.ts';
 import type { BossRules } from './items.ts';
@@ -19,13 +20,13 @@ export interface ChallengeInfo {
   two?: boolean;
 }
 export const CHALLENGES: Record<Challenge, ChallengeInfo> = {
-  halves: { name: 'Halves', goal: 1.8, bossGoal: 1.6, boss: 'corners', from: 1 },
-  reach: { name: 'Reach', goal: 1.15, bossGoal: 1.05, boss: 'line', from: 1 },
-  briefs: { name: 'Briefs', goal: 1.5, bossGoal: 1.4, boss: 'back-to-back', from: 1 },
-  relay: { name: 'Sort and fit', goal: 1.4, bossGoal: 1.3, boss: 'by-place', from: 2 },
-  warden: { name: 'Builder and Warden', goal: 1.35, bossGoal: 1.3, boss: 'magpies', from: 2 },
-  sweep: { name: 'Varnishing', goal: 1.5, bossGoal: 1.45, boss: 'exhibition', from: 2 },
-  eyes: { name: 'Eyes and Hands', goal: 1.25, bossGoal: 1.2, boss: 'eyes', from: 2, two: true },
+  halves: { name: tr`Halves`, goal: 1.8, bossGoal: 1.6, boss: 'corners', from: 1 },
+  reach: { name: tr`Reach`, goal: 1.15, bossGoal: 1.05, boss: 'line', from: 1 },
+  briefs: { name: tr`Briefs`, goal: 1.5, bossGoal: 1.4, boss: 'back-to-back', from: 1 },
+  relay: { name: tr`Sort and fit`, goal: 1.4, bossGoal: 1.3, boss: 'by-place', from: 2 },
+  warden: { name: tr`Builder and Warden`, goal: 1.35, bossGoal: 1.3, boss: 'magpies', from: 2 },
+  sweep: { name: tr`Varnishing`, goal: 1.5, bossGoal: 1.45, boss: 'exhibition', from: 2 },
+  eyes: { name: tr`Eyes and Hands`, goal: 1.25, bossGoal: 1.2, boss: 'eyes', from: 2, two: true },
 };
 export const isChallenge = (x: unknown): x is Challenge => typeof x === 'string' && Object.hasOwn(CHALLENGES, x);
 /** Three different challenges, one an act: the first from those easiest to learn, the second from the others. */
@@ -40,7 +41,7 @@ export function drawActs(rng: () => number, oneScreen = false): Challenge[] {
 export const DUO_TWISTS: readonly TwistId[] = ['commission'];
 export const PLAYER_COLOURS = [0x5aa9ff, 0xffa24a] as const;
 export const PLAYER_CSS = ['#5aa9ff', '#ffa24a'] as const;
-export const DEFAULT_NAMES = ['Player 1', 'Player 2'] as const;
+export const DEFAULT_NAMES = [tr`Player 1`, tr`Player 2`] as const;
 
 /** A painting of the campaign for two, as its rules need it. */
 export interface DuoAt {
@@ -90,18 +91,18 @@ export function duoRules(at: DuoAt, layout: Layout): Pick<RoundSpec, 'duo' | 'br
 }
 
 /** With colour marks the second player's side is outlined in dashes: said where its colour is. */
-const dashedWhere = (lines: string[], marks: boolean): string[] => (marks ? lines.map((l) => l.replace(/\borange (corners|ones)\b/, 'orange $1, dashed').replace(/\bin orange\b/, 'in orange dashes')) : lines);
+const dashedWhere = (lines: string[], marks: boolean): string[] => (marks ? lines.map((l) => l.replace(/\borange (corners|ones)\b/, 'orange $1, dashed').replace(/\bin orange\b/, 'in orange dashes').replace(/\bcantos laranja\b/, 'cantos laranja, tracejados').replace(/\bem laranja\b/, 'em laranja, com traços')) : lines);
 /** What a painting asks of the pair, a line each, with their names. `marks`: colour marks are on. */
 export function challengeLines(at: DuoAt, names: readonly string[], marks = false): string[] {
   const { i, swap } = at, a = names[leadAt(i, swap)]!, b = names[1 - leadAt(i, swap)]!, l = names[firstAt(swap)]!, r = names[1 - firstAt(swap)]!;
   const lines: Record<Challenge, string> = {
-    halves: `${names[firstAt(swap)]} has the two blue corners, ${names[1 - firstAt(swap)]} the two orange ones. Pieces you place in your own corners pay up to double${twisted(at, 'halves') ? '. At each new level the corners change hands' : ''}`,
-    relay: twisted(at, 'relay') ? `${a} files loose pieces in three trays, one for each third of the canvas: left, centre and right. A piece in the wrong tray costs 2 seconds. ${b} places only pieces from the trays` : `${a} files loose pieces in the trays beside the canvas, by part of the painting, edges or place; each level says how. ${a} can’t place any. ${b} places only pieces from the trays. Placing one within 2 seconds of its filing adds flow`,
-    reach: `${l} works the left side, outlined in ${swap ? 'orange' : 'blue'}, ${r} the right, in ${swap ? 'blue' : 'orange'}. No hand crosses the middle line, so leave pieces near it for the other${twisted(at, 'reach') ? '. At each new level the line moves: a third of the way across, then half way, then two thirds' : ''}`,
-    briefs: twisted(at, 'briefs') ? 'One brief after another, each with its own short clock. Each one met pays points and 5 seconds; each one missed costs 5 seconds' : 'Now and then a side goal with its own short clock. Each one met pays points and 5 seconds; a missed one costs nothing',
-    sweep: twisted(at, 'sweep') ? 'Two varnish lines cross the canvas each level, one from each side, meeting in the middle. Empty places they pass go grey for good' : 'Part way through each level, a varnish line crosses the canvas from left to right. Empty places it passes go grey for good',
-    eyes: at.boss ? `Only ${a} sees the painting and carries the lamp that lights the room. ${b} moves the pieces, seeing them only where the lamp shines` : `Only ${a} sees the painting, and points with a lamp to show where pieces go. ${b} moves the pieces`,
-    warden: `A magpie takes a loose piece every ${at.boss ? 5 : magpieWait(at.strength)} seconds. ${a} taps up to 3 groups to pin them out of its reach, and places none. ${b} builds`,
+    halves: tr`${names[firstAt(swap)]} has the two blue corners, ${names[1 - firstAt(swap)]} the two orange ones. Pieces you place in your own corners pay up to double${twisted(at, 'halves') ? tr`. At each new level the corners change hands` : ''}`,
+    relay: twisted(at, 'relay') ? tr`${a} files loose pieces in three trays, one for each third of the canvas: left, centre and right. A piece in the wrong tray costs 2 seconds. ${b} places only pieces from the trays` : tr`${a} files loose pieces in the trays beside the canvas, by part of the painting, edges or place; each level says how. ${a} can’t place any. ${b} places only pieces from the trays. Placing one within 2 seconds of its filing adds flow`,
+    reach: tr`${l} works the left side, outlined in ${swap ? tr`orange` : tr`blue`}, ${r} the right, in ${swap ? tr`blue` : tr`orange`}. No hand crosses the middle line, so leave pieces near it for the other${twisted(at, 'reach') ? tr`. At each new level the line moves: a third of the way across, then half way, then two thirds` : ''}`,
+    briefs: twisted(at, 'briefs') ? tr`One brief after another, each with its own short clock. Each one met pays points and 5 seconds; each one missed costs 5 seconds` : tr`Now and then a side goal with its own short clock. Each one met pays points and 5 seconds; a missed one costs nothing`,
+    sweep: twisted(at, 'sweep') ? tr`Two varnish lines cross the canvas each level, one from each side, meeting in the middle. Empty places they pass go grey for good` : tr`Part way through each level, a varnish line crosses the canvas from left to right. Empty places it passes go grey for good`,
+    eyes: at.boss ? tr`Only ${a} sees the painting and carries the lamp that lights the room. ${b} moves the pieces, seeing them only where the lamp shines` : tr`Only ${a} sees the painting, and points with a lamp to show where pieces go. ${b} moves the pieces`,
+    warden: tr`A magpie takes a loose piece every ${at.boss ? 5 : magpieWait(at.strength)} seconds. ${a} taps up to 3 groups to pin them out of its reach, and places none. ${b} builds`,
   };
   return dashedWhere(at.challenges.map((c) => lines[c]), marks);
 }
@@ -110,13 +111,13 @@ export function challengeLines(at: DuoAt, names: readonly string[], marks = fals
 export function roleLines(at: DuoAt, names: readonly string[], marks = false): string[] {
   const { i, swap } = at, a = names[leadAt(i, swap)]!, b = names[1 - leadAt(i, swap)]!, l = names[firstAt(swap)]!, r = names[1 - firstAt(swap)]!;
   const lines: Record<Challenge, string> = {
-    halves: `${names[firstAt(swap)]}: blue corners · ${names[1 - firstAt(swap)]}: orange corners`,
-    relay: `${a} sorts · ${b} fits`,
-    reach: `${l}: left side · ${r}: right side`,
-    briefs: twisted(at, 'briefs') ? 'Briefs back to back: a missed one costs 5 seconds' : 'Briefs: side goals for points and time',
-    sweep: twisted(at, 'sweep') ? 'Two varnish lines cross each level' : 'A varnish line crosses each level',
-    eyes: `${a}: Eyes · ${b}: Hands`,
-    warden: `${a}: Warden · ${b}: Builder`,
+    halves: tr`${names[firstAt(swap)]}: blue corners · ${names[1 - firstAt(swap)]}: orange corners`,
+    relay: tr`${a} sorts · ${b} fits`,
+    reach: tr`${l}: left side · ${r}: right side`,
+    briefs: twisted(at, 'briefs') ? tr`Briefs back to back: a missed one costs 5 seconds` : tr`Briefs: side goals for points and time`,
+    sweep: twisted(at, 'sweep') ? tr`Two varnish lines cross each level` : tr`A varnish line crosses each level`,
+    eyes: tr`${a}: Eyes · ${b}: Hands`,
+    warden: tr`${a}: Warden · ${b}: Builder`,
   };
   return dashedWhere(at.challenges.map((c) => lines[c]), marks);
 }
@@ -125,7 +126,7 @@ export function roleLines(at: DuoAt, names: readonly string[], marks = false): s
 export const CHALLENGE_NAMES: Record<Challenge, string> = Object.fromEntries(Object.entries(CHALLENGES).map(([k, v]) => [k, v.name])) as Record<Challenge, string>;
 /** Short names of what a painting asks, for a door. */
 export function challengeNames(at: Pick<DuoAt, 'challenges'>): string {
-  return at.challenges.map((c) => CHALLENGE_NAMES[c]).join(' and ');
+  return list(at.challenges.map((c) => CHALLENGE_NAMES[c]));
 }
 
 /** For the plaque, by player: pieces of each part, in all, the biggest group, and mistakes. */
@@ -140,10 +141,10 @@ export function creditLine(credits: Credits, names: readonly string[]): string {
     const p = a > b ? 0 : 1;
     by.set(p, [...(by.get(p) ?? []), k]);
   }
-  const said = [0, 1].filter((p) => by.has(p)).map((p) => `${list(by.get(p)!.map((k) => PART_NAMES[k]))} by ${names[p]}`);
+  const said = [0, 1].filter((p) => by.has(p)).map((p) => tr`${list(by.get(p)!.map((k) => PART_NAMES[k]))} by ${names[p]}`);
   if (said.length) return cap(said.join(', '));
   const all = [credits[0]?.all ?? 0, credits[1]?.all ?? 0], more = all[0]! > all[1]! ? 0 : 1;
-  return all[0] === all[1] ? `Painted by ${names[0]} and ${names[1]}, piece for piece` : `Painted by ${names[more]}, with ${names[1 - more]}`;
+  return all[0] === all[1] ? tr`Painted by ${names[0]} and ${names[1]}, piece for piece` : tr`Painted by ${names[more]}, with ${names[1 - more]}`;
 }
 
 /** Small honours for the plaque, one per player at most. */
@@ -152,11 +153,11 @@ export function awards(credits: Credits, names: readonly string[]): string[] {
   const most = n(0, 'all') === n(1, 'all') ? -1 : n(0, 'all') > n(1, 'all') ? 0 : 1;
   const best = n(0, 'best') === n(1, 'best') ? -1 : n(0, 'best') > n(1, 'best') ? 0 : 1;
   const steady = n(0, 'slips') === n(1, 'slips') ? -1 : n(0, 'slips') < n(1, 'slips') ? 0 : 1;
-  if (most >= 0) out.push(`Busiest brush: ${names[most]} (${n(most, 'all')} ${n(most, 'all') === 1 ? 'piece' : 'pieces'})`);
-  if (best >= 0 && best !== most) out.push(`Biggest group: ${names[best]} (${n(best, 'best')} at once)`);
-  if (steady >= 0 && steady !== most && steady !== best) out.push(`Steadiest hand: ${names[steady]}`);
+  if (most >= 0) out.push(tr`Busiest brush: ${names[most]} (${plural(n(most, 'all'), 'piece')})`);
+  if (best >= 0 && best !== most) out.push(tr`Biggest group: ${names[best]} (${n(best, 'best')} at once)`);
+  if (steady >= 0 && steady !== most && steady !== best) out.push(tr`Steadiest hand: ${names[steady]}`);
   return out;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-function list(xs: readonly string[]): string { return xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`; }
+

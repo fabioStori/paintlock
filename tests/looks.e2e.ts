@@ -129,8 +129,11 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
   };
   /** Reads the screen as it stands, and each part of a card in parts. */
   const read = async (page: Page, where: string, must: string[] = []) => {
-    if (must.length) await page.waitForFunction(() => document.getElementById('tipbox')!.hidden, null, { timeout: 20_000 }).catch(() => {}); // on a phone a tip lies over the score for a few seconds
     await settled(page);
+    if (must.length) { // on a phone a tip lies over the score for a few seconds, and a slow computer gets one of its own: it is read, then put away
+      if (await page.locator('#tipbox').isVisible()) for (const f of await faint(page, `${where}, with a tip`)) found.add(f);
+      await page.addStyleTag({ content: '#tipbox { display: none !important; }' });
+    }
     const tabs = await page.locator('#card [data-to-view]:visible').evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.toView!));
     if (!tabs.length) for (const f of await faint(page, where, must)) found.add(f);
     for (const t of tabs) { await page.click(`#card [data-to-view="${t}"]`); for (const f of await faint(page, `${where}, ${t}`)) found.add(f); }

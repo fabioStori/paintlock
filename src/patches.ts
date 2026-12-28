@@ -3,6 +3,16 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.121', date: '28 December 2026', title: 'The game in Portuguese',
+    notes: [
+      'Paintlock can be played in Brazilian Portuguese, all of it: the menu, the tutorial, the campaign and its shop, Arcade, the daily, games for two, the guide, and the names and wall labels of all 104 paintings.',
+      'A button at the top of the menu changes the language, and so does Settings when you open it from the menu. The game remembers your choice.',
+      'On a first visit the game follows your browser: one set to Portuguese opens the game in Portuguese.',
+      'Two players on two devices can each play in their own language.',
+      'These notes stay in English.',
+    ],
+  },
+  {
     version: 'v0.120', date: '27 December 2026', title: 'Every look can be read',
     notes: [
       'In the Van Gogh look, the menu, the lines under each canvas, the prizes and the settings’ buttons had words almost the colour of what is behind them. They now stand out, and a switch that is off no longer looks on.',

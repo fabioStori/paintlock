@@ -8,9 +8,10 @@ export default defineConfig({
   testDir: 'tests', testMatch: '*.e2e.ts', fullyParallel: true, workers: 4, timeout: 60000,
   // On GitHub a shared machine runs them: a test that fails on load alone gets two more tries.
   retries: process.env.CI ? 2 : 0,
+  // TONGUE=pt plays the game in Portuguese: the sweep and the comfort walks run in both languages.
   // Every way to play starts open (v0.107), as for a player from before; the tests of what opens as you play clear it.
   use: { headless: true, baseURL: `http://localhost:${port}`, viewport: { width: 1280, height: 800 },
-    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: 'paintlock.opened', value: '"all"' }] }] } },
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: 'paintlock.opened', value: '"all"' }, ...(process.env.TONGUE ? [{ name: 'paintlock.lang', value: process.env.TONGUE }] : [])] }] } },
   projects: [
     { name: 'edge', use: { channel: 'msedge' } },
     { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },

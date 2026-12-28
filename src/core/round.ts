@@ -1,4 +1,5 @@
 // One timed round. Pure rules: no DOM, no Pixi, time only advances through tick().
+import { tr } from '../i18n';
 import { HELP_SPARES } from './difficulty.ts';
 import { ALIKE, closest, difference, mostAlike } from './alike.ts';
 import { ClusterTable, type Cluster } from './clusters.ts';
@@ -161,15 +162,15 @@ export interface DuoSpec {
 }
 /** A side goal against the clock. */
 export interface Brief { kind: 'place' | 'edge' | 'part' | 'group' | 'clean'; need: number; got: number; time: number; left: number; part?: Kind }
-export const PART_NAMES: Record<Kind, string> = { sky: 'the sky', water: 'the water', greenery: 'the greenery', figures: 'the figures' };
+export const PART_NAMES: Record<Kind, string> = { sky: tr`the sky`, water: tr`the water`, greenery: tr`the greenery`, figures: tr`the figures` };
 /** What a brief asks, in a few words. */
 export function briefText(b: Brief): string {
   switch (b.kind) {
-    case 'place': return `Place ${b.need} pieces`;
-    case 'edge': return `Place ${b.need} edge pieces`;
-    case 'part': return `Place ${b.need} pieces of ${PART_NAMES[b.part!]}`;
-    case 'group': return `Place a group of ${b.need} at once`;
-    case 'clean': return `No mistakes for ${b.time} seconds`;
+    case 'place': return tr`Place ${b.need} pieces`;
+    case 'edge': return tr`Place ${b.need} edge pieces`;
+    case 'part': return tr`Place ${b.need} pieces of ${PART_NAMES[b.part!]}`;
+    case 'group': return tr`Place a group of ${b.need} at once`;
+    case 'clean': return tr`No mistakes for ${b.time} seconds`;
   }
 }
 /** A Splash reaches the pieces within `reach` rings of it, 3 at most; a fourth ring adds only the middle three of each side. */

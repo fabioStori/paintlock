@@ -1,6 +1,7 @@
 // A card with more to say than the screen holds shows one part at a time (v0.118): a row of tabs, and under it the part chosen,
 // so the result, the shop and a campaign's last card fit instead of scrolling. A larger screen shows every part at once, and
 // takes to the tabs only when they would not fit. A result's painting is hung as large as the room left for it.
+import { tr } from './i18n';
 
 export interface View { id: string; name: string; html: string }
 /** The parts of a card. An empty one is left out, and its tab with it. */
@@ -34,7 +35,7 @@ function turn(box: HTMLElement, id: string): void {
 }
 /** The dot, in words, for those who hear the screen. */
 function tellDot(b: HTMLElement): void {
-  if (b.matches('.waits:not(.seen)')) b.setAttribute('aria-label', `${b.textContent}, something to see`);
+  if (b.matches('.waits:not(.seen)')) b.setAttribute('aria-label', tr`${b.textContent}, something to see`);
   else b.removeAttribute('aria-label');
 }
 /** Turns to the part a thing is in, as the shop's tour does before it points at it. */
@@ -64,7 +65,7 @@ function tellSlot(box: HTMLElement): void {
   if (it) {
     tell.dataset.of = it.dataset.slotId!;
     tell.append(it.querySelector('.about')!);
-  } else tell.innerHTML = '<p>Nothing here yet. What you buy is kept here.</p>';
+  } else tell.innerHTML = `<p>${tr`Nothing here yet. What you buy is kept here.`}</p>`;
   view.append(tell);
 }
 

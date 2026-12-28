@@ -1,4 +1,5 @@
 // A custom game: one painting with every rule chosen by the player, and the address that brings it back.
+import { tr } from '../i18n';
 import { CUTS, type CutStyle } from './cut.ts';
 import { BOOSTERS, BOSSES, CURIOS, EYES, THEMED, VILLAINS, type Boss } from './items.ts';
 import { makeLayout, MASKS, SHAPE_NAMES, shapeLayout, type Layout, type Shape } from './layout.ts';
@@ -27,7 +28,7 @@ export interface Custom {
 }
 export const PLAIN: Custom = { art: null, board: '5x7', split: '3', secs: 60, goal: 0, boss: null, cut: 'classic', alike: 1, curios: [], boosters: [], seed: null };
 export const ALL_BOSSES: Boss[] = [...new Map([...THEMED, ...BOSSES, ...VILLAINS].map((b) => [b.id, b])).values()];
-export const SPLITS: [Split, string][] = [['1', 'One level'], ['3', 'Three levels'], ['outside', 'Three levels, border first']];
+export const SPLITS: [Split, string][] = [['1', tr`One level`], ['3', tr`Three levels`], ['outside', tr`Three levels, border first`]];
 type Odd = Exclude<Shape, 'rect'>;
 const ODD = Object.keys(MASKS) as Odd[];
 export const BOARDS: string[] = ['3x4', '4x5', '4x6', '5x6', '5x7', '6x8', '7x10', ...ODD.flatMap((s) => [s, `${s}-large`])];
@@ -45,7 +46,7 @@ export function boardLayout(id: string): Layout | null {
 }
 export function boardName(id: string): string {
   const odd = ODD.find((s) => id === s || id === `${s}-large`);
-  return `${odd ? `${id === odd ? '' : 'Large '}${SHAPE_NAMES[odd]}`.replace(/(?<=Large )\w/, (x) => x.toLowerCase()) : id.replace('x', ' × ')}, ${boardLayout(id)?.cells.length ?? 0} pieces`;
+  return tr`${odd ? id === odd ? SHAPE_NAMES[odd] : tr`Large ${SHAPE_NAMES[odd].toLowerCase()}` : id.replace('x', ' × ')}, ${boardLayout(id)?.cells.length ?? 0} pieces`;
 }
 
 /** Whatever cannot be read counts as not given. */

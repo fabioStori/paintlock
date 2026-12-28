@@ -1,4 +1,5 @@
 // Ideas on trial, as they reach a painting: what each one adds to a round.
+import { tr } from './i18n';
 import { esc } from './cards';
 import { partsOf, type Art, type Canvas } from './core/campaign';
 import { makeCut, type CutStyle, type Path } from './core/cut';
@@ -80,12 +81,12 @@ export function commissioned(pair: readonly Canvas[], art: readonly Art[], seed:
 /** The request, as written on the canvas. */
 export function commissionHtml(c: Commission, art: readonly Art[]): string {
   const a = art.find((x) => x.id === c.from);
-  return a && isPart(c.area) ? `<span class="commission"><small>Commission: $${c.prize} if placed with no mistakes</small><span>With ${KIND_WORDS[c.area].a} from <i>${esc(a.title)}</i>, ${esc(a.artist)}</span></span>` : '';
+  return a && isPart(c.area) ? `<span class="commission"><small>${tr`Commission: $${c.prize} if placed with no mistakes`}</small><span>${tr`With ${KIND_WORDS[c.area].a} from <i>${esc(a.title)}</i>, ${esc(a.artist)}`}</span></span>` : '';
 }
 /** How the commission went, for the card after the painting. */
 export function commissionResult(c: Commission, kept: boolean, spoiled: boolean): string {
-  return kept ? `<p class="commission-done"><b>Commission done: +$${c.prize}.</b> The patron is pleased.</p>`
-    : `<p class="commission-done">The commission was not done: ${spoiled ? 'a mistake was made with its pieces' : 'some of its pieces stayed grey'}.</p>`;
+  return kept ? `<p class="commission-done">${tr`<b>Commission done: +$${c.prize}.</b> The patron is pleased.`}</p>`
+    : `<p class="commission-done">${tr`The commission was not done: ${spoiled ? tr`a mistake was made with its pieces` : tr`some of its pieces stayed grey`}.`}</p>`;
 }
 
 export interface Framed { art: Art; gold: boolean; met: boolean }

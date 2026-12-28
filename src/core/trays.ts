@@ -1,4 +1,5 @@
 // Sort and fit: the sorter files pieces into trays beside the canvas, and the fitter places only what lies in a tray.
+import { tr } from '../i18n';
 import type { Layout } from './layout.ts';
 import { KINDS, type Kind } from './living.ts';
 
@@ -11,13 +12,13 @@ export interface Tray {
   cells: ReadonlySet<number>;
 }
 export const TRAY_NAMES: Record<TrayKind, string> = {
-  sky: 'Sky', water: 'Water', greenery: 'Greenery', figures: 'Figures', rest: 'The rest',
-  edges: 'Edges', middle: 'Middle', left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom', centre: 'Centre',
+  sky: tr`Sky`, water: tr`Water`, greenery: tr`Greenery`, figures: tr`Figures`, rest: tr`The rest`,
+  edges: tr`Edges`, middle: tr`Middle`, left: tr`Left`, right: tr`Right`, top: tr`Top`, bottom: tr`Bottom`, centre: tr`Centre`,
 };
 /** The words after "Not": what a piece put in the wrong tray is not. */
 export const NOT_NAMES: Record<TrayKind, string> = {
-  sky: 'sky', water: 'water', greenery: 'greenery', figures: 'figures', rest: 'for the rest',
-  edges: 'an edge', middle: 'from the middle', left: 'from the left', right: 'from the right', top: 'from the top', bottom: 'from the bottom', centre: 'from the centre',
+  sky: tr`sky`, water: tr`water`, greenery: tr`greenery`, figures: tr`figures`, rest: tr`for the rest`,
+  edges: tr`an edge`, middle: tr`from the middle`, left: tr`from the left`, right: tr`from the right`, top: tr`from the top`, bottom: tr`from the bottom`, centre: tr`from the centre`,
 };
 
 /** Room beside the canvas when sorting: the pile on one side, the trays on the other. */

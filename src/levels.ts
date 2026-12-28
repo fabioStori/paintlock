@@ -1,4 +1,5 @@
 // What happens around the levels of a painting, the same in the campaign and in custom games.
+import { plural, tr } from './i18n';
 import { sounds } from './audio/sounds';
 import { num } from './cards';
 import type { Art } from './core/campaign';
@@ -23,7 +24,7 @@ export function step({ view, banner, drawLevels }: Stage, r: Round, s: Step, ope
     view.apply(() => r.nextLevel());
     drawLevels();
     view.blocked = false;
-    banner(`Level ${r.level + 1} of ${r.spec.levels!.length}`, opening(), 1.6, true);
+    banner(tr`Level ${r.level + 1} of ${r.spec.levels!.length}`, opening(), 1.6, true);
   } else if (!r.between) r.running = true;
 }
 
@@ -34,14 +35,14 @@ export function levelOver(stage: Stage, r: Round, e: LevelEnd, opening: () => st
   if (view.duo) view.letGo(); else view.release(); // two players' hands are let go of by the game itself
   const goal = r.spec.target;
   const notes = [
-    e.missing ? `${e.missing} ${e.missing === 1 ? 'piece' : 'pieces'} left grey` : `Level +${num(e.bonus)}`,
-    ...(e.paid ? [`${e.seconds} seconds left +${num(e.paid)}`] : []),
-    ...(e.pace ? ['On pace: +$1'] : []),
-    ...(Number.isFinite(goal) ? [r.targetHit ? 'Goal reached!' : `${num(r.score)} of ${num(goal)}`] : []),
+    e.missing ? tr`${plural(e.missing, 'piece')} left grey` : tr`Level +${num(e.bonus)}`,
+    ...(e.paid ? [tr`${e.seconds} seconds left +${num(e.paid)}`] : []),
+    ...(e.pace ? [tr`On pace: +$1`] : []),
+    ...(Number.isFinite(goal) ? [r.targetHit ? tr`Goal reached!` : tr`${num(r.score)} of ${num(goal)}`] : []),
   ];
   view.after(0.45, () => {
     if (e.missing) sounds.lose(); else sounds.complete();
-    banner(e.missing ? 'Time!' : e.flawless ? 'Flawless!' : r.spec.levels!.length > 1 ? `Level ${e.index + 1} done!` : 'Finished!', notes.join('\n'), e.last ? 1.5 : 1.9);
+    banner(e.missing ? tr`Time!` : e.flawless ? tr`Flawless!` : r.spec.levels!.length > 1 ? tr`Level ${e.index + 1} done!` : tr`Finished!`, notes.join('\n'), e.last ? 1.5 : 1.9);
   });
   if (e.last) return;
   view.after(1.1, () => go('patch'));
@@ -65,8 +66,8 @@ export function paintingOver({ view, banner }: Stage, r: Round, art: Art, then: 
 export function settling({ banner, drawLevels }: Stage, e: Settled): void {
   drawLevels();
   sounds.target();
-  const lines = ['The rest of the painting places itself', ...(e.bonus ? [`Level +${num(e.bonus)}`] : []), ...(e.paid && e.seconds > 1 ? [`${e.seconds} seconds left +${num(e.paid)}`] : [])];
-  banner('Goal reached!', lines.join('\n'), 3, true);
+  const lines = [tr`The rest of the painting places itself`, ...(e.bonus ? [tr`Level +${num(e.bonus)}`] : []), ...(e.paid && e.seconds > 1 ? [tr`${e.seconds} seconds left +${num(e.paid)}`] : [])];
+  banner(tr`Goal reached!`, lines.join('\n'), 3, true);
 }
 
 /** The painting as it was left, grey patches and all. */

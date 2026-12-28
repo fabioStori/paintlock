@@ -1,4 +1,5 @@
 // Custom games and the daily challenge: the form, one painting by its rules, and the result.
+import { lang, LOCALE, tr } from './i18n';
 import type { Host } from './campaign-ui';
 import { customHtml, customResultHtml, dailyHtml, dailyResultHtml, num, plural } from './cards';
 import { marksOn, partsOf, type Art } from './core/campaign';
@@ -52,7 +53,7 @@ export class CustomUi {
   private async copy(text: string): Promise<void> {
     const done = await navigator.clipboard.writeText(text).then(() => true, () => false);
     const b = document.getElementById('copy');
-    if (b) b.textContent = done ? 'Copied!' : 'Copying is blocked here';
+    if (b) b.textContent = done ? tr`Copied!` : tr`Copying is blocked here`;
   }
 
   play(c: Custom): void { this.day = null; this.keep(c); this.host.once(() => this.paint()); }
@@ -102,14 +103,14 @@ export class CustomUi {
     });
     Object.assign(this, { round, picture, art });
     host.show(run, 'custom');
-    const level = () => (levels.length > 1 ? `Level ${round.level + 1} of ${levels.length}` : '');
+    const level = () => (levels.length > 1 ? tr`Level ${round.level + 1} of ${levels.length}` : '');
     host.begin({
-      round, run, info: art, picture, sketch: 0.45, name: boss?.name ?? (this.day ? 'Daily' : 'Custom'), boss: !!boss, clockless: !c.secs,
+      round, run, info: art, picture, sketch: 0.45, name: boss?.name ?? (this.day ? tr`Daily` : tr`Custom`), boss: !!boss, clockless: !c.secs,
       note: () => [level() || SPLITS[0]![1], boss?.text].filter(Boolean).join('\n'),
       rules: () => (boss ? rulesHtml(boss.rules, boss.by) : ''),
-      aim: () => `<p>${c.goal ? `Reach <b>${num(c.goal)}</b> points. ${num(round.score)} so far.` : 'Place every piece.'}${c.secs ? '' : ' There is no clock.'}</p>`,
+      aim: () => `<p>${c.goal ? `${tr`Reach <b>${num(c.goal)}</b> points. ${num(round.score)} so far.`}` : tr`Place every piece.`}${c.secs ? '' : tr` There is no clock.`}</p>`,
     });
-    host.banner(level() || art.title, [c.goal ? `Goal ${num(c.goal)}` : plural(layout.cells.length, 'piece'), c.secs ? 'The clock starts with your first piece' : 'No clock'].join('\n'), 2.4, true);
+    host.banner(level() || art.title, [c.goal ? tr`Goal ${num(c.goal)}` : plural(layout.cells.length, 'piece'), c.secs ? tr`The clock starts with your first piece` : tr`No clock`].join('\n'), 2.4, true);
   }
 
   onLevel(e: LevelEnd): void { levelOver(this.host, this.round!, e, () => ''); }
@@ -142,16 +143,16 @@ export class CustomUi {
   private hangDaily(id: string, gold: boolean): string {
     const was = gallery()[id];
     hang(id, gold ? 'gold' : 'patched');
-    return !was ? `Hung in your gallery${gold ? ', in gold' : ''}: it counts toward your paintbox points.` : was !== 'gold' && gold ? 'Now in gold in your gallery.' : 'It already hangs in your gallery.';
+    return !was ? tr`Hung in your gallery${gold ? tr`, in gold` : ''}: it counts toward your paintbox points.` : was !== 'gold' && gold ? tr`Now in gold in your gallery.` : tr`It already hangs in your gallery.`;
   }
   private dailyOver(day: string, met: boolean, best: boolean, hung = ''): void {
     const { host } = this, r = this.round!, date = dateName(day);
     host.card(dailyResultHtml(r, this.art!, snapshot(this.picture!, r), met, dailyLog(day), date, best, hung));
     stageWall();
     $('home').onclick = () => host.title();
-    $('copy').onclick = () => void this.copy(`Paintlock daily challenge, ${date}: ${num(r.score)} of ${num(r.spec.target)}${met ? ', goal reached' : ''}\n${location.origin}${location.pathname}?mode=daily`);
+    $('copy').onclick = () => void this.copy(tr`Paintlock daily challenge, ${date}: ${num(r.score)} of ${num(r.spec.target)}${met ? tr`, goal reached` : ''}\n${location.origin}${location.pathname}?mode=daily`);
     $('go').onclick = () => this.playDaily(day);
     $('go').focus();
   }
 }
-const dateName = (day: string): string => new Date(dayNumber(day)! * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dateName = (day: string): string => new Date(dayNumber(day)! * 864e5).toLocaleDateString(lang === 'en' ? 'en-GB' : LOCALE, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

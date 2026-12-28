@@ -3,6 +3,7 @@
 // Players learn by doing: each step is one thing to do, with its target on the table and one short line. Anything done
 // at any time counts (src/core/teach.ts), and no button has to be pressed. Each painting is set out by hand (SCENES), the
 // same for everyone; whatever the player does with it, the pieces a step needs are brought out, on the same painting.
+import { dec, num as whole, tr } from './i18n';
 import type { Cluster } from './core/clusters';
 import { GRADES, type GameEvent, type Grade, type Round } from './core/round';
 import { Lessons, LESSONS, line, MARKS, marked, need, nudge, partners, parts, plan, SCENES, STROKE_FITS, tend, TITLES, type LessonId, type Need, type Nudge, type Plan, type Scene } from './core/teach';
@@ -13,19 +14,19 @@ export interface Part { title: string; /** For the title's tutorial menu. */ abo
 
 /** The three paintings. The third is the start of an act whose boss is the Crows. */
 export const PARTS: readonly Part[] = [
-  { title: 'First strokes', about: 'Placing, joining, and fitting fast', art: 'water-pitcher', rows: 3, cols: 4, time: 0, target: Infinity, lessons: LESSONS[0]! },
-  { title: 'Bonus pieces', about: 'The Splash, the Stroke and the Swatch', art: 'sunflowers', rows: 4, cols: 6, time: 0, target: Infinity, lessons: LESSONS[1]! },
-  { title: 'An act begins', about: 'The shop, then a painting with a rule, a clock and a goal', art: 'wheat-field', rows: 4, cols: 5, time: 120, target: 1000, lessons: LESSONS[2]! },
+  { title: tr`First strokes`, about: tr`Placing, joining, and fitting fast`, art: 'water-pitcher', rows: 3, cols: 4, time: 0, target: Infinity, lessons: LESSONS[0]! },
+  { title: tr`Bonus pieces`, about: tr`The Splash, the Stroke and the Swatch`, art: 'sunflowers', rows: 4, cols: 6, time: 0, target: Infinity, lessons: LESSONS[1]! },
+  { title: tr`An act begins`, about: tr`The shop, then a painting with a rule, a clock and a goal`, art: 'wheat-field', rows: 4, cols: 5, time: 120, target: 1000, lessons: LESSONS[2]! },
 ];
 /** The act the third painting begins, and the strength of its rule there: a practice painting's. */
 export const ACT_BOSS = 'crows', ACT_STRENGTH = 0.5;
 
 /** The names of the speed bonus, as the guide gives them. */
-export const GRADE_NAMES: Record<Exclude<Grade, ''>, string> = { masterstroke: 'Masterstroke', brilliant: 'Brilliant', quick: 'Quick' };
+export const GRADE_NAMES: Record<Exclude<Grade, ''>, string> = { masterstroke: tr`Masterstroke`, brilliant: tr`Brilliant`, quick: tr`Quick` };
 /** The speed bonus in a line: names, times and paint. */
-export const speedLine = (): string => GRADES.map(([s, g, paint]) => `<b>${GRADE_NAMES[g as Exclude<Grade, ''>]}</b> within ${s}s, +${paint} paint`).reverse().join('; ');
+export const speedLine = (): string => GRADES.map(([s, g, paint]) => `${tr`<b>${GRADE_NAMES[g as Exclude<Grade, ''>]}</b> within ${s}s, +${paint} paint`}`).reverse().join('; ');
 
-const num = (v: number) => (Number.isInteger(v) ? v.toLocaleString('en') : v.toFixed(1));
+const num = (v: number) => (Number.isInteger(v) ? whole(v) : dec(v));
 /** Seconds with nothing done before the hand shows the step again. */
 export const IDLE = 20;
 /** The same, on steps that are hard to guess from the table alone: joining several pieces, and using a supply. */
@@ -99,12 +100,12 @@ export class Tutor {
       else if (e.type === 'taken') slip = 'crow';
       else if (e.type === 'slam') {
         replay(document.getElementById('ticket'), 'taught'); // the score card shows how it counted
-        if (this.part === 0) praise = `<b>+${num(e.gained)}</b>: ${num(e.chips)} paint × ${num(e.mult)}.`;
+        if (this.part === 0) praise = `${tr`<b>+${num(e.gained)}</b>: ${num(e.chips)} paint × ${num(e.mult)}.`}`;
         const kinds = before ? MARKS[before] : undefined;
         if (kinds && !e.blasts.some((b) => kinds.includes(b.kind))) slip = 'mark';
         else if ((before === 'block' && e.size < 4) || (before === 'five' && e.size < 5)) slip = 'early'; // placed before all were joined
       }
-      if (this.lessons.see([e]).includes('quick') && 'grade' in e && e.grade) praise = `That was ${e.grade === 'masterstroke' ? 'a ' : ''}<b>${GRADE_NAMES[e.grade as Exclude<Grade, ''>]}</b>!`;
+      if (this.lessons.see([e]).includes('quick') && 'grade' in e && e.grade) praise = `${e.grade === 'masterstroke' ? tr`That was a <b>Masterstroke</b>!` : tr`That was <b>${GRADE_NAMES[e.grade as Exclude<Grade, ''>]}</b>!`}`;
     }
     if (!events.length && before && this.drags(before)) slip = 'park';
     if (this.complete()) return;
@@ -329,13 +330,13 @@ export class Tutor {
 
   /** How far the step is, as small squares: the block's four, the five in a row, or the fits towards a Stroke. */
   private count(): string {
-    const squares = (on: readonly boolean[], cls: string, what: string) => `<span class="${cls}" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} ${what}">${on.map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>`;
-    if (this.id === 'fits') return squares(Array.from({ length: STROKE_FITS }, (_, i) => i < this.round.fitsMade), 'quad row', 'fits');
+    const squares = (on: readonly boolean[], cls: string, what: string) => `<span class="${cls}" role="img" aria-label="${tr`${on.filter(Boolean).length} of ${on.length} ${what}`}">${on.map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>`;
+    if (this.id === 'fits') return squares(Array.from({ length: STROKE_FITS }, (_, i) => i < this.round.fitsMade), 'quad row', tr`fits`);
     const p = this.plan();
     if (!p) return '';
     const big = parts(this.round, p).sort((a, b) => b.members.length - a.members.length)[0]!, joined = big.members.length > 1 ? big.members : [];
-    if (this.id === 'block') return squares([...p.cells].sort((a, b) => a - b).map((q) => joined.includes(q)), 'quad', 'joined');
-    return squares(Array.from({ length: 5 }, (_, i) => i < joined.length), 'quad row', 'joined');
+    if (this.id === 'block') return squares([...p.cells].sort((a, b) => a - b).map((q) => joined.includes(q)), 'quad', tr`joined`);
+    return squares(Array.from({ length: 5 }, (_, i) => i < joined.length), 'quad row', tr`joined`);
   }
   private draw(): void {
     const el = $('coach'), id = this.id;
@@ -345,7 +346,7 @@ export class Tutor {
     $('coach-dots').innerHTML = lessons.map((l, i) => `<i class="${this.known.has(l) ? 'past' : i === at ? 'now' : ''}"></i>`).join('');
     $('coach-title').textContent = TITLES[id];
     $('coach-title').insertAdjacentHTML('beforeend', this.count()); // beside the title, so the line keeps its room
-    $('coach-part').textContent = `Painting ${this.part + 1} of ${PARTS.length}: ${PARTS[this.part]!.title}`;
+    $('coach-part').textContent = tr`Painting ${this.part + 1} of ${PARTS.length}: ${PARTS[this.part]!.title}`;
     const p = this.plan(), said = line(id, { outline, rest: this.needs === 'rest', ready: outline && !!p && parts(this.round, p).length === 1, joined: this.round.loose().some((c) => c.members.length > 1), desktop: !touch(), target: this.round.spec.target });
     const note = this.note && (outline || !/outline|glow/i.test(this.note)) ? this.note : ''; // said while the outline was there
     const text = $('coach-text'), what = text.parentElement!;
@@ -356,7 +357,7 @@ export class Tutor {
       text.insertAdjacentHTML('beforeend', `<em>${note}</em>`);
       if (el.offsetHeight > tall + 4 || what.scrollHeight > what.clientHeight + 4) { if (this.slipped) el.classList.add('noted'); else text.lastElementChild!.remove(); }
     }
-    $('coach-next').textContent = 'Show me';
+    $('coach-next').textContent = tr`Show me`;
     el.dataset.outline = String(outline);
     document.body.dataset.step = id;
   }

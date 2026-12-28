@@ -1,13 +1,14 @@
 // The keys of the hand at the keyboard, when two play on one computer. Kept between visits, and changed in the settings.
+import { tr } from './i18n';
 import { store, stored } from './store';
 
 export type Action = 'up' | 'left' | 'down' | 'right' | 'grab' | 'next' | 'act' | 'supply';
 export const ACTIONS: readonly (readonly [Action, string, string?])[] = [
-  ['up', 'Move up'], ['left', 'Move left'], ['down', 'Move down'], ['right', 'Move right'],
-  ['grab', 'Pick up, put down'],
-  ['next', 'Next group', 'Jumps to the next group you may pick up'],
-  ['act', 'Use', 'Presses too, pins, points with the lamp, or uses the chosen supply'],
-  ['supply', 'Choose a supply'],
+  ['up', tr`Move up`], ['left', tr`Move left`], ['down', tr`Move down`], ['right', tr`Move right`],
+  ['grab', tr`Pick up, put down`],
+  ['next', tr`Next group`, tr`Jumps to the next group you may pick up`],
+  ['act', tr`Use`, tr`Presses too, pins, points with the lamp, or uses the chosen supply`],
+  ['supply', tr`Choose a supply`],
 ];
 /** Physical keys, so W A S D sit in the same place on every keyboard. */
 export type Keys = Record<Action, string>;
@@ -39,15 +40,15 @@ export function bind(keys: Keys, id: Action, code: string): Keys {
 }
 
 const NAMES: Record<string, string> = {
-  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space', Enter: 'Enter', Backspace: 'Backspace',
-  ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', AltRight: 'Right Alt',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: tr`Space`, Enter: tr`Enter`, Backspace: tr`Backspace`,
+  ShiftLeft: tr`Shift`, ShiftRight: tr`Right Shift`, ControlLeft: tr`Ctrl`, ControlRight: tr`Right Ctrl`, AltLeft: tr`Alt`, AltRight: tr`Right Alt`,
   Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`',
 };
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Pad ');
 
 export const keysHtml = (keys: Keys = readKeys()): string => `<div class="keys">${ACTIONS.map(([id, name, hint]) =>
   `<div class="key-row"><span>${name}${hint ? `<small>${hint}</small>` : ''}</span><button class="key" data-bind="${id}">${keyName(keys[id])}</button></div>`).join('')}
-  <button class="link" data-keys-reset>Back to W A S D, J K L and I</button></div>`;
+  <button class="link" data-keys-reset>${tr`Back to W A S D, J K L and I`}</button></div>`;
 
 /** Makes the buttons of keysHtml work: a click waits for the next key, and Escape leaves the key as it was. */
 export function bindKeys(root: HTMLElement, onChange: (keys: Keys) => void = () => {}): void {
@@ -66,7 +67,7 @@ export function bindKeys(root: HTMLElement, onChange: (keys: Keys) => void = () 
     stop();
     waiting = b;
     b.classList.add('waiting');
-    b.textContent = 'Press a key';
+    b.textContent = tr`Press a key`;
     window.addEventListener('keydown', press, true);
   };
   const reset = root.querySelector<HTMLButtonElement>('[data-keys-reset]');

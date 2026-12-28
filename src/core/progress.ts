@@ -1,4 +1,5 @@
 // Progress across campaigns: what each campaign gave, the next step on each track, and the campaigns played before.
+import { tr } from '../i18n';
 import { curio } from './items.ts';
 import { budget, MOST_POINTS, sources, type Progress } from './paintbox.ts';
 import { counted, deedSoFar, isStart, missing, NO_FEATS, STARTS, type Feats, type Start, type StartId } from './starts.ts';
@@ -11,7 +12,7 @@ export interface Past {
   day: string;
   collection: string;
   begun: Begun;
-  /** The difficulty's name. */
+  /** The rules, as difficulty.ts keeps them. */
   rules: string;
   /** Paintings whose goal was met. */
   reached: number;
@@ -59,6 +60,6 @@ export function readBefore(x: unknown): Before | null {
 export function pointsLine(p: Progress, was: number | null): string {
   const now = budget(p), gained = was === null ? 0 : Math.max(0, now - was);
   const next = sources(p).filter((s) => s.next !== null);
-  const tail = now >= MOST_POINTS ? 'the most there is' : `next: ${next.map((s) => `${s.next} more ${s.next === 1 ? s.one : s.name}`).join(', or ')}`;
-  return `${now} of ${MOST_POINTS} points${gained ? ` (+${gained} this campaign)` : ''}; ${tail}`;
+  const tail = now >= MOST_POINTS ? tr`the most there is` : tr`next: ${next.map((s) => tr`${s.next} more ${s.next === 1 ? s.one : s.name}`).join(tr`, or `)}`;
+  return tr`${now} of ${MOST_POINTS} points${gained ? tr` (+${gained} this campaign)` : ''}; ${tail}`;
 }

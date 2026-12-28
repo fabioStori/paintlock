@@ -180,7 +180,7 @@ function climbed(): number {
   const v = stored<unknown>(STEP, null);
   if (typeof v === 'number' && Number.isFinite(v)) return Math.min(TOP_STEP + 1, Math.max(0, Math.round(v)));
   const won = pastCampaigns().filter((p) => p.won).map((p) => p.rules);
-  return won.includes('Old Master') ? MASTER_STEP + 1 : won.includes('Studio Painter') ? 1 : 0;
+  return won.includes('Old Master') || won.includes('master') ? MASTER_STEP + 1 : won.includes('Studio Painter') || won.includes('studio') ? 1 : 0;
 }
 /** The highest step open. */
 export const topStep = (): number => Math.min(TOP_STEP, climbed());

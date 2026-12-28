@@ -1,4 +1,5 @@
 // Before a rule is met for the first time in a campaign for two: three small pictures, in the players' colours, of how it goes.
+import { tr } from './i18n';
 import { CHALLENGES, firstAt, leadAt, magpieWait, PLAYER_CSS, type Challenge, type DuoAt } from './core/duo';
 import { bossOf } from './core/items';
 import { esc } from './cards';
@@ -73,83 +74,83 @@ interface Lesson { title: string; steps: [string, string][] }
 
 function lesson(c: Challenge, at: DuoAt, who: Who): Lesson {
   const { i, swap = false } = at, lead = leadAt(i, swap), A = PLAYER_CSS[lead]!, B = PLAYER_CSS[1 - lead]!, f = firstAt(swap), P0 = PLAYER_CSS[f]!, P1 = PLAYER_CSS[1 - f]!, a = who(lead), b = who(1 - lead);
-  const [blue, orange] = f ? ['orange', 'blue'] : ['blue', 'orange'];
+  const [blue, orange] = f ? [tr`orange`, tr`blue`] : [tr`blue`, tr`orange`];
   switch (c) {
     case 'halves': return {
-      title: 'Halves',
+      title: tr`Halves`,
       steps: [
         [svg(canvas(40, 10, 80, 80) + side(40, 10, 40, 40, P0) + side(80, 50, 40, 40, P0) + side(80, 10, 40, 40, P1) + side(40, 50, 40, 40, P1)),
-          `The canvas is split into four corners: two for ${who(f)}, outlined in ${blue}, and two for ${who(1 - f)}, outlined in ${orange}.`],
+          tr`The canvas is split into four corners: two for ${who(f)}, outlined in ${blue}, and two for ${who(1 - f)}, outlined in ${orange}.`],
         [svg(canvas(40, 10, 80, 80) + side(40, 10, 40, 40, P0) + piece(6, 40) + hand(14, 48, P0) + arrow(26, 42, 52, 26, P0) + word(140, 40, '×2', P0, 20)),
-          'Pieces you place in your own corners pay up to double.'],
+          tr`Pieces you place in your own corners pay up to double.`],
         [svg(canvas(40, 10, 80, 80) + side(40, 10, 40, 40, P0) + side(80, 10, 40, 40, P1) + piece(132, 22) + hand(140, 30, P1) + arrow(130, 42, 60, 58, P1) + hand(52, 66, P0)),
-          'Either of you may place anywhere, but your own corners pay more. Leave pieces near their owner’s corners.'],
+          tr`Either of you may place anywhere, but your own corners pay more. Leave pieces near their owner’s corners.`],
       ],
     };
     case 'relay': return {
-      title: 'Sort and fit',
+      title: tr`Sort and fit`,
       steps: [
         [svg(piece(8, 24) + piece(8, 48, SAND) + piece(8, 72, LEAF) + canvas(40, 14, 64, 72, B) + tray(114, 6, 42, 42, 'sky') + tray(114, 52, 42, 42, 'rest') + piece(132, 26) + hand(30, 30, A) + arrow(34, 22, 124, 22, A)),
-          `${a} sorts: takes loose pieces from the pile and files each in its tray, beside the canvas. Each level says how: by part of the painting, like sky and the rest; edges and middle; or left and right.`],
-        [svg(piece(8, 40) + canvas(40, 14, 64, 72, B) + tray(114, 6, 42, 42, 'sky') + tray(114, 52, 42, 42, 'rest') + piece(132, 26) + piece(126, 72, SAND) + piece(138, 22, SAND) + no(146, 22) + arrow(126, 40, 20, 52, A) + word(72, 98, 'Not sky', '#d64545', 12)),
-          `A piece in the wrong tray goes back to the pile and rests a moment before ${a} can take it again. A full tray takes no more: two to four pieces, or one group.`],
+          tr`${a} sorts: takes loose pieces from the pile and files each in its tray, beside the canvas. Each level says how: by part of the painting, like sky and the rest; edges and middle; or left and right.`],
+        [svg(piece(8, 40) + canvas(40, 14, 64, 72, B) + tray(114, 6, 42, 42, 'sky') + tray(114, 52, 42, 42, 'rest') + piece(132, 26) + piece(126, 72, SAND) + piece(138, 22, SAND) + no(146, 22) + arrow(126, 40, 20, 52, A) + word(72, 98, tr`Not sky`, '#d64545', 12)),
+          tr`A piece in the wrong tray goes back to the pile and rests a moment before ${a} can take it again. A full tray takes no more: two to four pieces, or one group.`],
         [svg(piece(8, 66, SAND) + no(30, 74) + canvas(40, 14, 64, 72, B) + tray(114, 6, 42, 42, 'sky') + lit(132, 26, B) + hand(140, 34, B) + arrow(126, 34, 76, 40, B)),
-          `${b} fits: places only pieces from the trays on the canvas, which is outlined in ${b}’s colour, and can’t take from the pile. Placing one within 2 seconds of its filing adds flow.`],
+          tr`${b} fits: places only pieces from the trays on the canvas, which is outlined in ${b}’s colour, and can’t take from the pile. Placing one within 2 seconds of its filing adds flow.`],
       ],
     };
     case 'reach': return {
-      title: 'Reach',
+      title: tr`Reach`,
       steps: [
         [svg(canvas(30, 10, 100, 80) + side(30, 10, 50, 80, P0) + side(80, 10, 50, 80, P1) + '<line x1="80" y1="4" x2="80" y2="96" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>'),
-          `A dashed line splits the canvas. ${who(f)} works on the left side, outlined in ${blue}, and ${who(1 - f)} on the right, in ${orange}.`],
+          tr`A dashed line splits the canvas. ${who(f)} works on the left side, outlined in ${blue}, and ${who(1 - f)} on the right, in ${orange}.`],
         [svg(canvas(30, 10, 100, 80) + side(30, 10, 50, 80, P0) + '<line x1="80" y1="4" x2="80" y2="96" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>' + piece(58, 40) + hand(66, 48, P0) + arrow(78, 48, 104, 48, '#d64545') + no(112, 48)),
-          'Your hand can’t carry a piece past the middle line.'],
+          tr`Your hand can’t carry a piece past the middle line.`],
         [svg(canvas(30, 10, 100, 80) + '<line x1="80" y1="4" x2="80" y2="96" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>' + hand(50, 30, P0) + arrow(56, 34, 68, 44, P0) + piece(70, 44) + hand(96, 70, P1) + arrow(90, 64, 82, 58, P1)),
-          'Leave a piece near the line, and the other carries it across.'],
+          tr`Leave a piece near the line, and the other carries it across.`],
       ],
     };
     case 'eyes': return {
-      title: 'Eyes and Hands',
+      title: tr`Eyes and Hands`,
       steps: [
-        [svg(`<rect x="8" y="16" width="66" height="54" rx="4" fill="#fff" stroke="${A}" stroke-width="4"/>` + painting(13, 21, 56, 44) + `<rect x="86" y="16" width="66" height="54" rx="4" fill="#fff" stroke="${B}" stroke-width="4"/>` + canvas(91, 21, 56, 44) + word(41, 90, 'Eyes', A, 13) + word(119, 90, 'Hands', B, 13)),
-          `${a} is the Eyes: only ${a}’s screen shows the finished painting. ${b} is the Hands and sees only the canvas.`],
+        [svg(`<rect x="8" y="16" width="66" height="54" rx="4" fill="#fff" stroke="${A}" stroke-width="4"/>` + painting(13, 21, 56, 44) + `<rect x="86" y="16" width="66" height="54" rx="4" fill="#fff" stroke="${B}" stroke-width="4"/>` + canvas(91, 21, 56, 44) + word(41, 90, tr`Eyes`, A, 13) + word(119, 90, tr`Hands`, B, 13)),
+          tr`${a} is the Eyes: only ${a}’s screen shows the finished painting. ${b} is the Hands and sees only the canvas.`],
         [svg(canvas(84, 14, 64, 72) + `<circle cx="112" cy="40" r="18" fill="${A}" opacity=".3"/><circle cx="112" cy="40" r="9" fill="${A}" opacity=".35"/>` + hand(112, 40, A) + piece(14, 30) + piece(30, 60, SAND)),
-          `${a} carries a lamp. Click or tap to make it glow on a spot, and show ${b} where a piece goes. ${a} moves nothing.`],
+          tr`${a} carries a lamp. Click or tap to make it glow on a spot, and show ${b} where a piece goes. ${a} moves nothing.`],
         [svg(canvas(84, 14, 64, 72) + `<circle cx="112" cy="40" r="18" fill="${A}" opacity=".3"/>` + hand(112, 40, A) + piece(20, 50) + hand(28, 58, B) + arrow(40, 56, 100, 44, B)),
-          `${b} moves the pieces. Talk it through: which piece, and where it goes.`],
+          tr`${b} moves the pieces. Talk it through: which piece, and where it goes.`],
       ],
     };
     case 'warden': return {
-      title: 'Builder and Warden',
+      title: tr`Builder and Warden`,
       steps: [
         [svg(bird(20, 16) + bird(38, 24) + bird(56, 16) + piece(30, 50) + piece(60, 62, SAND) + piece(100, 40, LEAF) + bird(108, 22) + arrow(110, 36, 140, 12) + `<rect x="128" y="70" width="26" height="20" rx="3" fill="#b98b52" stroke="${INK}" stroke-width="2"/>`),
-          `Every ${at.boss ? 5 : magpieWait(at.strength)} seconds a magpie carries a loose piece back to the box. A flock crosses the table a moment before, so you see them coming. What you hold is safe.`],
+          tr`Every ${at.boss ? 5 : magpieWait(at.strength)} seconds a magpie carries a loose piece back to the box. A flock crosses the table a moment before, so you see them coming. What you hold is safe.`],
         [svg(piece(40, 44) + piece(56, 44, SAND) + pin(56, 38, A) + hand(72, 60, A) + bird(120, 30) + no(120, 50)),
-          `${a} is the Warden: click or tap a group to pin it, and no magpie can take it. Up to 3 pins at once; a fourth frees the oldest. ${a} places nothing on the canvas.`],
+          tr`${a} is the Warden: click or tap a group to pin it, and no magpie can take it. Up to 3 pins at once; a fourth frees the oldest. ${a} places nothing on the canvas.`],
         [svg(canvas(84, 14, 64, 72, B) + piece(16, 44) + piece(32, 44, SAND) + pin(32, 38, A) + hand(24, 70, B) + arrow(36, 66, 100, 50, B)),
-          `${b} builds: places pieces as usual, pinned ones included. The canvas is outlined in ${b}’s colour.`],
+          tr`${b} builds: places pieces as usual, pinned ones included. The canvas is outlined in ${b}’s colour.`],
       ],
     };
     case 'briefs': return {
-      title: 'Briefs',
+      title: tr`Briefs`,
       steps: [
-        [svg(`<rect x="12" y="22" width="136" height="56" rx="8" fill="#fff" stroke="${INK}" stroke-width="2.5"/>` + word(80, 46, 'Place 4 edge pieces', INK, 11) + `<rect x="34" y="58" width="92" height="8" rx="4" fill="#ddd"/><rect x="34" y="58" width="60" height="8" rx="4" fill="#f2c14e"/>`),
-          'Now and then a brief appears in a card under the score: a side goal with its own short clock.'],
-        [svg(word(80, 44, '+ points', '#3c8d4f', 20) + word(80, 74, '+5 seconds', '#3c8d4f', 18)),
-          'Meet it in time for points and 5 more seconds on the clock.'],
-        [svg(`<rect x="20" y="22" width="120" height="56" rx="8" fill="#fff" stroke="${GREY}" stroke-width="2.5" stroke-dasharray="6 4"/>` + word(80, 47, 'Brief missed', GREY, 13) + word(80, 64, 'It cost nothing', GREY, 11)),
-          'Miss one and it just goes away. Either of you can work on it.'],
+        [svg(`<rect x="12" y="22" width="136" height="56" rx="8" fill="#fff" stroke="${INK}" stroke-width="2.5"/>` + word(80, 46, tr`Place 4 edge pieces`, INK, 11) + `<rect x="34" y="58" width="92" height="8" rx="4" fill="#ddd"/><rect x="34" y="58" width="60" height="8" rx="4" fill="#f2c14e"/>`),
+          tr`Now and then a brief appears in a card under the score: a side goal with its own short clock.`],
+        [svg(word(80, 44, tr`+ points`, '#3c8d4f', 20) + word(80, 74, tr`+5 seconds`, '#3c8d4f', 18)),
+          tr`Meet it in time for points and 5 more seconds on the clock.`],
+        [svg(`<rect x="20" y="22" width="120" height="56" rx="8" fill="#fff" stroke="${GREY}" stroke-width="2.5" stroke-dasharray="6 4"/>` + word(80, 47, tr`Brief missed`, GREY, 13) + word(80, 64, tr`It cost nothing`, GREY, 11)),
+          tr`Miss one and it just goes away. Either of you can work on it.`],
       ],
     };
     case 'sweep': return {
-      title: 'Varnishing',
+      title: tr`Varnishing`,
       steps: [
         [svg(canvas(20, 14, 120, 72) + '<rect x="56" y="8" width="16" height="84" fill="#ffd36b" opacity=".3"/><line x1="64" y1="8" x2="64" y2="92" stroke="#e0a91f" stroke-width="5"/>' + arrow(72, 50, 104, 50, '#e0a91f')),
-          'Each level, a varnish line crosses the canvas from left to right, starting part way through the level.'],
+          tr`Each level, a varnish line crosses the canvas from left to right, starting part way through the level.`],
         [svg(canvas(20, 14, 120, 72) + `<rect x="22" y="16" width="42" height="68" fill="${GREY}"/>` + '<line x1="64" y1="8" x2="64" y2="92" stroke="#e0a91f" stroke-width="5"/>' + no(43, 50)),
-          'Empty places it passes are painted grey, and their pieces are gone: no points for them.'],
+          tr`Empty places it passes are painted grey, and their pieces are gone: no points for them.`],
         [svg(canvas(20, 14, 120, 72) + piece(24, 18) + piece(24, 34, SAND) + piece(40, 18) + piece(40, 50, SAND) + '<line x1="64" y1="8" x2="64" y2="92" stroke="#e0a91f" stroke-width="5"/>' + piece(110, 56) + arrow(106, 60, 84, 60)),
-          'Fill the left side first, and stay ahead of the line.'],
+          tr`Fill the left side first, and stay ahead of the line.`],
       ],
     };
   }
@@ -170,8 +171,8 @@ function twist(at: DuoAt, oneScreen: boolean): Lesson {
   const pics: Record<Challenge, string> = {
     halves: svg(canvas(10, 20, 56, 56) + side(10, 20, 28, 28, P0) + side(38, 48, 28, 28, P0) + side(38, 20, 28, 28, P1) + side(10, 48, 28, 28, P1) + arrow(72, 48, 88, 48) + canvas(94, 20, 56, 56) + side(94, 20, 28, 28, P1) + side(122, 48, 28, 28, P1) + side(122, 20, 28, 28, P0) + side(94, 48, 28, 28, P0)),
     reach: svg(canvas(20, 10, 120, 80) + side(20, 10, 40, 80, P0) + side(60, 10, 80, 80, P1) + line(60) + arrow(64, 50, 76, 50) + '<line x1="80" y1="4" x2="80" y2="96" stroke="#fff" stroke-width="2" stroke-dasharray="2 4" opacity=".7"/>' + arrow(84, 50, 96, 50) + '<line x1="100" y1="4" x2="100" y2="96" stroke="#fff" stroke-width="2" stroke-dasharray="2 4" opacity=".7"/>'),
-    briefs: svg(`<rect x="10" y="24" width="64" height="40" rx="6" fill="#fff" stroke="${GREY}" stroke-width="2.5" stroke-dasharray="6 4"/>` + word(42, 49, 'Missed', GREY, 12) + `<rect x="86" y="24" width="64" height="40" rx="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/>` + word(118, 49, 'Next', INK, 12) + word(42, 88, '−5 seconds', '#d64545', 13)),
-    relay: svg(canvas(8, 14, 72, 54, B) + [32, 56].map((x) => `<line x1="${x}" y1="10" x2="${x}" y2="72" stroke="#0004" stroke-width="2" stroke-dasharray="4 4"/>`).join('') + tray(90, 4, 66, 28, 'left', 3) + tray(90, 36, 66, 28, 'centre', 3) + tray(90, 68, 66, 28, 'right', 3) + piece(112, 8) + piece(130, 76, SAND) + word(44, 90, '−2 seconds', '#d64545', 13)),
+    briefs: svg(`<rect x="10" y="24" width="64" height="40" rx="6" fill="#fff" stroke="${GREY}" stroke-width="2.5" stroke-dasharray="6 4"/>` + word(42, 49, tr`Missed`, GREY, 12) + `<rect x="86" y="24" width="64" height="40" rx="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/>` + word(118, 49, tr`Next`, INK, 12) + word(42, 88, tr`−5 seconds`, '#d64545', 13)),
+    relay: svg(canvas(8, 14, 72, 54, B) + [32, 56].map((x) => `<line x1="${x}" y1="10" x2="${x}" y2="72" stroke="#0004" stroke-width="2" stroke-dasharray="4 4"/>`).join('') + tray(90, 4, 66, 28, 'left', 3) + tray(90, 36, 66, 28, 'centre', 3) + tray(90, 68, 66, 28, 'right', 3) + piece(112, 8) + piece(130, 76, SAND) + word(44, 90, tr`−2 seconds`, '#d64545', 13)),
     eyes: svg(dark),
     warden: svg(piece(30, 50) + piece(60, 62, SAND) + piece(100, 40, LEAF) + bird(108, 22) + bird(60, 30) + arrow(110, 36, 140, 12) + word(40, 20, '5 s', INK, 16)),
     sweep: svg(canvas(20, 14, 120, 72) + varnish(48) + varnish(112) + arrow(52, 50, 70, 50, '#e0a91f') + arrow(108, 50, 90, 50, '#e0a91f')),

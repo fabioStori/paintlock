@@ -1,3 +1,4 @@
+import { num, tr } from '../i18n';
 import { Application, BitmapText, ColorMatrixFilter, Container, Graphics, RendererType, Sprite, Text, Texture } from 'pixi.js';
 import { insidePolygon, makeCut, type Cut } from '../core/cut';
 import type { Cluster } from '../core/clusters';
@@ -85,7 +86,7 @@ interface Glide { x: number; y: number; bend: number; t: number; seconds: number
 interface ClusterView { root: Container; shadows: Container; pieces: Container; lift: number; tilt: number; /** Where it was last frame, for the tilt of a held group. */ lastX: number }
 interface Held { cluster: Cluster; dx: number; dy: number; fromX: number; fromY: number; /** How far above the finger it may rise, in cells, and where the finger came down. */ rise: number; risen: number; downX: number; downY: number; /** When it was picked up, in ms. */ at: number }
 
-const SPECIAL_NAMES: Record<Special, string> = { row: 'Stroke!', col: 'Stroke!', bomb: 'Splash!', prism: 'Swatch!' };
+const SPECIAL_NAMES: Record<Special, string> = { row: tr`Stroke!`, col: tr`Stroke!`, bomb: tr`Splash!`, prism: tr`Swatch!` };
 const BLAST_COLORS: Record<Special, number> = { row: 0xffe14a, col: 0xffe14a, bomb: 0xff5a36, prism: 0xe86bff };
 
 /** A move of a hand while two play: pick up (with where the group lay, filled in by whoever decides), move, put down, put back, pin, point. */
@@ -583,7 +584,7 @@ export class TableView {
         sounds.mistake();
         fx.shake(9);
         const at = this.screen(e.piece), lost = this.clockless ? '' : ` −${e.seconds}s`;
-        fx.word(e.forgiven ? 'Saved by the tape' : e.forgery ? `Forgery!${lost}` : e.potLost ? (lost ? `Oops!${lost}, palette lost` : 'Oops! Palette lost') : `Oops!${lost}`, at.x, at.y - 30, 'oops');
+        fx.word(e.forgiven ? tr`Saved by the tape` : e.forgery ? tr`Forgery!${lost}` : e.potLost ? (lost ? tr`Oops!${lost}, palette lost` : tr`Oops! Palette lost`) : tr`Oops!${lost}`, at.x, at.y - 30, 'oops');
       } else if (e.type === 'special') {
         const at = this.screen(e.piece);
         this.pieces[e.piece]!.glow = 1;
@@ -601,16 +602,16 @@ export class TableView {
         sounds.twirl();
         for (const p of e.cells) if (round.table.clusterOf(p).locked) this.pieces[p]!.glow = 0.8;
         const mid = this.middle(e.cells), at = this.toScreen(mid[0], mid[1]);
-        fx.word(`It comes alive! Finish it in ${e.seconds}s`, at.x, at.y - 40, 'notice');
+        fx.word(tr`It comes alive! Finish it in ${e.seconds}s`, at.x, at.y - 40, 'notice');
       } else if (e.type === 'calm') {
         sounds.special();
         e.cells.forEach((p, i) => this.after(i * 0.04, () => fx.splash(...this.home(p), STIR_COLOR, 6, 0.6)));
         const mid = this.middle(e.cells), at = this.toScreen(mid[0], mid[1]);
-        fx.word('Calm again', at.x, at.y - 30, 'special');
+        fx.word(tr`Calm again`, at.x, at.y - 30, 'special');
       } else if (e.type === 'loosened') {
         sounds.gust();
         const mid = this.middle(e.cells), at = this.toScreen(mid[0], mid[1]);
-        fx.word(e.pieces.length ? `${e.pieces.length} ${e.pieces.length === 1 ? 'piece comes' : 'pieces come'} loose` : 'Time is up', at.x, at.y - 30, 'notice');
+        fx.word(e.pieces.length === 1 ? tr`1 piece comes loose` : e.pieces.length ? tr`${e.pieces.length} pieces come loose` : tr`Time is up`, at.x, at.y - 30, 'notice');
       } else if (e.type === 'unmasked') {
         sounds.special();
         this.pieces[e.piece]!.glow = 1;
@@ -618,12 +619,12 @@ export class TableView {
         if (b) {
           fx.splash((b.x + b.w / 2) * CELL, (b.y + b.h / 2) * CELL, FAKE_RED, 20, 1.2);
           const at = this.toScreen(b.x + b.w / 2, b.y);
-          fx.word(`Fake torn up! +${e.chips} +${e.seconds}s`, at.x, at.y - 24, 'special');
+          fx.word(tr`Fake torn up! +${e.chips} +${e.seconds}s`, at.x, at.y - 24, 'special');
         }
       } else if (e.type === 'spotted') {
         for (const p of e.pieces) this.pieces[p]!.glow = 1;
         const { x, y, w } = this.canvasRect;
-        fx.word(e.pieces.length === 1 ? '1 fake shown' : `${e.pieces.length} fakes shown`, x + w / 2, y + 24, 'notice');
+        fx.word(e.pieces.length === 1 ? tr`1 fake shown` : tr`${e.pieces.length} fakes shown`, x + w / 2, y + 24, 'notice');
       } else if (e.type === 'fizzle') {
         const at = this.screen(e.piece);
         fx.word(`+${e.chips}`, at.x, at.y - 6, 'chips');
@@ -636,7 +637,7 @@ export class TableView {
   /** A look-alike's place: the piece goes back, and its own place glows for a moment. */
   private showTwin(p: number, wrong: number): void {
     const [x, y] = this.home(p), at = this.screen(wrong, true);
-    this.fx.word('A look-alike: not this one', at.x, at.y - 30, 'notice');
+    this.fx.word(tr`A look-alike: not this one`, at.x, at.y - 30, 'notice');
     this.fx.splash(x, y, 0xfff3c4, 12, 0.9);
     this.twinGlow = { p, until: this.time + 1.6 };
   }
@@ -681,7 +682,7 @@ export class TableView {
     const lead = e.pieces.filter((p) => !blasted.has(p)), mid = this.middle(lead), at = this.toScreen(mid[0], mid[1]);
     if (e.grade && !round.settled) fx.cheer(this.look.cheers[e.grade], at.x, Math.min(at.y - 50, this.toScreen(0, -0.35).y), e.grade); // above the canvas, off the landing spots
     this.after(blasted.size ? Math.min(0.9, start + 0.3) : 0.05, () =>
-      fx.word(`+${e.gained.toLocaleString('en')}`, at.x, at.y, e.gained > round.spec.target * 0.25 ? 'score huge' : e.gained > round.spec.target * 0.1 ? 'score big' : 'score'));
+      fx.word(`+${num(e.gained)}`, at.x, at.y, e.gained > round.spec.target * 0.25 ? 'score huge' : e.gained > round.spec.target * 0.1 ? 'score big' : 'score'));
   }
 
   private home(p: number): [number, number] { return [((p % this.cut.cols) + 0.5) * CELL, (Math.floor(p / this.cut.cols) + 0.5) * CELL]; }
@@ -945,7 +946,7 @@ export class TableView {
     for (const c of g.removeChildren()) c.destroy({ children: true });
     const marked = [
       ...round.sleeping.map((s) => ({ cells: s.cells, color: KIND_COLORS[s.kind], name: ALIVE[s.kind].name, text: ALIVE[s.kind].text, top: false })),
-      ...(asked ? [{ cells: [...asked], color: round.spoiled ? 0x9b968f : GOLD, name: round.spoiled ? 'Commission lost' : 'Commission', text: round.spoiled ? 'a mistake was made here' : 'no mistakes, nothing grey', top: true }] : []),
+      ...(asked ? [{ cells: [...asked], color: round.spoiled ? 0x9b968f : GOLD, name: round.spoiled ? tr`Commission lost` : tr`Commission`, text: round.spoiled ? tr`a mistake was made here` : tr`no mistakes, nothing grey`, top: true }] : []),
     ];
     for (const s of marked) {
       const { color } = s, set = new Set(s.cells);
@@ -980,7 +981,7 @@ export class TableView {
         g.addChild(fill, trace(new Graphics()).stroke({ width: 10, color: 0x15102b, alpha: 0.5, cap: 'round' }), trace(new Graphics()).stroke({ width: 5, color: STIR_COLOR, cap: 'round' }));
         const mid = this.middle(a.cells), far = (p: number) => Math.hypot((p % cols) + 0.5 - mid[0], Math.floor(p / cols) + 0.5 - mid[1]);
         const at = a.cells.reduce((b, p) => (far(p) < far(b) ? p : b));
-        const tag = regionTag(`Alive: ${left} s`, this.tall ? '' : 'finish it in time', STIR_COLOR);
+        const tag = regionTag(tr`Alive: ${left} s`, this.tall ? '' : tr`finish it in time`, STIR_COLOR);
         tag.position.set(...this.home(at));
         tag.scale.set(this.tall ? 1.25 : 1);
         g.addChild(tag);
@@ -996,7 +997,7 @@ export class TableView {
     const { rows, cols } = this.cut, b = this.tall ? { x: cols / 2 - 1.1, y: rows + 2.45, w: 2.2, h: 0.82 } : { x: cols / 2 - 1.1, y: rows + 0.4, w: 2.2, h: this.top - 0.5 };
     this.round.bin = b;
     for (const c of g.removeChildren()) c.destroy({ children: true });
-    const label = new Text({ text: 'Bin for fakes', style: { fontFamily: 'Arial, sans-serif', fontSize: 28, fontWeight: '800', fill: 0xffe1da }, resolution: 2 });
+    const label = new Text({ text: tr`Bin for fakes`, style: { fontFamily: 'Arial, sans-serif', fontSize: 28, fontWeight: '800', fill: 0xffe1da }, resolution: 2 });
     label.anchor.set(0.5);
     label.position.set((b.x + b.w / 2) * CELL, (b.y + b.h / 2) * CELL);
     g.addChild(new Graphics().roundRect(b.x * CELL, b.y * CELL, b.w * CELL, b.h * CELL, 18).fill({ color: 0x2a0d12, alpha: 0.6 }).stroke({ width: 5, color: FAKE_RED, alpha: 0.9 }), label);
@@ -1041,7 +1042,7 @@ export class TableView {
         stripes.mask = shape;
         rim.addChild(shape, stripes);
       }
-      if (fake) rim.addChild(new Graphics().poly(line).stroke({ width: 10, color: FAKE_RED, join: 'round' }), regionTag('Fake', '', FAKE_RED, 50, 22));
+      if (fake) rim.addChild(new Graphics().poly(line).stroke({ width: 10, color: FAKE_RED, join: 'round' }), regionTag(tr`Fake`, '', FAKE_RED, 50, 22));
       on.forEach((s, k) => rim.addChild(new Graphics().poly(line).stroke({ width: Math.max(2, 9 - k * 4), color: EYE_COLORS[s], join: 'round' })));
       on.forEach((s, k) => { const b = eyeIcon(s); b.position.set(84 - k * 30, 16); rim.addChild(b); });
       const to = this.views.get(round.table.clusterOf(p).id)!.pieces;
@@ -1158,10 +1159,10 @@ export class TableView {
     if (d?.eyes === me) { duo.act(['dab', me, x, y]); return; }
     if (!c || c.locked) return;
     const other = duo.hand(c);
-    if (other) duo.say((duo.names[other.p] ?? 'The other hand') + ' has it', x, y);
-    else if (d?.sorter !== undefined && d.sorter !== me) duo.say('Only pieces from the trays', x, y);
-    else if (d?.sorter === me && c.members.some((p) => (this.round.resting.get(p) ?? -1) > this.round.elapsed)) duo.say('It rests a moment', x, y);
-    else if (d?.reach) duo.say('Out of reach', x, y);
+    if (other) duo.say(tr`${duo.names[other.p] ?? tr`The other hand`} has it`, x, y);
+    else if (d?.sorter !== undefined && d.sorter !== me) duo.say(tr`Only pieces from the trays`, x, y);
+    else if (d?.sorter === me && c.members.some((p) => (this.round.resting.get(p) ?? -1) > this.round.elapsed)) duo.say(tr`It rests a moment`, x, y);
+    else if (d?.reach) duo.say(tr`Out of reach`, x, y);
   }
 
   private moved(e: PointerEvent): void {
@@ -1382,12 +1383,12 @@ export class TableView {
       if (key !== this.aheadKey) {
         this.aheadKey = key;
         for (const c of this.ahead.removeChildren()) c.destroy({ children: true });
-        const own = regionTag(this.forecast ? `+${this.forecast.gained.toLocaleString('en-US')}` : '', this.forecast ? 'if placed now' : '', GOLD);
+        const own = regionTag(this.forecast ? `+${num(this.forecast.gained)}` : '', this.forecast ? tr`if placed now` : '', GOLD);
         own.label = 'own';
         own.visible = !!this.forecast;
         this.ahead.addChild(own);
         for (const o of partners) {
-          const tag = regionTag(`+${pay} paint`, '', 0x7fd1ff);
+          const tag = regionTag(tr`+${pay} paint`, '', 0x7fd1ff);
           tag.label = `join:${o.id}`;
           this.ahead.addChild(tag);
         }

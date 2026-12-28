@@ -1,5 +1,6 @@
 // What the tutorial teaches, and what the player has shown they know. Nothing here waits for an order: any event at any
 // time teaches what it shows, and the step shown is always the first lesson not yet learned. Pure, so a bot can play it.
+import { num, tr } from '../i18n';
 import type { Cluster } from './clusters';
 import type { GameEvent, Round, Special } from './round';
 
@@ -187,45 +188,45 @@ export interface Seen {
   target: number;
 }
 export const TITLES: Record<LessonId, string> = {
-  place: 'Place a piece', join: 'Join two pieces', palette: 'Place them together', quick: 'Be quick', finish: 'Finish the painting',
-  block: 'Earn a Splash', splash: 'Set off the Splash', fits: 'Earn a Stroke', stroke: 'Set off the Stroke', five: 'Earn a Swatch', swatch: 'Set off the Swatch', supply: 'Use a supply', goal: 'Reach the goal',
+  place: tr`Place a piece`, join: tr`Join two pieces`, palette: tr`Place them together`, quick: tr`Be quick`, finish: tr`Finish the painting`,
+  block: tr`Earn a Splash`, splash: tr`Set off the Splash`, fits: tr`Earn a Stroke`, stroke: tr`Set off the Stroke`, five: tr`Earn a Swatch`, swatch: tr`Set off the Swatch`, supply: tr`Use a supply`, goal: tr`Reach the goal`,
 };
 /** The line for a lesson: at most 12 words, the word that matters in bold. */
 export function line(id: LessonId, s: Seen): string {
-  if (s.rest) return 'Place the <b>rest</b>. The painting then starts again.';
+  if (s.rest) return tr`Place the <b>rest</b>. The painting then starts again.`;
   switch (id) {
-    case 'place': return s.outline ? 'Drag the <b>glowing</b> piece onto its outline.' : 'Drag a piece to its <b>place</b> on the canvas.';
-    case 'join': return s.outline ? 'Drag the glowing piece to the outline. The two <b>join</b>.' : '<b>Join</b> two neighbouring pieces off the canvas.';
+    case 'place': return s.outline ? tr`Drag the <b>glowing</b> piece onto its outline.` : tr`Drag a piece to its <b>place</b> on the canvas.`;
+    case 'join': return s.outline ? tr`Drag the glowing piece to the outline. The two <b>join</b>.` : tr`<b>Join</b> two neighbouring pieces off the canvas.`;
     case 'palette':
-      if (!s.joined) return s.outline ? 'First <b>join</b> two: the glowing piece goes on the outline.' : 'First <b>join</b> two neighbouring pieces off the canvas.';
-      return 'Place the <b>joined</b> pieces: they score together.';
-    case 'quick': return 'Fit two pieces <b>fast</b>, one right after the other.';
-    case 'finish': return 'Place the <b>rest</b>. Not sure? Clear table costs nothing.';
+      if (!s.joined) return s.outline ? tr`First <b>join</b> two: the glowing piece goes on the outline.` : tr`First <b>join</b> two neighbouring pieces off the canvas.`;
+      return tr`Place the <b>joined</b> pieces: they score together.`;
+    case 'quick': return tr`Fit two pieces <b>fast</b>, one right after the other.`;
+    case 'finish': return tr`Place the <b>rest</b>. Not sure? Clear table costs nothing.`;
     case 'block':
-      if (s.ready) return 'Now place the whole <b>block</b> on the canvas.';
-      return s.outline ? 'Before placing, join a <b>2×2 block</b>. Follow the glow.' : 'Before placing, join four pieces into a <b>2×2 block</b>.';
-    case 'splash': return s.outline ? 'Place the piece with the <b>star</b>: its neighbours paint in.' : 'A <b>Splash</b> is coming: four joined in a block earn one.';
-    case 'fits': return '<b>Four fits</b> earn a Stroke: join or place any pieces.';
-    case 'stroke': return s.outline ? 'Place the piece with the <b>arrow</b>: its line paints in.' : 'A <b>Stroke</b> is coming: it paints a whole line.';
+      if (s.ready) return tr`Now place the whole <b>block</b> on the canvas.`;
+      return s.outline ? tr`Before placing, join a <b>2×2 block</b>. Follow the glow.` : tr`Before placing, join four pieces into a <b>2×2 block</b>.`;
+    case 'splash': return s.outline ? tr`Place the piece with the <b>star</b>: its neighbours paint in.` : tr`A <b>Splash</b> is coming: four joined in a block earn one.`;
+    case 'fits': return tr`<b>Four fits</b> earn a Stroke: join or place any pieces.`;
+    case 'stroke': return s.outline ? tr`Place the piece with the <b>arrow</b>: its line paints in.` : tr`A <b>Stroke</b> is coming: it paints a whole line.`;
     case 'five':
-      if (s.ready) return 'Now place all <b>five</b> at once.';
-      return s.outline ? 'Before placing, join <b>five</b>. Follow the glow.' : 'Before placing, join <b>five</b> pieces off the canvas.';
-    case 'swatch': return s.outline ? 'Place the <b>rainbow</b> piece: its look-alikes paint in.' : 'A <b>Swatch</b> is coming: it paints in look-alikes.';
-    case 'supply': return s.desktop ? 'Click one of your <b>supplies</b>, or press its number.' : 'Tap one of your <b>supplies</b>.';
-    case 'goal': return `Reach <b>${s.target.toLocaleString('en')}</b> points before the clock runs out.`;
+      if (s.ready) return tr`Now place all <b>five</b> at once.`;
+      return s.outline ? tr`Before placing, join <b>five</b>. Follow the glow.` : tr`Before placing, join <b>five</b> pieces off the canvas.`;
+    case 'swatch': return s.outline ? tr`Place the <b>rainbow</b> piece: its look-alikes paint in.` : tr`A <b>Swatch</b> is coming: it paints in look-alikes.`;
+    case 'supply': return s.desktop ? tr`Click one of your <b>supplies</b>, or press its number.` : tr`Tap one of your <b>supplies</b>.`;
+    case 'goal': return `${tr`Reach <b>${num(s.target)}</b> points before the clock runs out.`}`;
   }
 }
 export type Nudge = 'miss' | 'other' | 'count' | 'fetched' | 'park' | 'mark' | 'crow' | 'early';
 /** A word after a slip, under the step's line. Null: better said with nothing. */
 export function nudge(n: Nudge, s: Pick<Seen, 'outline'>): string | null {
-  if (n === 'early') return 'That fit, but too few at once. <b>Join</b> them all first.';
-  if (n === 'count') return 'Not there. A wrong place starts the <b>count</b> again.';
-  if (n === 'fetched') return 'The pieces you <b>need</b> are out of the box.';
-  if (n === 'other') return s.outline ? 'That was another piece. Take the <b>glowing</b> one.' : 'Not there. Not sure? Clear table costs nothing.';
-  if (n === 'crow') return 'A crow took a loose piece. <b>Joined</b> pieces are safe.';
-  if (n === 'miss') return s.outline ? 'Not there: drop it right on the <b>outline</b>.' : 'Not there. Not sure? Clear table costs nothing.';
-  if (n === 'park') return s.outline ? 'Parked, which is free. The <b>outline</b> shows where.' : null;
-  return s.outline ? 'Good one. The piece with the <b>mark</b> sets it off.' : null;
+  if (n === 'early') return tr`That fit, but too few at once. <b>Join</b> them all first.`;
+  if (n === 'count') return tr`Not there. A wrong place starts the <b>count</b> again.`;
+  if (n === 'fetched') return tr`The pieces you <b>need</b> are out of the box.`;
+  if (n === 'other') return s.outline ? tr`That was another piece. Take the <b>glowing</b> one.` : tr`Not there. Not sure? Clear table costs nothing.`;
+  if (n === 'crow') return tr`A crow took a loose piece. <b>Joined</b> pieces are safe.`;
+  if (n === 'miss') return s.outline ? tr`Not there: drop it right on the <b>outline</b>.` : tr`Not there. Not sure? Clear table costs nothing.`;
+  if (n === 'park') return s.outline ? tr`Parked, which is free. The <b>outline</b> shows where.` : null;
+  return s.outline ? tr`Good one. The piece with the <b>mark</b> sets it off.` : null;
 }
 /** Words in a line, without its markup. */
 export const words = (html: string): number => html.replace(/<[^>]+>/g, '').split(/\s+/).filter(Boolean).length;

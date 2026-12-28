@@ -1,13 +1,14 @@
 // The guide's first page in pictures: each move drawn with real pieces cut from one painting (after art/mock/screens).
+import { tr } from './i18n';
 const W = 400, H = 300, S = 70, ROWS = 3, COLS = 4, X0 = 60, Y0 = 45;
 const INK = '#b04f7c', GOLD = '#e0b34a';
 
 /** The four pictures: a title and one short line under each. */
 export const PICTURES: readonly (readonly [string, string])[] = [
-  ['Place', 'Placed on the canvas, a piece scores.'],
-  ['Join', 'Two neighbours, off the canvas.'],
-  ['Paint × multiplier', 'Place several pieces at once.'],
-  ['Be quick', 'A quick fit adds a speed bonus.'],
+  [tr`Place`, tr`Placed on the canvas, a piece scores.`],
+  [tr`Join`, tr`Two neighbours, off the canvas.`],
+  [tr`Paint × multiplier`, tr`Place several pieces at once.`],
+  [tr`Be quick`, tr`A quick fit adds a speed bonus.`],
 ];
 
 const knob = (r: number, c: number, k: number) => ((r * 7 + c * 13 + k * 5) % 3 === 0 ? -1 : 1);

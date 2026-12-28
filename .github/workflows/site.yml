@@ -17,7 +17,8 @@ jobs:
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with: { path: dist }
-  # Browser suites are split into small shards, with one worker per runner.
+  # Browser suites are split into small shards, with one worker per runner. The walk through every look is long, and sharding
+  # would put all of it in one: it has runners of its own.
   browser:
     name: browser (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -26,22 +27,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: edge, install: msedge, workers: 1, shard: 1/5, name: edge-1 }
-          - { project: edge, install: msedge, workers: 1, shard: 2/5, name: edge-2 }
-          - { project: edge, install: msedge, workers: 1, shard: 3/5, name: edge-3 }
-          - { project: edge, install: msedge, workers: 1, shard: 4/5, name: edge-4 }
-          - { project: edge, install: msedge, workers: 1, shard: 5/5, name: edge-5 }
-          - { project: safari, install: webkit, workers: 1, shard: 1/4, name: safari-1 }
-          - { project: safari, install: webkit, workers: 1, shard: 2/4, name: safari-2 }
-          - { project: safari, install: webkit, workers: 1, shard: 3/4, name: safari-3 }
-          - { project: safari, install: webkit, workers: 1, shard: 4/4, name: safari-4 }
+          - { project: edge, install: msedge, workers: 1, shard: 1/5, name: edge-1, only: '--grep-invert "words can be read in the"' }
+          - { project: edge, install: msedge, workers: 1, shard: 2/5, name: edge-2, only: '--grep-invert "words can be read in the"' }
+          - { project: edge, install: msedge, workers: 1, shard: 3/5, name: edge-3, only: '--grep-invert "words can be read in the"' }
+          - { project: edge, install: msedge, workers: 1, shard: 4/5, name: edge-4, only: '--grep-invert "words can be read in the"' }
+          - { project: edge, install: msedge, workers: 1, shard: 5/5, name: edge-5, only: '--grep-invert "words can be read in the"' }
+          - { project: edge, install: msedge, workers: 1, shard: 1/3, name: edge-looks-1, only: tests/looks.e2e.ts }
+          - { project: edge, install: msedge, workers: 1, shard: 2/3, name: edge-looks-2, only: tests/looks.e2e.ts }
+          - { project: edge, install: msedge, workers: 1, shard: 3/3, name: edge-looks-3, only: tests/looks.e2e.ts }
+          - { project: safari, install: webkit, workers: 1, shard: 1/4, name: safari-1, only: '--grep-invert "words can be read in the"' }
+          - { project: safari, install: webkit, workers: 1, shard: 2/4, name: safari-2, only: '--grep-invert "words can be read in the"' }
+          - { project: safari, install: webkit, workers: 1, shard: 3/4, name: safari-3, only: '--grep-invert "words can be read in the"' }
+          - { project: safari, install: webkit, workers: 1, shard: 4/4, name: safari-4, only: '--grep-invert "words can be read in the"' }
+          - { project: safari, install: webkit, workers: 1, shard: 1/1, name: safari-looks, only: tests/looks.e2e.ts }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.install }}
-      - run: npx playwright test --project=${{ matrix.project }} --workers=${{ matrix.workers }} --shard=${{ matrix.shard }}
+      - run: npx playwright test ${{ matrix.only }} --project=${{ matrix.project }} --workers=${{ matrix.workers }} --shard=${{ matrix.shard }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'results-${{ matrix.name }}', path: test-results, retention-days: 7 }

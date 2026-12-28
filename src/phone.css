@@ -10,7 +10,7 @@ body:is(.phone, .short) { touch-action: pan-x pan-y; }
 body.phone {
   --l: 0px; --r: 0px; --far: 0px; height: 100dvh; display: grid; gap: 5px 6px; align-items: stretch;
   padding: calc(env(safe-area-inset-top) + 6px) max(8px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(8px, env(safe-area-inset-left));
-  grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px 0 auto;
+  grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) var(--sum) 0 auto; --sum: calc(35px + 13px * var(--ts, 1));
   grid-template-areas:
     "ref ref ref sum sum sum sum sum sum sum men men"
     "ref ref ref nam nam nam nam nam tim tim tim tim"
@@ -68,7 +68,7 @@ body:is(.phone, .short) #purse #coins { font-size: calc(18px * var(--ts, 1)); }
 /* The two swatches keep within their card. */
 body.phone #formula b { min-width: 1.5em; padding: 3px 8px 4px; }
 body.phone.big-text #formula b { font-size: calc(19px * var(--ts, 1)); }
-body.phone.big-text #formula { gap: 4px; }
+body.phone.big-text #formula { gap: 3px; }
 body.phone.big-text #purse { padding: 0 6px; }
 body.phone.big-text #purse #coins { font-size: calc(15px * var(--ts, 1)); letter-spacing: -.02em; }
 /* The flow: its name and count keep within their card at the largest text. */
@@ -86,7 +86,11 @@ body.phone #reference.big #track { display: block; margin-top: 2px; font-size: c
 body.phone #reference.big #lid-title { display: block; margin-top: 6px; font-size: calc(14px * var(--ts, 1)); color: var(--ink); text-align: center; }
 /* Pot, chain */
 body.phone #ticket { grid-area: tic; position: relative; padding: 0 6px; rotate: none; display: grid; align-content: center; }
-body.phone #formula { gap: 6px; font-size: calc(16px * var(--ts, 1)); justify-content: center; }
+body.phone #formula { gap: 5px; font-size: calc(16px * var(--ts, 1)); justify-content: center; }
+body:is(.phone, .short) #formula .of { gap: 2px; align-items: center; }
+body:is(.phone, .short) #formula .of b { align-self: center; }
+body:is(.phone, .short) #formula .of small { font-size: min(calc(11px * var(--ts, 1)), 12.5px); letter-spacing: 0; }
+body:is(.phone, .short) #formula i { padding-bottom: 3px; }
 body.phone #formula b { font-size: calc(23px * var(--ts, 1)); letter-spacing: -.03em; }
 body.phone #formula-note { display: none; }
 body.phone #chain { grid-area: cha; position: relative; inset: auto; translate: none; scale: none; width: auto; height: auto; margin: 0; padding: 4px 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-content: center; align-items: center; background: var(--glass); border: 0; border-radius: var(--radius); color: var(--glass-text); }
@@ -109,7 +113,7 @@ body.phone .chip.eye::after { width: 9px; height: 9px; }
 body.phone .chip .tip { position: fixed; left: 10px; right: 10px; width: auto; transform: none; bottom: calc(var(--low, 110px) + 6px); font-size: calc(15px * var(--ts, 1)); padding: 10px 14px; text-transform: none; z-index: 8; }
 body.phone .tip .who { display: block; font-size: calc(16px * var(--ts, 1)); }
 body.phone.title :is(#reference, #tools) { pointer-events: none; }
-/* Words over the table. Hints and score breakdowns never cover the pieces: hints go over the bar above the table, breakdowns over the bar below it. */
+/* Words over the table. Hints never cover the pieces: they go over the bar above the table. */
 body.phone #tipbox { top: calc(env(safe-area-inset-top) + 4px); left: 8px; right: 8px; width: auto; max-width: none; max-height: calc(var(--bar, 104px) - env(safe-area-inset-top) - 6px); overflow: hidden; translate: none; padding: 5px 12px; font-size: calc(13.5px * var(--ts, 1)); line-height: 1.25; text-wrap: balance; }
 body.phone #brief { top: calc(var(--bar, 104px) + 2px); left: 8px; width: calc(100vw - 16px); translate: none; height: 40px; padding: 3px 10px; gap: 2px 8px; }
 body.phone #brief .ask { font-size: calc(13px * var(--ts, 1)); }
@@ -126,11 +130,14 @@ body.phone .word:is(.masterstroke, .score) { font-size: calc(26px * var(--ts, 1)
 body.phone .word.big { font-size: calc(32px * var(--ts, 1)); }
 body.phone .word.huge { font-size: calc(42px * var(--ts, 1)); }
 /* Tutorial: in the place of the cards */
-body.phone.coached { --coach: calc(108px + 48px * (var(--ts, 1) - 1)); grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px var(--coach); }
+body.phone.coached { --coach: calc(108px + 48px * (var(--ts, 1) - 1)); grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) var(--sum) var(--coach); }
+/* the largest words: the two numbers and their names take half the row */
+body.phone.big-text #ticket { grid-column: 1 / 7; padding: 0 3px; }
+body.phone.big-text #chain { grid-column: 7 / -1; padding-inline: 5px; column-gap: 5px; }
 body.phone.coached #chain { inset: auto; }
 body.phone.coached :is(#curios, #boosters) { display: none; }
 /* The third painting shows the tools and supplies too: the steps go under them. */
-body.phone.coached[data-part="3"] { grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) 42px auto var(--coach); grid-template-areas: "ref ref ref sum sum sum sum sum sum sum men men" "ref ref ref nam nam nam nam nam tim tim tim tim" ". . . . . . . . . . . ." "tic tic tic tic tic cha cha cha cha cha cha cha" "cur cur cur cur cur cur cur boo boo boo boo boo" ". . . . . . . . . . . ."; }
+body.phone.coached[data-part="3"] { grid-template-rows: minmax(46px, auto) minmax(52px, auto) minmax(0, 1fr) var(--sum) auto var(--coach); grid-template-areas: "ref ref ref sum sum sum sum sum sum sum men men" "ref ref ref nam nam nam nam nam tim tim tim tim" ". . . . . . . . . . . ." "tic tic tic tic tic cha cha cha cha cha cha cha" "cur cur cur cur cur cur cur boo boo boo boo boo" ". . . . . . . . . . . ."; }
 body.phone.coached[data-part="3"] :is(#curios, #boosters) { display: flex; }
 body.phone[data-step="supply"] #boosters .chip { outline-offset: -3px; } /* inside, clear of the words over it */
 body.phone.coached[data-part="3"] #coach { grid-area: 6 / 1 / 7 / 13; }
@@ -241,6 +248,15 @@ body.short #ticket { padding: 1px 8px; rotate: none; border-width: 2px; }
 body.short[data-look] #formula { gap: 7px; font-size: calc(16px * var(--ts, 1)); }
 body.short[data-look] #formula b { font-size: calc(23px * var(--ts, 1)); }
 body.short #gauges { gap: 6px; }
+/* the largest words on a phone on its side: the whole column, Pause too, stays on the screen */
+body.short.big-text #hud { gap: 3px; }
+body.short.big-text #ticket { padding: 1px 8px 2px; }
+body.short.big-text[data-look] #formula b { font-size: calc(17px * var(--ts, 1)); padding: 2px 8px 3px; }
+body.short.big-text #formula .of { gap: 1px; }
+body.short.big-text #plate small { -webkit-line-clamp: 3; line-clamp: 3; }
+body.short.big-text #clock-box { width: 42px; height: 42px; }
+body.short.big-text #purse { height: 36px; }
+body.short.big-text #tools #pause { padding: 3px 0; }
 body.short #clock-box { width: 48px; height: 48px; border-width: 3px; }
 body.short #clock-box label { display: none; }
 body.short #clock { font-size: calc(18px * var(--ts, 1)); }
@@ -287,9 +303,6 @@ body.short #guide { width: 100vw; height: 100dvh; max-height: none; border-radiu
 body.short #guide h2 { font-size: calc(24px * var(--ts, 1)); }
 body.short #guide nav { flex-wrap: nowrap; overflow-x: auto; top: -8px; margin-bottom: 6px; scrollbar-width: none; }
 body.short #guide nav button { flex: none; }
-body.phone #breakdown { position: fixed; top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 6px); width: auto; height: calc(var(--low, 115px) - env(safe-area-inset-bottom) - 10px); overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; font-size: calc(12px * var(--ts, 1)); line-height: 1.22; pointer-events: auto; cursor: pointer; }
-body.phone #breakdown p { margin: 0 0 1px; }
-body.phone #breakdown .total { margin: 2px 0 0; font-size: calc(13px * var(--ts, 1)); }
 body.phone .door .commission { font-size: calc(12px * var(--ts, 1)); padding: 3px 5px; }
 
 /* A controller on a small screen: its signs are small badges under the button or on the supply's corner, never pushing words off. */

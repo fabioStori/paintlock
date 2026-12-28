@@ -112,6 +112,8 @@ export interface DuoHooks {
 export class TableView {
   insets = { left: 0, right: 0, top: 0, bottom: 0 };
   onEvents: (events: GameEvent[]) => void = () => {};
+  /** Told of each placement and the pieces placed by hand in it: counts it aloud, and says in how many seconds its points land. */
+  onSlam: (e: Extract<GameEvent, { type: 'slam' }>, lead: number[]) => number = () => 0;
   onGrab: () => void = () => {};
   look: TableLook = LOOKS.monet.table;
   blocked = false;
@@ -650,7 +652,10 @@ export class TableView {
     }));
   }
 
+  /** Shows the points of the last placement, while they wait for its count. */
+  private landing: (() => void) | null = null;
   private showSlam(e: Extract<GameEvent, { type: 'slam' }>): void {
+    this.landing?.(); // a second placement: the first one's points land now, not in the middle of this count
     const { fx, round } = this, reach = Math.min(3, round.mods.bombReach), cross = round.mods.crossComets > 0;
     sounds.slam(e.size, round.combo);
     const blasted = new Map<number, number>(); // piece -> when it flies in
@@ -681,8 +686,13 @@ export class TableView {
     fx.shake(2 + e.size * 1.6);
     const lead = e.pieces.filter((p) => !blasted.has(p)), mid = this.middle(lead), at = this.toScreen(mid[0], mid[1]);
     if (e.grade && !round.settled) fx.cheer(this.look.cheers[e.grade], at.x, Math.min(at.y - 50, this.toScreen(0, -0.35).y), e.grade); // above the canvas, off the landing spots
-    this.after(blasted.size ? Math.min(0.9, start + 0.3) : 0.05, () =>
-      fx.word(`+${num(e.gained)}`, at.x, at.y, e.gained > round.spec.target * 0.25 ? 'score huge' : e.gained > round.spec.target * 0.1 ? 'score big' : 'score'));
+    const counted = this.onSlam(e, lead), land = () => {
+      if (this.landing !== land) return;
+      this.landing = null;
+      fx.word(`+${num(e.gained)}`, at.x, at.y, e.gained > round.spec.target * 0.25 ? 'score huge' : e.gained > round.spec.target * 0.1 ? 'score big' : 'score');
+    };
+    this.landing = land;
+    this.after(Math.max(counted, blasted.size ? Math.min(0.9, start + 0.3) : 0.05), land);
   }
 
   private home(p: number): [number, number] { return [((p % this.cut.cols) + 0.5) * CELL, (Math.floor(p / this.cut.cols) + 0.5) * CELL]; }

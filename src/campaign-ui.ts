@@ -411,7 +411,7 @@ export class CampaignUi {
       const patron = o.met && asked && r.commission.size ? commissionResult(asked, r.commissionKept, r.spoiled) : '';
       if (patron && r.commissionKept) c.run.coins += asked!.prize;
       const theme = collection(c.collection), note = o.met && boss ? earnNote(theme) : null;
-      const told: Told = { patron, label: o.met ? wallLabel(painted, o.gold) : '', note: note ? noteHtml(theme, notesOf(theme), note) : '' };
+      const told: Told = { patron, label: o.met ? wallLabel(painted, o.gold) : '', note: note ? noteHtml(theme, notesOf(theme), note) : '', best: r.bestCount };
       this.save();
       logPainting({ painting: c.index + 1, id: painted.id, boss: boss?.id ?? null, canvas: c.canvas?.shape, split: c.canvas?.split, goal, score: r.score, met: o.met, gold: o.gold, patched: r.patched.length, mistakes: r.mistakes, joins: r.joins, slams: r.slams, bestCombo: r.bestCombo, bestSlam: r.bestSlam, curios: [...c.run.curios], boosters: [...c.run.boosters], ...this.host.view.pace.report() });
       const advice = o.met ? null : adviceFor(r, c.run);

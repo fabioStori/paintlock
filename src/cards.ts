@@ -10,11 +10,12 @@ import { BOOSTERS, booster, CURIO_SHELVES, curio, shelvesOf, fill, polishCost, p
 import { SHAPE_NAMES, type Layout } from './core/layout';
 import { SUBJECTS, type Subject } from './core/marks';
 import { budget, COINS_PER_POINT, cost, levelOf, polishPoints, MOST_COINS, MOST_POINTS, POINTS, sources, type Pack, type Progress } from './core/paintbox';
-import type { Round } from './core/round';
+import type { Counted, Round } from './core/round';
 import { arcadePlan, BOOSTER_SLOTS, CURIO_SLOTS, SHELF_SIZE, type Offer, type Pick, type Run } from './core/run';
 import { viewsHtml } from './card-views';
 import { say } from './device';
 import { CROSS, pips, shelfIcon, tile } from './icons';
+import { countedHtml } from './receipt';
 import { PATCHES, VERSION } from './patches';
 import { notesOf, shopSchools as schools, type Frame } from './store';
 import { counted, deedSoFar, missing, NO_FEATS, STARTS, type Feats, type Start, type StartId } from './core/starts';
@@ -28,7 +29,15 @@ import { FRAME_ORDER, FRAMES, STEP_FRAMES, LOOK_ORDER, LOOKS, miniOf, swatches, 
 export const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export { list, num, plural };
 /** Where there are levels, clocks run per level. */
-export function textOf(x: Curio | Booster, levels: boolean, level = 1): string {
+export function textOf(x: Curio | Booster, levels: boolean, level = 1): string { return tint(plainText(x, levels, level)); }
+const N = '\\d+(?:[.,]\\d+)?', PAINT = new RegExp(`\\+${N}(?=(?: more)? (?:paint|de tinta))`, 'g'), TIMES = new RegExp(`[+×]${N}(?= (?:multiplier|no multiplicador))`, 'g'), TIMES_AFTER = new RegExp(`(multiplicador )(×${N})`, 'g');
+/** The amounts in a tool's words, in the colour of the number they go to: blue for paint, rose for the multiplier, solid where they multiply. */
+export const tint = (html: string): string => {
+  const times = (s: string): string => `<em class="amt times${s.startsWith('×') ? ' x' : ''}">${s}</em>`;
+  return html.replace(PAINT, (s) => `<em class="amt paint">${s}</em>`).replace(TIMES, times).replace(TIMES_AFTER, (_, word: string, s: string) => word + times(s));
+};
+/** The words alone, for a title. */
+function plainText(x: Curio | Booster, levels: boolean, level = 1): string {
   const t = fill(x.text, x, level);
   if (lang !== 'en') return esc(t.replace(/\[([^|\]]*)\|([^\]]*)\]/g, levels ? '$1' : '$2')); // a translation gives both words: [nível|rodada]
   return esc(levels ? t.replace(/round or level/g, 'level').replace(/\b([Ee]ach|this|a|the) round/g, '$1 level').replace('Rounds last', 'Levels last') : t.replace(/round or level/g, 'round').replace('level or painting', 'painting').replace('on each level', 'each round').replace('on this level', 'this round'));
@@ -307,13 +316,13 @@ const scoreBar = (score: number, goal: number): string =>
   `<div class="score-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, (score / Math.max(1, goal)) * 100)).toFixed(1)}%"></i></div><div class="score-ends"><span>${tr`Score`}</span><span>${tr`Goal ${num(goal)}`}</span></div>`;
 
 /** What a painting's end tells besides its score: its label, a collection's note, what its patron said, and what each of a pair did. */
-export interface Told { label: string; note?: string; patron?: string; pair?: string }
+export interface Told { label: string; note?: string; patron?: string; pair?: string; /** The best placement, to see how it was counted. */ best?: Counted | null }
 export function resultHtml(c: Campaign, o: Outcome, a: Art, goal: number, img: string, unlock: LookId | null, boss: string | null, advice: string | null, told: Told, opened = ''): string {
   const p = o.pay, head = boss ? tr`${esc(boss)} is beaten!` : o.gold ? tr`Painting finished!` : tr`Painting saved!`;
   const why = o.settled ? tr`You reached the goal of ${num(goal)}, so the rest of the painting placed itself and its time left is paid.` : tr`You reached the goal of ${num(goal)}.`;
   return `<div class="result">${hungArt(a, img, o.gold, '')}<div class="result-card">
     <span class="kit-label won">${tr`Goal reached`}</span><h2>${head}</h2>${viewsHtml('result', tr`The result`, [{ id: 'score', name: tr`Score`, html: `<p class="score-line"><b class="big-score">${num(o.score)}${tr`</b> points.`}</p>${scoreBar(o.score, goal)}
-    <div class="result-tags">${p.total ? `<span>${note('coin', `+$${p.total}`)}</span>` : ''}<span class="hung-tag">${tr`Hung in your gallery`}${o.gold ? tr`, in gold` : ''}</span></div>${routeHtml(c)}` }, { id: 'pay', name: tr`Pay`, html: `<p class="why settled">${why}${o.gold ? '' : tr` Pieces missed when a clock ran out stay grey.`}</p>${advice ? tipHtml(advice) : ''}
+    <div class="result-tags">${p.total ? `<span>${note('coin', `+$${p.total}`)}</span>` : ''}<span class="hung-tag">${tr`Hung in your gallery`}${o.gold ? tr`, in gold` : ''}</span></div>${countedHtml(told.best, 'best')}${routeHtml(c)}` }, { id: 'pay', name: tr`Pay`, html: `<p class="why settled">${why}${o.gold ? '' : tr` Pieces missed when a clock ran out stay grey.`}</p>${advice ? tipHtml(advice) : ''}
     ${payRows([[boss ? tr`Boss` : tr`Painting`, p.base], [tr`On pace`, p.pace], [tr`Time left`, p.time], [tr`Nothing left grey`, p.whole], [tr`No mistakes`, p.clean], [tr`Pay at ${c.rules.coins}%`, p.rules]])}
     ${prizeWon(o)}${told.patron ?? ''}` }, { id: 'new', name: tr`New`, html: `${unlock ? unlockHtml(unlock) : ''}${opened}${told.note ?? ''}` }, { id: 'pair', name: tr`Pair`, html: besideHtml('pair', told.pair ?? '') }, { id: 'story', name: tr`Story`, html: besideHtml('story', told.label) }])}
     <div class="row foot-row"><button class="big-btn" id="go">${tr`To the shop`}</button></div></div></div>`;
@@ -394,7 +403,7 @@ export function shopHtml(run: Run, v: ShopView): string {
     if (!id) return `<li class="slot empty"><i class="n">${i + 1}</i><small>${tr`Room for a tool`}</small></li>`;
     const x = curio(id), level = run.level(id), up = run.polishCost(id), now = fill(x.badge, x, level), after = up !== null ? fill(x.badge, x, level + 1) : now;
     return `<li class="slot tool kind-${shelfOf(id)}" data-tool="${i}" data-slot-id="tool-${id}" tabindex="0" aria-label="${tr`${esc(x.name)}, number ${i + 1}. Arrow keys move it`}"><i class="n">${i + 1}</i><span class="grab">${tile(id, level)}</span><span class="about"><b>${esc(x.name)}</b>${pips(level)}<span class="text">${textOf(x, v.campaign, level)}</span>
-      <span class="acts">${up === null ? `<em>${tr`Fully polished`}</em>` : `<button class="polish" data-polish="${id}" ${up > run.coins ? 'disabled' : ''} title="${tr`Polished: ${textOf(x, v.campaign, level + 1)}`}">${tr`Polish $${up}${after !== now ? `<small>${esc(now)} → ${esc(after)}</small>` : ''}`}</button>`}<button data-sell="curio,${i}">${tr`Sell $${worth(x, level)}`}</button></span></span></li>`;
+      <span class="acts">${up === null ? `<em>${tr`Fully polished`}</em>` : `<button class="polish" data-polish="${id}" ${up > run.coins ? 'disabled' : ''} title="${tr`Polished: ${plainText(x, v.campaign, level + 1)}`}">${tr`Polish $${up}${after !== now ? `<small>${esc(now)} → ${esc(after)}</small>` : ''}`}</button>`}<button data-sell="curio,${i}">${tr`Sell $${worth(x, level)}`}</button></span></span></li>`;
   }).join('');
   const supplies = Array.from({ length: bench }, (_, i) => {
     const id = run.boosters[i];
@@ -466,8 +475,8 @@ export function customResultHtml(r: Round, a: Art, img: string, met: boolean): s
   const goal = Number.isFinite(r.spec.target), left = r.patched.length, gold = left === 0;
   return `<div class="result">${hungArt(a, img, gold, '')}<div class="result-card">${goal ? goalLabel(met) : ''}
     <h2>${met ? (goal ? tr`Goal reached!` : tr`Painting finished!`) : goal ? tr`${num(r.spec.target - r.score)} short` : tr`Out of time`}</h2>
-    <p class="score-line"><b class="big-score">${num(r.score)}</b>${goal ? ` ${tr`of ${num(r.spec.target)}`}` : ` ${tr`points`}`}${left ? tr`. ${plural(left, 'piece')} left grey` : ''}${r.settled ? tr`. The goal was reached, so the rest of the painting placed itself` : ''}</p>${goal ? scoreBar(r.score, r.spec.target) : ''}
-    <p class="why">${tr`Best placement ${num(r.bestSlam)} · Longest flow ${r.bestCombo} · Mistakes ${r.mistakes}`}</p>
+    <p class="score-line"><b class="big-score">${num(r.score)}</b>${goal ? ` ${tr`of ${num(r.spec.target)}`}` : ` ${tr`points`}`}${left ? tr`. ${plural(left, 'piece')} left grey` : ''}${r.settled ? tr`. The goal was reached, so the rest of the painting placed itself` : ''}</p>${goal ? scoreBar(r.score, r.spec.target) : ''}${countedHtml(r.bestCount, 'best')}
+    <p class="why">${tr`Longest flow ${r.bestCombo} · Mistakes ${r.mistakes}`}</p>
     <div class="row foot-row"><button class="quiet" id="home">${tr`Menu`}</button><button class="quiet" id="change">${tr`Change`}</button><button class="big-btn" id="go">${tr`Again`}</button></div></div></div>`;
 }
 
@@ -494,7 +503,7 @@ export function dailyResultHtml(r: Round, a: Art, img: string, met: boolean, log
   return `<div class="result">${hungArt(a, img, !left, '')}<div class="result-card">${goalLabel(met)}
     <h2>${met ? tr`Goal reached!` : tr`${num(r.spec.target - r.score)} short`}</h2><p class="which">${tr`Daily challenge, ${esc(date)}`}</p>
     ${viewsHtml('result', tr`The result`, [{ id: 'score', name: tr`Score`, html: `<p class="score-line"><b class="big-score">${num(r.score)}${tr`</b> of ${num(r.spec.target)}${best ? tr`, your best today` : log.best > r.score ? tr`. Your best today is ${num(log.best)}` : ''}`}</p>${scoreBar(r.score, r.spec.target)}
-    ${hung ? `<div class="result-tags"><span class="hung-tag">${hung}</span></div>` : ''}<p class="why">${log.streak ? `${tr`Goal reached <b>${plural(log.streak, 'day')} in a row</b>${log.mended === log.day && log.met ? tr`, the missed day forgiven` : ''}. A new challenge comes tomorrow.`}` : tr`Reach the goal to start a row of days.`}</p>` }, { id: 'story', name: tr`Story`, html: besideHtml('story', wallLabel(a, !left)) }])}
+    ${hung ? `<div class="result-tags"><span class="hung-tag">${hung}</span></div>` : ''}${countedHtml(r.bestCount, 'best')}<p class="why">${log.streak ? `${tr`Goal reached <b>${plural(log.streak, 'day')} in a row</b>${log.mended === log.day && log.met ? tr`, the missed day forgiven` : ''}. A new challenge comes tomorrow.`}` : tr`Reach the goal to start a row of days.`}</p>` }, { id: 'story', name: tr`Story`, html: besideHtml('story', wallLabel(a, !left)) }])}
     <div class="row foot-row"><button class="quiet" id="home">${tr`Menu`}</button><button class="quiet" id="copy">${tr`Copy result`}</button><button class="big-btn" id="go">${tr`Again`}</button></div></div></div>`;
 }
 

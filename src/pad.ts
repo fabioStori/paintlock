@@ -63,8 +63,8 @@ export function startPad(h: PadHooks): void {
 
   /** Where buttons may be chosen: the open dialog, the settings beside the table, or the card. */
   const scope = (): HTMLElement | null => {
-    const guide = document.querySelector<HTMLDialogElement>('#guide');
-    if (guide?.open) return guide;
+    const open = document.querySelector<HTMLDialogElement>('#receipt[open], #guide[open]');
+    if (open) return open;
     const panel = document.getElementById('settings-panel');
     if (panel && !panel.hidden) return panel;
     const overlay = document.getElementById('overlay');

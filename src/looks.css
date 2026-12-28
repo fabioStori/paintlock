@@ -16,7 +16,7 @@ body[data-look="monet"] {
   --font: 'EB Garamond', Garamond, Georgia, serif; --display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   --radius: 12px; --edge: 0 6px 18px #0b173a55; --panel-line: 1px solid #c9a55a;
   --ground: #3f64a0; --on-ground: #f4f1ea; --glass: #f6f2e8eb; --glass-text: #1f2c4f;
-  --paper: #f6f2e8; --paper2: #dfe6f3; --ink: #1f2c4f; --accent: #b04f7c; --chips: #2f5a8a; --mult: #b04f7c;
+  --paper: #f6f2e8; --paper2: #dfe6f3; --ink: #1f2c4f; --accent: #b04f7c; --chips: #2f5a8a; --mult: #9a3a65;
   --panel: #f6f2e8; --text: #1f2c4f; --head: #2f5a8a; --inset: #e8e5d9; --veil: #0f1a36aa;
   --btn: #e3e9f5; --btn-text: #1f2c4f; --go: #b04f7c; --go-text: #fff7fb; --quiet: #2f5a4e; --quiet-text: #f4f1ea; --focus: #e78fb3;
   --track: #d8d6cb; --fill: #5f8f5a; --hot: linear-gradient(90deg, #7d9fd4, #e78fb3); --off: #c9cfdf; --on: #e78fb3;
@@ -37,7 +37,7 @@ body[data-look="vangogh"] {
   --font: 'Alegreya Sans', 'Segoe UI', sans-serif; --display: 'Caveat Brush', 'Alegreya Sans', cursive; --display-weight: 400;
   --radius: 10px; --edge: 0 5px 14px #02061899; --panel-line: 3px solid #f5d547;
   --ground: #0d1a3f; --on-ground: #f9f1c8; --glass: #0d1a3fe0; --glass-text: #f9f1c8;
-  --paper: #13245a; --paper2: #1f4fa0; --ink: #f9f1c8; --accent: #f5d547; --chips: #8fc0ee; --mult: #f5d547;
+  --paper: #13245a; --paper2: #1f4fa0; --ink: #f9f1c8; --accent: #f5d547; --chips: #8fc0ee; --mult: #ff9fc0;
   --panel: #0f1d48; --text: #f9f1c8; --head: #f5d547; --inset: #1a2c66; --veil: #050b22bb;
   --btn: #1f4fa0; --btn-text: #f9f1c8; --go: #f5d547; --go-text: #0d1a3f; --quiet: #2a5cb0; --quiet-text: #f9f1c8; --focus: #f5d547;
   --track: #0a1430; --fill: linear-gradient(90deg, #3a78c2, #f5d547); --hot: linear-gradient(90deg, #f5d547, #ff9a3a); --off: #22366e; --on: #f5d547;
@@ -57,7 +57,7 @@ body[data-look="hokusai"] {
   --font: 'Zen Kaku Gothic New', 'Segoe UI', sans-serif; --display: 'Shippori Mincho B1', 'Yu Mincho', Georgia, serif; --display-weight: 800;
   --radius: 3px; --edge: 3px 3px 0 #14233fcc; --line: 2px solid #14233f; --panel-line: 3px solid #14233f;
   --ground: #1f4e79; --on-ground: #f6efe0; --glass: #f6efe0f2; --glass-text: #14233f;
-  --paper: #f6efe0; --paper2: #e9d8b4; --ink: #14233f; --accent: #b8472c; --chips: #1f4e79; --mult: #b8472c;
+  --paper: #f6efe0; --paper2: #e9d8b4; --ink: #14233f; --accent: #b8472c; --chips: #1f4e79; --mult: #99355f;
   --panel: #f6efe0; --text: #14233f; --head: #1f4e79; --inset: #ece2cc; --veil: #0d1a30aa;
   --btn: #f6efe0; --btn-text: #14233f; --go: #b8472c; --go-text: #fff8ee; --quiet: #1f4e79; --quiet-text: #f6efe0; --focus: #c8553a;
   --track: #e3d6bb; --fill: #1f4e79; --hot: #c8553a; --off: #d9ccb0; --on: #c8553a;
@@ -78,7 +78,7 @@ body[data-look="seurat"] {
   --font: Jost, Futura, 'Century Gothic', sans-serif; --display: 'Bodoni Moda', Didot, Georgia, serif;
   --radius: 6px; --edge: 0 4px 10px #23331f55;
   --ground: #4f8a3a; --on-ground: #f3efe2; --glass: #f6f2e6ee; --glass-text: #23331f;
-  --paper: #f6f2e6; --paper2: #f0d36a; --ink: #23331f; --accent: #b4531c; --chips: #2f6f8f; --mult: #b4531c;
+  --paper: #f6f2e6; --paper2: #f0d36a; --ink: #23331f; --accent: #b4531c; --chips: #2a6585; --mult: #99355f;
   --panel: #f6f2e6; --text: #23331f; --head: #4b3b6b; --inset: #ebe5d2; --veil: #1a2416aa;
   --btn: #f6f2e6; --btn-text: #23331f; --go: #b4531c; --go-text: #fff; --quiet: #2f6f8f; --quiet-text: #fff; --focus: #e0823a;
   --track: #e3dccb; --fill: #4f8a3a; --hot: linear-gradient(90deg, #f0d36a, #e0823a); --off: #d9d2bf; --on: #e0823a;
@@ -100,7 +100,7 @@ body[data-look="cezanne"] {
   --font: 'Libertinus Serif', 'Palatino Linotype', Georgia, serif; --display: Fraunces, Georgia, serif; --display-weight: 900;
   --radius: 4px; --edge: 0 4px 0 #2c3a4a55; --panel-line: 2px solid #5a6fa0;
   --ground: #93b0c9; --on-ground: #2c3a4a; --glass: #f1e9d6ee; --glass-text: #2c3a4a;
-  --paper: #f1e9d6; --paper2: #d9c38f; --ink: #2c3a4a; --accent: #b4562e; --chips: #4a6b4e; --mult: #b4562e;
+  --paper: #f1e9d6; --paper2: #d9c38f; --ink: #2c3a4a; --accent: #b4562e; --chips: #4a5f95; --mult: #a0385f;
   --panel: #f1e9d6; --text: #2c3a4a; --head: #8a3f22; --inset: #e6dcc4; --veil: #1e2833aa;
   --btn: #e3cf9c; --btn-text: #2c3a4a; --go: #4a6b4e; --go-text: #f6f0e2; --quiet: #5a6fa0; --quiet-text: #fff; --focus: #b4562e;
   --track: #ddd2b8; --fill: #c98a52; --hot: linear-gradient(90deg, #c98a52, #b4562e); --off: #d6ccb2; --on: #b4562e;
@@ -120,7 +120,7 @@ body[data-look="vermeer"] {
   --font: 'EB Garamond', Garamond, Georgia, serif; --display: 'IM Fell English', 'EB Garamond', Georgia, serif; --display-weight: 400;
   --radius: 2px; --edge: 0 6px 14px #1c1a1f66; --panel-line: 4px solid #1c1a1f;
   --ground: #8f8775; --on-ground: #1c1a1f; --glass: #f3eee2ee; --glass-text: #1c1a1f;
-  --paper: #f3eee2; --paper2: #e8c45a; --ink: #1c1a1f; --accent: #2d3f7a; --chips: #2d3f7a; --mult: #a87a1a;
+  --paper: #f3eee2; --paper2: #e8c45a; --ink: #1c1a1f; --accent: #2d3f7a; --chips: #2d3f7a; --mult: #99355f;
   --panel: #f3eee2; --text: #1c1a1f; --head: #2d3f7a; --inset: #e6dfcd; --veil: #1c1a1fb0;
   --btn: #f3eee2; --btn-text: #1c1a1f; --go: #2d3f7a; --go-text: #f3eee2; --quiet: #5a4d3d; --quiet-text: #f3eee2; --focus: #e8c45a;
   --track: #ddd5c0; --fill: #2d3f7a; --hot: linear-gradient(90deg, #e8c45a, #c49a3a); --off: #d6cdb8; --on: #c49a3a;

@@ -110,9 +110,9 @@ export const shelfIcon = (id: ShelfId): string => `<span class="tile kind-${id}"
 export function tile(id: string, level = 1, badge = true): string {
   const isSupply = BOOSTERS.some((x) => x.id === id) || TRIAL_SUPPLIES.some((x) => x.id === id), x = isSupply ? booster(id) : curio(id);
   if (!x) return `<span class="tile kind-counter">${art(id)}</span>`;
-  const text = badge ? fill(x.badge, x, level) : '';
+  const text = badge ? fill(x.badge, x, level) : '', gives = 'gives' in x && x.gives ? ` ${x.gives}${text.startsWith('×') ? ' x' : ''}` : ''; // in the colour of the number it goes to
   const grade = isSupply && level > 1 ? ` lv${Math.min(3, level)}` : ''; // a supply raised: ultramarine, then gilded
-  return `<span class="tile kind-${shelfOf(id)}${grade}">${art(id)}${text ? `<i class="badge">${text}</i>` : ''}</span>`;
+  return `<span class="tile kind-${shelfOf(id)}${grade}">${art(id)}${text ? `<i class="badge${gives}">${text}</i>` : ''}</span>`;
 }
 /** Three dots, filled up to the level. */
 export const pips = (level: number): string => `<span class="pips" role="img" aria-label="${tr`Level ${level} of 3`}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span>`;

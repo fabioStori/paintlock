@@ -171,6 +171,11 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
   await started(page);
   await page.waitForTimeout(3500); // the opening banner has gone
   await read(page, 'the table', TABLE);
+  await slam(page); // a placement, to read how it was counted (v0.123)
+  await page.waitForTimeout(1800);
+  await page.click('#ticket');
+  await read(page, 'how a placement was counted', ['Multiplier', 'points']);
+  await page.click('#receipt [data-close]');
   if (size === 'a phone') { // tapped, the small painting opens large, with its name
     await page.click('#reference');
     await read(page, 'the painting, large', ['Rocky Mountains']);

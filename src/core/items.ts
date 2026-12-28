@@ -73,6 +73,8 @@ export interface Curio {
   text: string;
   /** The effect in a few characters, for the icon. */
   badge: string;
+  /** The number its badge goes to, if it goes to one: the paint or the multiplier. Shown in that number's colour. */
+  gives?: 'paint' | 'times';
   mods?: (v: number, level: number) => Partial<Mods>;
   eye?: Eye;
   /** What polishing to level 2, then 3, costs, if not the usual. */
@@ -95,17 +97,17 @@ export const EYE_POLISH = [7, 10] as const;
 /** How many lit pieces held on each level an Edge, Face or Tree Eye numbers, by level. */
 export const LIT_NUMBERS = [1, 3, 5] as const;
 export const CURIOS: Curio[] = [
-  { id: 'corner', name: tr`Brass Corner`, price: 4, v: [60, 100, 140], badge: '+{}', text: tr`Each corner piece placed: +{} paint`, slam: (c, t, v) => { t.chips += v * c.corners; } },
-  { id: 'frame', name: tr`Gilt Frame`, price: 4, v: [15, 20, 25], badge: '+{}', text: tr`Each border piece placed: +{} paint`, slam: (c, t, v) => { t.chips += v * c.borders; } },
-  { id: 'glue', name: tr`Strong Glue`, price: 5, v: [4, 6, 7], badge: '+{}', text: tr`Placing 2 or more pieces: +{} multiplier`, slam: (c, t, v) => { if (c.size >= 2) t.mult += v; } },
-  { id: 'block', name: tr`Block Print`, price: 7, v: [3, 3.5, 4.5], badge: '×{}', text: tr`Placing a 2×2 block: ×{} multiplier`, slam: (c, t, v) => { if (c.block) t.mult *= v; } },
-  { id: 'ribbon', name: tr`Panorama`, price: 6, v: [2.5, 3, 4], badge: '×{}', text: tr`Placing 3 or more in a straight line: ×{} multiplier`, slam: (c, t, v) => { if (c.line && c.size >= 3) t.mult *= v; } },
-  { id: 'hot', name: tr`Wet on Wet`, price: 7, v: [1.5, 1.8, 2.2], badge: '×{}', text: tr`Flow of 8 or more: ×{} multiplier`, slam: (c, t, v) => { if (c.combo >= 8) t.mult *= v; } },
-  { id: 'solo', name: tr`Pointillist`, price: 5, v: [6, 9, 13], badge: '+{}', text: tr`Placing a single piece: +{} multiplier`, slam: (c, t, v) => { if (c.size === 1) t.mult += v; } },
-  { id: 'encore', name: tr`First Coat`, price: 6, v: [1.5, 1.7, 2], badge: '×{}', text: tr`First 3 placements each round: ×{} multiplier`, slam: (c, t, v) => { if (c.slamIndex < 3) t.mult *= v; } },
-  { id: 'thread', name: tr`Diptych`, price: 6, v: [0.5, 1, 1.5], badge: '+{}…', text: tr`Each pair you place adds +{} multiplier for good (up to +{10|14|20})`,
+  { id: 'corner', name: tr`Brass Corner`, price: 4, v: [60, 100, 140], badge: '+{}', gives: 'paint', text: tr`Each corner piece placed: +{} paint`, slam: (c, t, v) => { t.chips += v * c.corners; } },
+  { id: 'frame', name: tr`Gilt Frame`, price: 4, v: [15, 20, 25], badge: '+{}', gives: 'paint', text: tr`Each border piece placed: +{} paint`, slam: (c, t, v) => { t.chips += v * c.borders; } },
+  { id: 'glue', name: tr`Strong Glue`, price: 5, v: [4, 6, 7], badge: '+{}', gives: 'times', text: tr`Placing 2 or more pieces: +{} multiplier`, slam: (c, t, v) => { if (c.size >= 2) t.mult += v; } },
+  { id: 'block', name: tr`Block Print`, price: 7, v: [3, 3.5, 4.5], badge: '×{}', gives: 'times', text: tr`Placing a 2×2 block: ×{} multiplier`, slam: (c, t, v) => { if (c.block) t.mult *= v; } },
+  { id: 'ribbon', name: tr`Panorama`, price: 6, v: [2.5, 3, 4], badge: '×{}', gives: 'times', text: tr`Placing 3 or more in a straight line: ×{} multiplier`, slam: (c, t, v) => { if (c.line && c.size >= 3) t.mult *= v; } },
+  { id: 'hot', name: tr`Wet on Wet`, price: 7, v: [1.5, 1.8, 2.2], badge: '×{}', gives: 'times', text: tr`Flow of 8 or more: ×{} multiplier`, slam: (c, t, v) => { if (c.combo >= 8) t.mult *= v; } },
+  { id: 'solo', name: tr`Pointillist`, price: 5, v: [6, 9, 13], badge: '+{}', gives: 'times', text: tr`Placing a single piece: +{} multiplier`, slam: (c, t, v) => { if (c.size === 1) t.mult += v; } },
+  { id: 'encore', name: tr`First Coat`, price: 6, v: [1.5, 1.7, 2], badge: '×{}', gives: 'times', text: tr`First 3 placements each round: ×{} multiplier`, slam: (c, t, v) => { if (c.slamIndex < 3) t.mult *= v; } },
+  { id: 'thread', name: tr`Diptych`, price: 6, v: [0.5, 1, 1.5], badge: '+{}…', gives: 'times', text: tr`Each pair you place adds +{} multiplier for good (up to +{10|14|20})`,
     slam: (c, t, v) => { if (c.size === 2) c.memo.thread = Math.max(c.memo.thread ?? 0, Math.min(v === 0.5 ? 10 : v === 1 ? 14 : 20, (c.memo.thread ?? 0) + v)); t.mult += c.memo.thread ?? 0; } },
-  { id: 'quick', name: tr`Quick Sketch`, price: 5, v: [1, 2, 3], badge: '×{2|3|4}', text: tr`Speed bonuses are {doubled|tripled|four times as big}`, mods: (v) => ({ speed: v }) },
+  { id: 'quick', name: tr`Quick Sketch`, price: 5, v: [1, 2, 3], badge: '×{2|3|4}', gives: 'paint', text: tr`Speed bonuses are {doubled|tripled|four times as big}`, mods: (v) => ({ speed: v }) },
   { id: 'candle', name: tr`Linseed Oil`, price: 5, v: [1.5, 2.5, 4], badge: '+{}s', text: tr`Flow takes {}s longer to dry`, mods: (v) => ({ heat: v }) },
   { id: 'table', name: tr`Long Table`, price: 5, v: [2, 3, 4], badge: '+{}', text: tr`Hold {} more pieces`, mods: (v) => ({ capacity: v }) },
   { id: 'net', name: tr`Masking Tape`, price: 4, v: [2, 3, 5], badge: '{}', text: tr`First {} mistakes each round are free`, mods: (v) => ({ freeMistakes: v }) },
@@ -117,32 +119,32 @@ export const CURIOS: Curio[] = [
   { id: 'wheel', name: tr`Colour Wheel`, price: 7, v: [3, 2, 1], badge: '1 in {}', text: tr`{Every 3rd|Every 2nd|Every} bonus piece you set off makes another`, mods: (v) => ({ wheelEvery: v }) },
   { id: 'steady', name: tr`Steady Hand`, price: 6, v: [4, 3, 2], badge: '1 in {}', text: tr`Every {4th|3rd|2nd} Masterstroke makes a Splash`, mods: (v) => ({ steadyEvery: v }) },
   { id: 'powder', name: tr`Paint Bucket`, price: 7, v: [1, 2, 3], badge: '{24|48|60} around', text: tr`A Splash places up to {24|48|60} pieces around it, not 8`, mods: (v) => ({ bombReach: v }) },
-  { id: 'star', name: tr`Crosshatching`, price: 6, v: [10, 20, 35], badge: '+{}', text: tr`Strokes fill row and column; bonus pieces earn +{} paint a piece`, mods: (v) => ({ crossComets: 1, specialChips: v }) },
+  { id: 'star', name: tr`Crosshatching`, price: 6, v: [10, 20, 35], badge: '+{}', gives: 'paint', text: tr`Strokes fill row and column; bonus pieces earn +{} paint a piece`, mods: (v) => ({ crossComets: 1, specialChips: v }) },
   { id: 'chain', name: tr`Drip Painting`, price: 6, v: [1, 2, 3], badge: '+{}', text: tr`Every piece a bonus piece places adds +{} flow`, mods: (v) => ({ chainCombo: v }) },
-  { id: 'spark', name: tr`Gold Leaf`, price: 5, v: [20, 35, 40], badge: '+{}', text: tr`Pieces placed by bonus pieces: +{} paint each`, mods: (v) => ({ specialChips: v }) },
-  { id: 'stamp', name: tr`Collector’s Stamp`, price: 6, v: [1.5, 2.5, 4], badge: '+{}', text: tr`+{} multiplier for each bonus piece waiting on the table`, slam: (c, t, v) => { t.mult += v * c.waiting; } },
-  { id: 'gamble', name: tr`Bold Stroke`, price: 6, v: [5, 8, 10], badge: '+{}', text: tr`+{} multiplier, but mistakes cost twice the time`, mods: () => ({ mistakeTime: 3 }), slam: (_c, t, v) => { t.mult += v; } },
+  { id: 'spark', name: tr`Gold Leaf`, price: 5, v: [20, 35, 40], badge: '+{}', gives: 'paint', text: tr`Pieces placed by bonus pieces: +{} paint each`, mods: (v) => ({ specialChips: v }) },
+  { id: 'stamp', name: tr`Collector’s Stamp`, price: 6, v: [1.5, 2.5, 4], badge: '+{}', gives: 'times', text: tr`+{} multiplier for each bonus piece waiting on the table`, slam: (c, t, v) => { t.mult += v * c.waiting; } },
+  { id: 'gamble', name: tr`Bold Stroke`, price: 6, v: [5, 8, 10], badge: '+{}', gives: 'times', text: tr`+{} multiplier, but mistakes cost twice the time`, mods: () => ({ mistakeTime: 3 }), slam: (_c, t, v) => { t.mult += v; } },
   { id: 'patron', name: tr`Patron`, price: 4, v: [2, 3, 5], badge: '+${}', text: tr('+${} for each finished painting'), mods: (v) => ({ clearCoins: v }) },
-  { id: 'negative', name: tr`Negative Space`, price: 5, v: [5, 8, 12], badge: '+{}', text: tr`Placing where no neighbour is in place yet: +{} multiplier`, slam: (c, t, v) => { if (c.alone) t.mult += v; } },
-  { id: 'missing', name: tr`Missing Piece`, price: 6, v: [1.6, 2, 2.6], badge: '×{}', text: tr`Filling a hole, with every neighbour in place: ×{} multiplier`, slam: (c, t, v) => { if (c.closing) t.mult *= v; } },
-  { id: 'varnishing', name: tr`Varnishing Day`, price: 6, v: [1.8, 2.2, 2.8], badge: '×{}', text: tr`Last 20 seconds of a round: ×{} multiplier`, slam: (c, t, v) => { if (c.clock <= 20) t.mult *= v; } },
-  { id: 'clean', name: tr`Clean Brush`, price: 6, v: [4, 6, 9], badge: '+{}', text: tr`No mistakes yet this round: +{} multiplier`, slam: (c, t, v) => { if (c.clean) t.mult += v; } },
-  { id: 'years', name: tr`Years of Practice`, price: 6, v: [0.5, 0.8, 1], badge: '+{}…', text: tr`Each level or painting you finish whole adds +{} multiplier for good (up to +{8|12|15})`, done: (m, v) => { m.years = Math.max(m.years ?? 0, Math.min(v === 0.5 ? 8 : v === 0.8 ? 12 : 15, (m.years ?? 0) + v)); }, slam: (c, t) => { t.mult += c.memo.years ?? 0; } },
+  { id: 'negative', name: tr`Negative Space`, price: 5, v: [5, 8, 12], badge: '+{}', gives: 'times', text: tr`Placing where no neighbour is in place yet: +{} multiplier`, slam: (c, t, v) => { if (c.alone) t.mult += v; } },
+  { id: 'missing', name: tr`Missing Piece`, price: 6, v: [1.6, 2, 2.6], badge: '×{}', gives: 'times', text: tr`Filling a hole, with every neighbour in place: ×{} multiplier`, slam: (c, t, v) => { if (c.closing) t.mult *= v; } },
+  { id: 'varnishing', name: tr`Varnishing Day`, price: 6, v: [1.8, 2.2, 2.8], badge: '×{}', gives: 'times', text: tr`Last 20 seconds of a round: ×{} multiplier`, slam: (c, t, v) => { if (c.clock <= 20) t.mult *= v; } },
+  { id: 'clean', name: tr`Clean Brush`, price: 6, v: [4, 6, 9], badge: '+{}', gives: 'times', text: tr`No mistakes yet this round: +{} multiplier`, slam: (c, t, v) => { if (c.clean) t.mult += v; } },
+  { id: 'years', name: tr`Years of Practice`, price: 6, v: [0.5, 0.8, 1], badge: '+{}…', gives: 'times', text: tr`Each level or painting you finish whole adds +{} multiplier for good (up to +{8|12|15})`, done: (m, v) => { m.years = Math.max(m.years ?? 0, Math.min(v === 0.5 ? 8 : v === 0.8 ? 12 : 15, (m.years ?? 0) + v)); }, slam: (c, t) => { t.mult += c.memo.years ?? 0; } },
   { id: 'pochade', name: tr`Pochade Box`, price: 4, v: [1, 2, 3], badge: '+{}', text: tr`Room for {1 more supply|2 more supplies|3 more supplies}`, mods: (v) => ({ supplies: v }) },
   { id: 'dealer', name: tr`Art Dealer`, price: 5, v: [1, 2, 3], badge: '-${}', text: tr('Everything on the shelves costs ${} less'), mods: (v) => ({ discount: v }) },
-  { id: 'undercoat', name: tr`Undercoat`, price: 5, v: [15, 25, 40], badge: '+{}', text: tr`Each piece painted in for you: +{} paint`, mods: (v) => ({ fillPaint: v }) },
-  { id: 'pentimento', name: tr`Pentimento`, price: 6, v: [0.5, 0.8, 1.2], badge: '+{}', text: tr`Each piece painted in for you: +{} multiplier until the round ends`, slam: (c, t, v) => { t.mult += v * c.filled; } },
-  { id: 'glaze', name: tr`Glaze`, price: 7, v: [1.3, 1.6, 2], badge: '×{}', text: tr`Paints in a piece when each round or level starts. Placing beside a piece painted in for you: ×{} multiplier`, mods: () => ({ assist: 1 }), slam: (c, t, v) => { if (c.beside) t.mult *= v; } },
+  { id: 'undercoat', name: tr`Undercoat`, price: 5, v: [15, 25, 40], badge: '+{}', gives: 'paint', text: tr`Each piece painted in for you: +{} paint`, mods: (v) => ({ fillPaint: v }) },
+  { id: 'pentimento', name: tr`Pentimento`, price: 6, v: [0.5, 0.8, 1.2], badge: '+{}', gives: 'times', text: tr`Each piece painted in for you: +{} multiplier until the round ends`, slam: (c, t, v) => { t.mult += v * c.filled; } },
+  { id: 'glaze', name: tr`Glaze`, price: 7, v: [1.3, 1.6, 2], badge: '×{}', gives: 'times', text: tr`Paints in a piece when each round or level starts. Placing beside a piece painted in for you: ×{} multiplier`, mods: () => ({ assist: 1 }), slam: (c, t, v) => { if (c.beside) t.mult *= v; } },
   { id: 'assistant', name: tr`Studio Assistant`, price: 6, v: [1, 2, 3], badge: '+{}', text: tr`Paints in {a piece|2 pieces|3 pieces} when a round or level starts`, mods: (v) => ({ assist: v }) },
   { id: 'ground', name: tr`Tinted Ground`, price: 5, v: [1, 2, 3], badge: '+{}', text: tr`Each piece painted in when a round or level starts: +{} flow, up to 10`, mods: (v) => ({ fillFlow: v }) },
   { id: 'drybrush', name: tr`Dry Brush`, price: 6, v: [0.4, 0.7, 1], badge: '+{}s', text: tr`Each piece a bonus piece paints in: +{}s on the clock`, mods: (v) => ({ fillTime: v }) },
   { id: 'edge-eye', name: tr`Edge Eye`, price: 7, v: [0, 15, 35], badge: '1 2 3', text: tr`Lights border pieces and their places; the first {1|3|5} held on each level show their number{|, and they earn +15 paint|, and they earn +35 paint}`, eye: 'edge', polish: EYE_POLISH, slam: (c, t, v) => { t.chips += v * (c.numbered.edge ?? 0); } },
-  { id: 'tesserae', name: tr`Tesserae`, price: 5, v: [6, 10, 16], badge: '+{}', text: tr`Each join on the table puts +{} more paint on the palette`, mods: (v) => ({ joinPaint: v }) },
-  { id: 'stipple', name: tr`Stipple`, price: 6, v: [1, 1.5, 2.5], badge: '+{}…', text: tr`Single pieces placed one after another: +{} multiplier for each in the run (up to +{8|12|20}). Placing 2 or more at once, or a mistake, starts it again`,
+  { id: 'tesserae', name: tr`Tesserae`, price: 5, v: [6, 10, 16], badge: '+{}', gives: 'paint', text: tr`Each join on the table puts +{} more paint on the palette`, mods: (v) => ({ joinPaint: v }) },
+  { id: 'stipple', name: tr`Stipple`, price: 6, v: [1, 1.5, 2.5], badge: '+{}…', gives: 'times', text: tr`Single pieces placed one after another: +{} multiplier for each in the run (up to +{8|12|20}). Placing 2 or more at once, or a mistake, starts it again`,
     slam: (c, t, v) => { if (c.size === 1) t.mult += Math.min(v === 1 ? 8 : v === 1.5 ? 12 : 20, v * (c.singles + 1)); } },
   { id: 'impasto', name: tr`Impasto`, price: 6, v: [1, 2, 3], badge: '+{}', text: tr`Each Masterstroke adds +{} flow, but a mistake loses all of it`, mods: (v) => ({ masterFlow: v, wipeFlow: 1 }) },
-  { id: 'stretcher', name: tr`Stretcher Bars`, price: 4, v: [10, 20, 30], badge: '+{}', text: tr`Border pieces come out of the box first; each one placed: +{} paint`, mods: () => ({ borderFirst: 1 }), slam: (c, t, v) => { t.chips += v * c.borders; } },
-  { id: 'cartouche', name: tr`Cartouche`, price: 7, v: [3, 4, 5.5], badge: '×{}', text: tr`The placement that finishes the border of a level: ×{} multiplier`, slam: (c, t, v) => { if (c.frameClosed) t.mult *= v; } },
+  { id: 'stretcher', name: tr`Stretcher Bars`, price: 4, v: [10, 20, 30], badge: '+{}', gives: 'paint', text: tr`Border pieces come out of the box first; each one placed: +{} paint`, mods: () => ({ borderFirst: 1 }), slam: (c, t, v) => { t.chips += v * c.borders; } },
+  { id: 'cartouche', name: tr`Cartouche`, price: 7, v: [3, 4, 5.5], badge: '×{}', gives: 'times', text: tr`The placement that finishes the border of a level: ×{} multiplier`, slam: (c, t, v) => { if (c.frameClosed) t.mult *= v; } },
   { id: 'colour-eye', name: tr`Colour Eye`, price: 7, v: [10, 7, 5], badge: '{}', text: tr`Hold a piece: the {} places whose colours match it best light up, and the first {3|5|8} pieces held on each level show their number`, eye: 'colour', polish: EYE_POLISH, mods: (_v, l) => ({ heldNumbers: [3, 5, 8][l - 1]! }) },
 ];
 
@@ -150,21 +152,21 @@ export const CURIOS: Curio[] = [
 export const EYES: Curio[] = [
   { id: 'face-eye', name: tr`Face Eye`, price: 7, v: [0, 25, 60], badge: '1 2 3', text: tr`Lights pieces that show a face and their places; the first {1|3|5} held on each level show their number{|, and they earn +25 paint|, and they earn +60 paint}`, eye: 'face', polish: EYE_POLISH, subject: 'face', slam: (c, t, v) => { t.chips += v * (c.numbered.face ?? 0); } },
   { id: 'tree-eye', name: tr`Tree Eye`, price: 7, v: [0, 15, 40], badge: '1 2 3', text: tr`Lights pieces that show trees or plants and their places; the first {1|3|5} held on each level show their number{|, and they earn +15 paint|, and they earn +40 paint}`, eye: 'tree', polish: EYE_POLISH, subject: 'tree', slam: (c, t, v) => { t.chips += v * (c.numbered.tree ?? 0); } },
-  { id: 'portraitist', name: tr`Portraitist`, price: 5, v: [2, 3, 5], badge: '+{}', text: tr`Each piece placed that shows a face: +{} multiplier`, subject: 'face', slam: (c, t, v) => { t.mult += v * c.marks.face; } },
-  { id: 'gardener', name: tr`Landscape Painter`, price: 6, v: [2.5, 3, 4], badge: '×{}', text: tr`Placing 3 or more, all trees or plants: ×{} multiplier`, subject: 'tree', slam: (c, t, v) => { if (c.placed.length >= 3 && c.marks.tree === c.placed.length) t.mult *= v; } },
-  { id: 'society', name: tr`Society Portraits`, price: 5, v: [15, 30, 50], badge: '+{}', text: tr`The canvases you choose from show faces, if any are left; pieces with a face earn +{} paint`, subject: 'face', steers: 'face', slam: (c, t, v) => { t.chips += v * c.marks.face; } },
-  { id: 'pleinair', name: tr`Plein Air`, price: 5, v: [8, 16, 30], badge: '+{}', text: tr`The canvases you choose from show trees or plants, if any are left; pieces with them earn +{} paint`, subject: 'tree', steers: 'tree', slam: (c, t, v) => { t.chips += v * c.marks.tree; } },
+  { id: 'portraitist', name: tr`Portraitist`, price: 5, v: [2, 3, 5], badge: '+{}', gives: 'times', text: tr`Each piece placed that shows a face: +{} multiplier`, subject: 'face', slam: (c, t, v) => { t.mult += v * c.marks.face; } },
+  { id: 'gardener', name: tr`Landscape Painter`, price: 6, v: [2.5, 3, 4], badge: '×{}', gives: 'times', text: tr`Placing 3 or more, all trees or plants: ×{} multiplier`, subject: 'tree', slam: (c, t, v) => { if (c.placed.length >= 3 && c.marks.tree === c.placed.length) t.mult *= v; } },
+  { id: 'society', name: tr`Society Portraits`, price: 5, v: [15, 30, 50], badge: '+{}', gives: 'paint', text: tr`The canvases you choose from show faces, if any are left; pieces with a face earn +{} paint`, subject: 'face', steers: 'face', slam: (c, t, v) => { t.chips += v * c.marks.face; } },
+  { id: 'pleinair', name: tr`Plein Air`, price: 5, v: [8, 16, 30], badge: '+{}', gives: 'paint', text: tr`The canvases you choose from show trees or plants, if any are left; pieces with them earn +{} paint`, subject: 'tree', steers: 'tree', slam: (c, t, v) => { t.chips += v * c.marks.tree; } },
   { id: 'connoisseur', name: tr`Connoisseur`, price: 5, v: [1, 2, 3], badge: '3', text: tr`Three canvases to choose from{|, and they pay $1 more|, and they pay $3 more}`, doors: 3 },
   { id: 'infrared', name: tr`Infrared Camera`, price: 4, v: [1, 2, 3], badge: '{grey|colour|prize}', text: tr`The canvases you choose from show their paintings{ in grey, as the underdrawing| in colour| in colour, and you choose the prize each one gives}`, polish: [4, 6], sees: true },
 ];
 
 /** Pairings: each joins two kinds of tool, and is offered only to a player who owns both kinds. */
 export const PAIRS: Curio[] = [
-  { id: 'fresco', name: tr`Fresco`, price: 6, v: [1.7, 2.1, 2.6], badge: '×{}', text: tr`Paints in a piece when each round or level starts. Placing 2 or more beside a piece painted in for you: ×{} multiplier`, mods: () => ({ assist: 1 }), pair: ['fills', 'mosaic'], slam: (c, t, v) => { if (c.beside && c.size >= 2) t.mult *= v; } },
-  { id: 'sfumato', name: tr`Sfumato`, price: 6, v: [3, 5, 8], badge: '+{}', text: tr`Each bonus piece set off with a flow of 8 or more: +{} multiplier`, pair: ['flow', 'makers'], slam: (c, t, v) => { if (c.combo >= 8) t.mult += v * c.detonations; } },
-  { id: 'divisionism', name: tr`Divisionism`, price: 6, v: [2, 2.5, 3.2], badge: '×{}', text: tr`A single piece placed at Masterstroke speed: ×{} multiplier`, pair: ['singles', 'flow'], slam: (c, t, v) => { if (c.size === 1 && c.grade === 'masterstroke') t.mult *= v; } },
-  { id: 'silhouette', name: tr`Silhouette`, price: 5, v: [8, 12, 18], badge: '+{}', text: tr`Placing a single border piece: +{} multiplier`, pair: ['frame', 'singles'], slam: (c, t, v) => { if (c.size === 1 && c.borders === 1) t.mult += v; } },
-  { id: 'tableau', name: tr`Tableau Vivant`, price: 6, v: [2.5, 3, 4], badge: '×{}', text: tr`Placing 2 or more that all show a face, trees or plants: ×{} multiplier`, pair: ['subjects', 'mosaic'], subject: 'face', slam: (c, t, v) => { if (c.placed.length >= 2 && c.shown === c.placed.length) t.mult *= v; } },
+  { id: 'fresco', name: tr`Fresco`, price: 6, v: [1.7, 2.1, 2.6], badge: '×{}', gives: 'times', text: tr`Paints in a piece when each round or level starts. Placing 2 or more beside a piece painted in for you: ×{} multiplier`, mods: () => ({ assist: 1 }), pair: ['fills', 'mosaic'], slam: (c, t, v) => { if (c.beside && c.size >= 2) t.mult *= v; } },
+  { id: 'sfumato', name: tr`Sfumato`, price: 6, v: [3, 5, 8], badge: '+{}', gives: 'times', text: tr`Each bonus piece set off with a flow of 8 or more: +{} multiplier`, pair: ['flow', 'makers'], slam: (c, t, v) => { if (c.combo >= 8) t.mult += v * c.detonations; } },
+  { id: 'divisionism', name: tr`Divisionism`, price: 6, v: [2, 2.5, 3.2], badge: '×{}', gives: 'times', text: tr`A single piece placed at Masterstroke speed: ×{} multiplier`, pair: ['singles', 'flow'], slam: (c, t, v) => { if (c.size === 1 && c.grade === 'masterstroke') t.mult *= v; } },
+  { id: 'silhouette', name: tr`Silhouette`, price: 5, v: [8, 12, 18], badge: '+{}', gives: 'times', text: tr`Placing a single border piece: +{} multiplier`, pair: ['frame', 'singles'], slam: (c, t, v) => { if (c.size === 1 && c.borders === 1) t.mult += v; } },
+  { id: 'tableau', name: tr`Tableau Vivant`, price: 6, v: [2.5, 3, 4], badge: '×{}', gives: 'times', text: tr`Placing 2 or more that all show a face, trees or plants: ×{} multiplier`, pair: ['subjects', 'mosaic'], subject: 'face', slam: (c, t, v) => { if (c.placed.length >= 2 && c.shown === c.placed.length) t.mult *= v; } },
 ];
 
 /** A supply. `power` is its strength at levels 1, 2 and 3: a second of the same raises it a level. */

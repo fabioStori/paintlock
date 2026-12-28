@@ -3,6 +3,18 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.123', date: '28 December 2026', title: 'Every placement is counted aloud',
+    notes: [
+      'When you place pieces, you see the score being made: each piece’s paint flies to the blue number, then speed, flow and the size of the group are added, and each tool jumps in turn with what it gave. The points land last. It takes less than a second, a little longer in your first few games, and never holds you up: a quick second placement goes straight on.',
+      'Paint is blue and the multiplier is rose everywhere, in every look: beside the table, on the tools’ badges, in their words and in the guide. A pale amount is added, a solid one multiplies.',
+      'The two numbers always say what they are, on phones too. The blue one is the palette while it waits, and all the paint of a placement while you hold a piece.',
+      'Click or tap the two numbers to read your last placement step by step, with a line for each tool. The clock waits. The pause card has it too, and a painting’s result has your best placement.',
+      'Clicking the score card did nothing before, though the guide said it would. It does now.',
+      'What a tool that multiplies gives is told as that: ×2.5, and not as an amount added.',
+      'On a phone on its side with the largest text, Pause no longer runs off the foot of the screen.',
+    ],
+  },
+  {
     version: 'v0.122', date: '28 December 2026', title: 'Choose your language from a list',
     notes: [
       'The language is chosen from a list, at the top of the menu and beside the title of Settings. It shows the language you are playing in.',

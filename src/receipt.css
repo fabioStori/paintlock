@@ -1,0 +1,84 @@
+/* How a placement is counted (v0.123). Paint is blue and the multiplier rose, everywhere they are told: a pale amount is added,
+   a solid one multiplies. An amount brings its own ground, so it reads the same in every look, on paper and on dark; and stronger
+   colours than plain words need, for small print is a little faded and an amount in it fades too. */
+.amt { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; border-radius: 5px; padding: 0 .32em; }
+.amt.paint, .tile .badge.paint { background: #e4eef9; color: #153a5e; }
+.amt.times, .tile .badge.times { background: #fde6ef; color: #6b1840; }
+.amt.paint.x, .tile .badge.paint.x { background: #214a78; color: #fff; }
+.amt.times.x, .tile .badge.times.x { background: #8c2b5a; color: #fff; }
+.amt.points { background: #4a4a55; color: #fff; }
+
+/* what a tool gave this time, over it as it jumps */
+.chip .gave { position: absolute; z-index: 6; left: 27px; top: 50%; translate: -50% -50%; padding: 2px 8px 3px; border-radius: 9px; font: 800 calc(18px * var(--ts, 1))/1.1 var(--font); box-shadow: 0 0 0 2px #fff, 0 4px 12px #0007; pointer-events: none; animation: gave .75s cubic-bezier(.2, .9, .3, 1) forwards; }
+/* a phone's tools are pictures side by side: what one gave stays within its own */
+body:is(.phone, .short) .chip .gave { left: 50%; padding: 2px 3px 3px; font-size: 14px; letter-spacing: -.03em; box-shadow: 0 0 0 1.5px #fff, 0 3px 8px #0007; }
+@keyframes gave { 0% { scale: .4; opacity: 0; } 16% { scale: 1.2; opacity: 1; } 30% { scale: 1; } 78% { opacity: 1; } 100% { translate: -50% -80%; opacity: 0; } }
+body.calm .chip .gave { animation: fade 1.2s forwards !important; }
+
+/* the sum in one line, a button: on the pause card and the results */
+.swatch { display: inline-block; color: var(--paper); font-family: var(--display, var(--font)); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; line-height: 1; padding: .22em .55em .28em; border-radius: 42% 50% 44% 52% / 54% 46% 56% 46%; box-shadow: inset 0 -2px 0 #0002; }
+.swatch.paint { background: var(--chips); }
+.swatch.times { background: var(--mult); }
+.sum-of { display: inline-flex; align-items: center; gap: .36em; white-space: nowrap; }
+.sum-of i { font-style: normal; }
+.sum-of.long { gap: .25em; }
+body:is(.phone, .short) .sum-of.long { font-size: min(1em, 4.3vw); }
+body:is(.phone, .short) .sum-of.long .swatch { padding-inline: .4em; }
+.sum-points { font-family: var(--display, var(--font)); font-variant-numeric: tabular-nums lining-nums; }
+#card .counted { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; width: fit-content; max-width: 100%; min-height: 44px; margin: 8px auto; padding: 5px 14px; background: var(--raised); color: var(--ink); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--raised-line); font: 600 calc(15px * var(--ts, 1))/1.15 var(--font); text-align: left; }
+.counted .sum-of { font-size: calc(17px * var(--ts, 1)); }
+/* the pause card on a phone on its side, with the largest words: everything on it, Resume too, in sight */
+body.phone.big-text #card > .counted .counted-how { display: none; } /* the name says it can be pressed, as on the results */
+body.phone.big-text #card > .counted .counted-name { text-decoration: underline; text-underline-offset: 2px; }
+body.short.big-text #card > .counted { margin: 3px auto; padding: 2px 12px; font-size: 16px; }
+body.short.big-text #card > .counted .sum-of { font-size: 17px; }
+body.short.big-text #card:has(> .counted) > .track-line { display: none; }
+body.short.big-text #card:has(> .counted) > p { margin-block: 3px; }
+@media (max-height: 380px) {
+  body.short #card:has(> .counted) { padding-block: 5px; }
+  body.short #card:has(> .counted) > h2 { margin: 0; font-size: min(calc(24px * var(--ts, 1)), 7.4vh); line-height: 1.1; }
+  body.short #card:has(> .counted) > p { margin-block: 2px; font-size: min(calc(15px * var(--ts, 1)), 4.6vh); line-height: 1.2; }
+}
+.counted-how { text-decoration: underline; text-underline-offset: 2px; }
+
+/* a phone's result has little room: the name and the sum, close together, and the score's word beside it */
+:is(.result-card, #card .result-card) .big-score { color: var(--ink); }
+body:is(.phone, .short) #card .result-card .counted { gap: 1px 10px; margin: 3px auto 0; padding: 3px 12px; }
+body:is(.phone, .short) #card .result-card .counted-how { display: none; }
+body:is(.phone, .short) #card .result-card .counted-name { text-decoration: underline; text-underline-offset: 2px; }
+body:is(.phone, .short) .result-card .big-score { display: inline-block; margin-right: .12em; }
+body:is(.phone, .short).big-text #card .result-card .counted { font-size: min(calc(15px * var(--ts, 1)), 16px); }
+body:is(.phone, .short).big-text #card .result-card .counted .sum-of { font-size: 17px; }
+body:is(.phone, .short).big-text .result-card .result-tags { gap: 4px 6px; margin-block: 3px; }
+
+body.short #card .result-card .counted { margin-top: 2px; }
+/* on its side: the coins are told under Pay, and the strip is one line */
+body.short .result-card .result-tags > span:not(.hung-tag) { display: none; }
+body.short #card .result-card .counted, body.short.big-text #card .result-card .counted { font-size: 14px; gap: 1px 8px; padding: 3px 8px; }
+body.short #card .result-card .counted .sum-of, body.short.big-text #card .result-card .counted .sum-of { font-size: 15px; }
+body.short #card .result-card .score-line { margin-block: 0; }
+body.short .result-card .score-ends { margin-bottom: 1px; }
+body.short .result-card .route { margin: 3px 0 4px; } /* the ring round today's number is larger than its line */
+@media (max-height: 380px) { body.short .result-card .route { display: none; } } /* the shop, next, shows it */
+@media (max-height: 700px) {
+  body.phone .result-card .result-tags > span:not(.hung-tag) { display: none; } /* the coins are told under Pay */
+  body.phone #card .result-card .counted { margin-top: 2px; }
+}
+
+/* the placement step by step */
+#receipt { width: min(680px, 100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-width: none; max-height: calc(100dvh - 16px); margin: auto; padding: 14px 18px 12px; border: 0; border-radius: var(--kit-radius); outline: 1.5px solid var(--raised-line); background: var(--paper); color: var(--ink); font: 500 calc(15px * var(--ts, 1))/1.2 var(--font); overflow: hidden; }
+#receipt[open] { display: flex; flex-direction: column; }
+#receipt::backdrop { background: #17112e; } /* reading gives no free look at the table */
+.receipt-head { flex: none; display: flex; align-items: center; gap: 12px; }
+.receipt-head h2 { flex: 1; margin: 0; font-family: var(--display, var(--font)); font-size: calc(24px * var(--ts, 1)); line-height: 1.1; color: var(--head); }
+.receipt-head .shut { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--raised-line); }
+.receipt-head .shut svg { width: 18px; height: 18px; }
+.receipt { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 8px 26px; align-items: start; margin-top: 4px; }
+.receipt section { min-width: 0; }
+.receipt h3 { display: flex; justify-content: space-between; margin: 0; padding: 3px 0; border-bottom: 2px solid currentColor; font: 700 calc(15px * var(--ts, 1))/1.2 var(--font); color: var(--ink); }
+#receipt ol { list-style: none; margin: 0; padding: 0; }
+#receipt li { display: grid; grid-template-columns: calc(24px * var(--ts, 1)) minmax(0, 1fr) auto minmax(2.9em, auto); align-items: center; gap: 0 8px; min-height: calc(28px * var(--ts, 1)); border-bottom: 1px solid var(--kit-line); }
+#receipt li .tile { --size: calc(23px * var(--ts, 1)); display: grid; }
+#receipt li b { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.receipt-after { flex: none; }
+#receipt .receipt-sum { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4em; margin: 10px 0 0; font-size: min(calc(20px * var(--ts, 1)), 5.4vw); }

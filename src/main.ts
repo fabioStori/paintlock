@@ -16,6 +16,8 @@ import { DuoUi } from './duo-ui';
 import { bindKeys, keysHtml } from './keys';
 import { fromQuery } from './core/custom';
 import { settling } from './levels';
+import { Count, fitSum } from './count';
+import { countedHtml, fmtMult, receiptHtml } from './receipt';
 import { sortable } from './drag';
 import { phone, say, short, touch, watch } from './device';
 import { pageLessons } from './card-pager';
@@ -25,7 +27,7 @@ import { bindGuide, guideHtml, readyHtml, turnTo, type Page } from './guide';
 import { STANDARD, START_BOOSTERS, type Art } from './core/campaign';
 import { dayKey, dayNumber } from './core/daily';
 import { booster, bossOf, curio, gentle, veilKind, type BossRules, type Eye, type ShelfId } from './core/items';
-import { briefText, Round, type BoardSpec, type GameEvent, type Parts } from './core/round';
+import { briefText, Round, type BoardSpec, type Counted, type GameEvent } from './core/round';
 import { BOOSTER_SLOTS, CURIO_SLOTS, Run, type Offer, type Pick } from './core/run';
 import * as ask from './params';
 import { VERSION } from './patches';
@@ -54,7 +56,6 @@ const EXPLAINED = 'paintlock.explained', EXPLAIN_FOR = 3;
 const TUTOR_COINS = 10;
 /** The same shelves in its shop for everyone: tools for joining, just learned, and supplies. */
 const TUTOR_SEED = 8;
-const fmtMult = (v: number) => (v >= 100 ? num(v) : dec(v));
 const base = import.meta.env.BASE_URL;
 const randomSeed = () => ask.whole('seed', 0, 2 ** 31 - 1) ?? Math.floor(Math.random() * 2 ** 31);
 
@@ -72,10 +73,12 @@ async function main(): Promise<void> {
   await inOurWords(art, base);
 
   let run = new Run(1, art.length), round: Round | null = null, info = art[0]!, runScore = 0, mode: Mode = 'arcade';
-  let playing = false, paused = false, shownScore = 0, lastSecond = 0, formulaUntil = 0, clockTime = 0;
+  let playing = false, paused = false, shownScore = 0, lastSecond = 0;
   /** How the last brief ended, shown in its card for a moment. */
   let briefEnd: { html: string; cls: string; until: number } | null = null, shownBrief = '';
-  let explaining = false, lastParts: { parts: Parts; size: number; gained: number } | null = null, breakdownTimer = 0;
+  /** The tutorial and the first few paintings are counted slower, to be followed. */
+  let explaining = false;
+  const count = new Count(() => fx.reduced);
   let clockless = false, noteOf = () => '', aimOf = () => '', rulesOf = () => '';
   let tutor: Tutor | null = null; // set during the tutorial's paintings
   const eyesOff = new Set<Eye>();
@@ -193,15 +196,13 @@ async function main(): Promise<void> {
     // Pentimento: the reference and the underdrawing show an earlier version in places; the pieces stay as the painting is.
     const before = round.rules.earlier ? overpainted(b.picture, round.board.cols, overpaints(round.layout.cells, round.board.rows, round.board.cols, earlierCount(round.rules.strength), round.board.seed, round.board.looks)) : null;
     showLid(b.info, before ? { ...b.picture, canvas: before.canvas } : b.picture, round.rules);
-    // The tutorial and the first few paintings explain each score; later, a tap on the ticket does.
     explaining = mode === 'practice' || stored<number>(EXPLAINED, 0) < EXPLAIN_FOR;
     if (explaining && mode !== 'practice') store(EXPLAINED, stored<number>(EXPLAINED, 0) + 1);
-    lastParts = null;
+    count.stop();
     briefEnd = null;
     shownBrief = '';
     // A painting with briefs keeps room for their card under the score.
     document.body.classList.toggle('briefs', !!round.spec.briefs);
-    hideBreakdown();
     drawCards();
     drawLevels();
     closeCard();
@@ -258,7 +259,12 @@ async function main(): Promise<void> {
     img.animate([{ opacity: 0.9 }, { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.w}, ${to.height / from.h})`, opacity: 0.9 }], { duration: 380, easing: 'cubic-bezier(.5,0,.2,1)' })
       .onfinish = () => { img.remove(); replay(lid, 'landed'); };
   };
-  $('ticket').onclick = () => { if (!lastParts) return; if ($('breakdown').hidden) showBreakdown(lastParts); else hideBreakdown(); };
+  $('ticket').onclick = () => openReceipt('last');
+  view.onSlam = (e, lead) => {
+    const lands = count.play(e, explaining), to = $('chips').getBoundingClientRect();
+    if (lands) for (const p of lead.slice(0, 6)) fx.fly('+10', view.screen(p, true), { x: to.x + to.width / 2, y: to.y + to.height / 2 }, count.flight);
+    return lands;
+  };
   view.onGrab = () => { if (view.duo) return; if (round && !round.running && !round.over && !round.between && !view.blocked) { round.running = true; $('banner').hidden = true; } };
   view.onEvents = (events) => {
     const closing = events.some((e) => e.type === 'level' || e.type === 'end');
@@ -271,11 +277,9 @@ async function main(): Promise<void> {
     }
     for (const e of events) {
       if (e.type === 'slam') {
-        formula(e.chips, e.mult, e.pot ? tr`palette ${num(e.pot)} used` : plural(e.pieces.length, 'piece'));
-        lastParts = { parts: e.parts, size: e.size, gained: e.gained };
-        // On a phone it would cover the tools and supplies: there it opens only when the score is tapped.
-        if (explaining && !document.body.classList.contains('phone')) showBreakdown(lastParts);
-        for (const id of e.curios) replay(document.querySelector(`#curios [data-id="${id}"]`), 'fire');
+        // the score waits for the count, but never where the placement ends something: that is told at once
+        if (count.counting && !events.some((x) => x.type === 'target' || x.type === 'level' || x.type === 'end' || x.type === 'settled' || x.type === 'painting')) count.owed += e.gained;
+        if (explaining && mode !== 'practice') tip('counted', say(tr`Click <b>the two numbers</b> to see how a placement was counted, step by step. The clock waits.`, tr`Tap <b>the two numbers</b> to see how a placement was counted, step by step. The clock waits.`));
       } else if (e.type === 'join') { replay($('chips'), 'pop'); replay($('mult'), 'pop'); }
       else if (e.type === 'mistake') {
         if (e.forgery) { replay($('flash'), 'on'); tip('forgery', tr`That was a <b>fake</b>: it is marked now. Drop it in the <b>bin for fakes</b>.`); }
@@ -373,47 +377,30 @@ async function main(): Promise<void> {
     void (el as HTMLElement).offsetWidth;
     el.classList.add(cls);
   }
-  function formula(chips: number, mult: number, note: string): void {
-    $('chips').textContent = num(chips);
-    $('mult').textContent = fmtMult(mult);
-    $('formula-note').textContent = note;
-    replay($('chips'), 'pop');
-    replay($('mult'), 'pop');
-    formulaUntil = clockTime + 0.9;
-  }
-  /** How a score was made up: the paint, the multiplier, and what they make. */
-  function showBreakdown(b: { parts: Parts; size: number; gained: number }): void {
-    const p = b.parts, list = (xs: [number, string][]) => xs.filter(([v]) => Math.abs(v) >= 0.05).map(([v, t]) => `${v < 0 ? '−' : ''}${fmtMult(Math.abs(v))} ${t}`).join(', ');
-    const paint = p.palette + p.pieces + p.edges + p.speed + p.gold + p.leaves + p.tools, times = p.flow + p.group + p.bonus + p.figures + p.toolsMult;
-    const el = $('breakdown');
-    el.innerHTML = `<p>${tr`<b>${num(Math.max(0, paint))} paint:</b> ${esc(list([[p.palette, tr`from the palette`], [p.pieces, tr`from pieces`], [p.edges, tr`from edges`], [p.speed, tr`from speed`], [p.gold, tr`from gold leaf`], [p.leaves, tr`from the greenery`], [p.tools, tr`from tools`]]))}`}</p>
-      <p><b>× ${fmtMult(times)}:</b> ${esc(list([[p.flow, tr`from the flow`], [p.group, tr`for a group of ${b.size}`], [p.bonus, tr`for bonus pieces`], [p.figures, tr`from the figures`], [p.toolsMult, tr`from tools`]]))}</p>
-      ${p.solo !== 1 ? `<p>${tr`<b>× ${fmtMult(p.solo)}</b> for a single piece, by the boss’s rule`}</p>` : ''}${p.own && p.own !== 1 ? `<p>${tr`<b>× ${fmtMult(p.own)}</b> for your own corners`}</p>` : ''}<p class="total">${tr`= <b>${num(b.gained)}</b> points`}</p>`;
-    el.hidden = false;
-    replay(el, 'on');
-    clearTimeout(breakdownTimer);
-    breakdownTimer = setTimeout(hideBreakdown, 5000);
-  }
-  function hideBreakdown(): void { clearTimeout(breakdownTimer); $('breakdown').hidden = true; }
   function setText(id: string, text: string): void { const el = $(id); if (el.textContent !== text) el.textContent = text; }
 
   let shownLinks = '', shownHeat = -1;
   function hud(dt: number): void {
     const r = round;
     if (!r) return;
-    shownScore = Math.abs(r.score - shownScore) < 1 ? r.score : shownScore + (r.score - shownScore) * (1 - Math.exp(-dt * 9));
+    const ahead = view.forecast;
+    if (ahead && !count.counting) count.stop(); // the next piece is in hand: the numbers tell about it
+    const told = r.score - count.owed;
+    shownScore = Math.abs(told - shownScore) < 1 ? told : shownScore + (told - shownScore) * (1 - Math.exp(-dt * 9));
     setText('score', num(shownScore));
     // Without a goal the bar follows the painting.
     const share = Number.isFinite(r.spec.target) ? shownScore / r.spec.target : r.layout.cells.filter((p) => r.table.clusterOf(p).locked).length / r.layout.cells.length;
     $('progress').style.transform = `scaleX(${Math.min(1, share)})`;
-    const ahead = view.forecast;
     if (ahead) tip('ahead', tr`The number by the piece you hold is what <b>placing it now</b> scores. It falls as the speed bonus drains. A blue <b>+paint</b> on a loose piece is what joining it adds to the palette.`);
-    if (clockTime >= formulaUntil) {
+    if (!count.on) {
+      setText('chips-name', ahead ? tr`Paint` : tr`Palette`); // held, all the paint it would score; at rest, what waits on the palette
       setText('chips', num(ahead ? Math.round(ahead.chips) : r.pot));
       setText('mult', fmtMult(ahead ? ahead.mult : r.mult));
-      setText('formula-note', ahead ? tr`Place now: ${num(ahead.gained)}` : r.pot ? tr`palette × multiplier: place to score` : tr`palette × multiplier`);
+      setText('formula-note', ahead ? tr`Place now: ${num(ahead.gained)}` : tr`Place pieces to score`);
     }
-    $('ticket').classList.toggle('ahead', !!ahead && clockTime >= formulaUntil);
+    $('ticket').classList.toggle('ahead', !!ahead && !count.on);
+    if ($('ticket').classList.contains('told') !== !!r.lastCount) $('ticket').classList.toggle('told', !!r.lastCount);
+    fitSum();
     setText('clock', clockless && r.frozen <= 0 ? '∞' : r.frozen > 0 ? `❄ ${dec(r.frozen, true)}` : r.clock < 10 ? dec(r.clock, true) : String(Math.ceil(r.clock)));
     $('clock-box').classList.toggle('low', !clockless && r.running && r.clock < 10 && r.frozen <= 0);
     if (!clockless && r.running && r.clock < 15 && run.boosters.length && !r.spec.bare) tip('booster', `${tr`Short of time? Use a <b>supply</b>: ${say(tr`click it, or press <kbd>1</kbd>`, tr`tap it`)}.`}`);
@@ -1007,7 +994,7 @@ async function main(): Promise<void> {
   function defeat(r: Round): void {
     const advice = adviceFor(r, run);
     card(`<h2>${tr`${num(r.spec.target - r.score)} short`}</h2><p>${tr`${esc($('round-name').textContent ?? '')}: ${num(r.score)} of ${num(r.spec.target)}. ${r.complete ? tr`The painting was finished short of the goal.` : tr`The clock ran out.`}`}</p>
-      <p>${tr`Best placement ${num(r.bestSlam)} · Longest flow ${r.bestCombo} · Mistakes ${r.mistakes}`}</p><p>${tr`Run total ${num(runScore)}. ${saveBest()}`}</p>${advice ? tipHtml(advice) : ''}
+      ${countedHtml(r.bestCount, 'best')}<p>${tr`Longest flow ${r.bestCombo} · Mistakes ${r.mistakes}`}</p><p>${tr`Run total ${num(runScore)}. ${saveBest()}`}</p>${advice ? tipHtml(advice) : ''}
       <div class="row"><button class="quiet" id="home">${tr`Menu`}</button><button class="big-btn" id="go">${tr`Go again <kbd>Enter</kbd>`}</button></div>`);
     $('go').onclick = newRun;
     $('home').onclick = title;
@@ -1066,7 +1053,7 @@ async function main(): Promise<void> {
     if (s && !quiet) s.send({ t: 'pause', on: true });
     const leave = mode === 'campaign' ? tr`Save and quit` : s ? (s.guest ? tr`Leave` : s.link ? tr`Save and leave` : tr`Save and quit`) : tr`Quit`;
     const drawPause = () => {
-      card(`<h2>${tr`Paused`}</h2>${s && quiet ? `<p>${tr`${esc(s.names[1 - s.me]!)} paused the game`}</p>` : ''}${aimOf()}${rulesOf() ? `<details class="how lessons"${rules ? ' open' : ''}><summary>${foldName(rulesOf())}</summary>${rulesOf()}</details>` : ''}${s ? duo.pauseHtml() : ''}${trackLine() ? `<p class="small track-line">${esc(trackLine())}</p>` : ''}<div class="row"><button class="quiet" id="quit">${leave}</button>${mode === 'campaign' ? `<button class="quiet" id="end-campaign" title="${tr`Ends this campaign for good. What you hung stays in the gallery`}">${tr`End campaign`}</button><button class="quiet" id="friend-next" aria-pressed="${camp.friendNext}" title="${tr`A second player joins this campaign once this painting is done`}">${tr`A friend joins next`}</button>` : ''}<button class="quiet" id="pause-prefs">${tr`Settings`}</button><button class="quiet" data-guide>${tr`Guide`}</button><button class="big-btn" id="go">${tr`Resume`}</button></div>`, true); // opaque, so pausing gives no free look
+      card(`<h2>${tr`Paused`}</h2>${s && quiet ? `<p>${tr`${esc(s.names[1 - s.me]!)} paused the game`}</p>` : ''}${aimOf()}${countedHtml(round?.lastCount, 'last')}${rulesOf() ? `<details class="how lessons"${rules ? ' open' : ''}><summary>${foldName(rulesOf())}</summary>${rulesOf()}</details>` : ''}${s ? duo.pauseHtml() : ''}${trackLine() ? `<p class="small track-line">${esc(trackLine())}</p>` : ''}<div class="row"><button class="quiet" id="quit">${leave}</button>${mode === 'campaign' ? `<button class="quiet" id="end-campaign" title="${tr`Ends this campaign for good. What you hung stays in the gallery`}">${tr`End campaign`}</button><button class="quiet" id="friend-next" aria-pressed="${camp.friendNext}" title="${tr`A second player joins this campaign once this painting is done`}">${tr`A friend joins next`}</button>` : ''}<button class="quiet" id="pause-prefs">${tr`Settings`}</button><button class="quiet" data-guide>${tr`Guide`}</button><button class="big-btn" id="go">${tr`Resume`}</button></div>`, true); // opaque, so pausing gives no free look
       $('go').onclick = () => resume();
       $('pause-prefs').onclick = () => { sounds.pick(); drawPrefs(); };
       $('quit').onclick = mode === 'campaign' ? camp.quit : s ? () => duo.leave() : title;
@@ -1090,6 +1077,7 @@ async function main(): Promise<void> {
   function resume(quiet = false): void {
     if (!paused) return;
     paused = false;
+    receipt.close(); // the other player may resume while it is read
     closeCard();
     if (mode === 'duo' && !quiet) duo.session?.send({ t: 'pause', on: false });
   }
@@ -1126,21 +1114,40 @@ async function main(): Promise<void> {
     turnTo(guide, to.dataset.page as Page);
     to.focus();
   };
+  // How a placement was counted, step by step: over the table (which it stops and hides, as the guide does), the pause card or a result.
+  const receipt = $<HTMLDialogElement>('receipt');
+  let receiptStopped = false;
+  function openReceipt(which: 'last' | 'best'): void {
+    const c: Counted | null | undefined = which === 'best' ? round?.bestCount : round?.lastCount;
+    if (!c || starting || guide.open || receipt.open) return;
+    if (mode === 'duo') pause();
+    receiptStopped = playing && !paused;
+    if (receiptStopped) { paused = true; view.release(); hideTip(); }
+    receipt.innerHTML = receiptHtml(c, which);
+    receipt.showModal();
+    music.hush(true);
+  }
+  receipt.addEventListener('close', () => { music.hush(!$('overlay').hidden && !document.body.classList.contains('title')); if (receiptStopped) paused = false; receiptStopped = false; });
+  receipt.onclick = (e) => { if (e.target === receipt || (e.target as HTMLElement).closest('[data-close]')) receipt.close(); };
   $('help').onclick = () => { $('help').blur(); openGuide(); };
-  $('card').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-guide]')) openGuide(); });
+  $('card').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement, counted = t.closest<HTMLElement>('[data-counted]');
+    if (t.closest('[data-guide]')) openGuide(); else if (counted) openReceipt(counted.dataset.counted as 'last' | 'best');
+  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode === 'campaign') camp.checkpoint(); } });
   addEventListener('pagehide', () => { if (mode === 'campaign') camp.checkpoint(); });
   addEventListener('keydown', (e) => {
     const s = mode === 'duo' ? duo.session : null;
     if (s) { // two players: the second hand's keys, Escape and the guide; the one-player keys rest
       if ((e.target as HTMLElement).closest?.('input, select, textarea') && e.key !== 'Escape') return;
-      if (guide.open) return;
+      if (guide.open || receipt.open) return;
       if (s.keys && !paused && $('overlay').hidden && s.keys.key(e.code, true, e.repeat)) { e.preventDefault(); return; }
       if (e.repeat) return;
       if (e.key === 'Escape') { if (paused) resume(); else pause(); } else if (e.key === 'g' || e.key === 'G') openGuide();
       return;
     }
     if (e.repeat || ((e.target as HTMLElement).closest?.('input, select') && e.key !== 'Escape')) return;
+    if (receipt.open) return;
     if (e.key === 'g' || e.key === 'G') { if (guide.open) guide.close(); else openGuide(); return; }
     if (guide.open) return; // Escape closes it by itself
     view.hurry();
@@ -1153,7 +1160,7 @@ async function main(): Promise<void> {
   addEventListener('keyup', (e) => { if (mode === 'duo') duo.session?.keys?.key(e.code, false); });
   startPad({
     view,
-    live: () => !!round && playing && !paused && !view.blocked && !round.over && !guide.open && $('overlay').hidden && !(mode === 'duo' && duo.session),
+    live: () => !!round && playing && !paused && !view.blocked && !round.over && !guide.open && !receipt.open && $('overlay').hidden && !(mode === 'duo' && duo.session),
     pause: () => pause(), paused: () => paused, resume: () => resume(),
     supplies: () => (mode === 'duo' ? 0 : run.boosters.length), useSupply: (i) => { view.hurry(); useBooster(i); },
     flipEyes: () => flipEyes(ownedEyes()),
@@ -1162,7 +1169,6 @@ async function main(): Promise<void> {
 
   app.ticker.add((t) => {
     const dt = t.deltaMS / 1000, elapsed = Math.min(0.25, t.elapsedMS / 1000);
-    clockTime += dt;
     if (!paused) {
       // Keep gameplay clocks tied to wall time on slow screens; cap catch-up to avoid a jump after a stall.
       if (round && playing && !(mode === 'duo' && duo.session)) { const events = (clockless && (round.clock = 1), round.tick(elapsed)); if (events.length) { view.react(events); view.onEvents(events); } }
@@ -1171,6 +1177,7 @@ async function main(): Promise<void> {
       if (round && playing && view.pace.frame(t.elapsedMS / 1000)) slowFrames();
       // Once play is stopped, card and reveal timers should follow real time on slow screens too.
       view.update(playing ? dt : elapsed);
+      count.update(elapsed); // in real time: slow frames never draw it out
     }
     if (mode === 'duo') duo.session?.frame(paused ? 0 : dt, !paused && !!round && playing);
     hud(dt);

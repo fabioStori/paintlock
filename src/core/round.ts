@@ -17,7 +17,7 @@ export type Grade = 'masterstroke' | 'brilliant' | 'quick' | '';
 export interface Blast { piece: number; kind: Special; targets: number[] }
 export type GameEvent =
   | { type: 'join'; pieces: number[]; size: number; chips: number; grade: Grade }
-  | { type: 'slam'; pieces: number[]; size: number; chips: number; mult: number; gained: number; grade: Grade; pot: number; blasts: Blast[]; curios: string[]; /** How the score was made up. */ parts: Parts; /** What gold pieces added. */ gilt?: number; /** Two players: who placed it, and whether it came after the other one's placement or moments after a pass. */ by?: number; tandem?: boolean; relay?: boolean }
+  | { type: 'slam'; pieces: number[]; size: number; chips: number; mult: number; gained: number; grade: Grade; pot: number; blasts: Blast[]; curios: string[]; /** How the score was made up. */ parts: Parts; steps: Step[]; /** What gold pieces added. */ gilt?: number; /** Two players: who placed it, and whether it came after the other one's placement or moments after a pass. */ by?: number; tandem?: boolean; relay?: boolean }
   | { type: 'mistake'; piece: number; seconds: number; potLost: number; forgiven: boolean; /** A fake was placed. */ forgery?: boolean }
   /** A fake went in the bin; the real piece comes back. */
   | { type: 'unmasked'; piece: number; chips: number; seconds: number }
@@ -81,10 +81,17 @@ export interface Parts {
   /** Two players on a split canvas: up to double for placing your own pieces. */
   own: number;
 }
+/** What a step of the count comes from. */
+export type StepBy = 'palette' | 'pieces' | 'edges' | 'speed' | 'gold' | 'leaves' | 'painted' | 'flow' | 'group' | 'bonus' | 'figures' | 'tool' | 'solo' | 'own';
+/** One step in counting a placement: what it adds or multiplies, and the paint and the multiplier after it.
+ *  `count`: how many pieces, sides or flow steps. `tool`: the tool it comes from. */
+export interface Step { by: StepBy; on: 'paint' | 'times' | 'points'; op: '+' | '×'; n: number; count?: number; tool?: string; paint: number; times: number }
+/** A placement as it was counted, kept to be read again. */
+export interface Counted { steps: Step[]; paint: number; times: number; gained: number }
 /** What placing some pieces now would do: worked out without changing anything. */
 export interface Work {
   lead: number[]; placed: number[]; blasts: Blast[]; size: number; block: boolean; auto: number; grade: Grade;
-  chips: number; mult: number; gained: number; fired: string[]; memo: Record<string, number>; parts: Parts;
+  chips: number; mult: number; gained: number; fired: string[]; memo: Record<string, number>; parts: Parts; steps: Step[];
 }
 /** A section is finished or out of time. */
 export interface LevelEnd { type: 'level'; index: number; last: boolean; missing: number; bonus: number; flawless: boolean; seconds: number; paid: number; pace: boolean }
@@ -265,6 +272,8 @@ export class Round {
   specials = new Map<number, Special>();
   score = 0; pot = 0; combo = 0; heat = 0; clock: number; frozen = 0;
   sinceFit = 0; slams = 0; joins = 0; mistakes = 0; paintings = 0; mistakesThisPainting = 0; bestSlam = 0; bestCombo = 0;
+  /** How the last placement was counted, and the best one of this painting. */
+  lastCount: Counted | null = null; bestCount: Counted | null = null;
   running = false; over = false; targetHit = false;
   /** The painting completed itself. */
   settled = false;
@@ -1245,6 +1254,26 @@ export class Round {
     };
     const tally = { chips: Math.max(0, parts.palette + parts.pieces + parts.edges + parts.speed + parts.tools + parts.gold + parts.leaves), mult: parts.flow + parts.group + parts.bonus + parts.figures };
     const start = { ...tally }, memo = { ...this.spec.memo };
+    // the same sums one step at a time, in the order the game shows them
+    const steps: Step[] = [], sum = { paint: 0, times: 1 }, fed = auto + (byHand ? 0 : lead.length);
+    const add = (by: StepBy, on: 'paint' | 'times', n: number, more: Partial<Step> = {}): void => { if (n) { sum[on] += n; steps.push({ by, on, op: '+', n, ...more, ...sum }); } };
+    add('palette', 'paint', parts.palette);
+    add('pieces', 'paint', parts.pieces, { count: placed.length });
+    add('edges', 'paint', parts.edges, { count: seams });
+    add('speed', 'paint', parts.speed);
+    add('gold', 'paint', parts.gold);
+    add('leaves', 'paint', parts.leaves);
+    let named = 0; // paint for pieces painted in, told by the tool that gives it; what is left comes from the painting's own rules
+    for (const id of this.spec.curios) {
+      const c = curio(id), level = this.spec.polish?.[id] ?? 1, m = c.mods?.(valueOf(c, level), level), n = (m?.specialChips ?? 0) * auto + (m?.fillPaint ?? 0) * fed;
+      named += n;
+      add('tool', 'paint', n, { tool: id });
+    }
+    add('painted', 'paint', parts.tools - named, { count: fed });
+    add('flow', 'times', parts.flow - 1, { count: Math.min(combo, this.cap) });
+    add('group', 'times', parts.group, { count: size });
+    add('bonus', 'times', parts.bonus, { count: blasts.length });
+    add('figures', 'times', parts.figures);
     const ctx: SlamContext = {
       size, block, line, placed, waiting: this.specials.size - blasts.length, filled: filled.size, beside, alone, closing, clock: this.clock + this.mods.fillTime * auto, clean: this.mistakesThisPainting === 0,
       combo, detonations: blasts.length, slamIndex: this.slams, memo,
@@ -1259,13 +1288,16 @@ export class Round {
       const c = curio(id), chips = tally.chips, mult = tally.mult;
       c.slam?.(ctx, tally, valueOf(c, this.spec.polish?.[id]));
       if (tally.chips !== chips || tally.mult !== mult) fired.push(id);
+      const now = { paint: tally.chips, times: tally.mult }, by = c.badge.startsWith('×');
+      if (tally.chips !== chips) steps.push({ by: 'tool', on: 'paint', op: '+', n: tally.chips - chips, tool: id, ...now });
+      if (tally.mult !== mult) steps.push({ by: 'tool', on: 'times', op: by ? '×' : '+', n: by ? tally.mult / mult : tally.mult - mult, tool: id, ...now });
     }
     parts.tools += tally.chips - start.chips;
     parts.toolsMult = tally.mult - start.mult;
     let gained = Math.round(tally.chips * tally.mult);
-    if (size === 1 && !blasts.length && this.rules.solo !== undefined) { parts.solo = this.rules.solo; gained = Math.round(gained * this.rules.solo); }
-    if (this.spec.duo?.owner && byHand && lead.length) { parts.own = 1 + lead.filter((p) => this.ownerAt(p) === this.by).length / lead.length; gained = Math.round(gained * parts.own); }
-    return { lead, placed, blasts, size, block, auto, grade, chips: tally.chips, mult: tally.mult, gained, fired, memo, parts };
+    if (size === 1 && !blasts.length && this.rules.solo !== undefined) { parts.solo = this.rules.solo; gained = Math.round(gained * this.rules.solo); if (parts.solo !== 1) steps.push({ by: 'solo', on: 'points', op: '×', n: parts.solo, paint: tally.chips, times: tally.mult }); }
+    if (this.spec.duo?.owner && byHand && lead.length) { parts.own = 1 + lead.filter((p) => this.ownerAt(p) === this.by).length / lead.length; gained = Math.round(gained * parts.own); if (parts.own !== 1) steps.push({ by: 'own', on: 'points', op: '×', n: parts.own, paint: tally.chips, times: tally.mult }); }
+    return { lead, placed, blasts, size, block, auto, grade, chips: tally.chips, mult: tally.mult, gained, fired, memo, parts, steps };
   }
 
   private slam(clusters: Cluster[], byHand = true): GameEvent[] {
@@ -1291,9 +1323,11 @@ export class Round {
     this.pot = 0;
     Object.assign(this.spec.memo, w.memo);
     this.score += gained;
+    this.lastCount = { steps: w.steps, paint: w.chips, times: w.mult, gained };
+    if (gained > this.bestSlam) this.bestCount = this.lastCount;
     this.bestSlam = Math.max(this.bestSlam, gained);
     const briefs = this.briefProgress(placed, size);
-    const out: GameEvent[] = [{ type: 'slam', pieces: placed, size, chips: Math.round(w.chips), mult: w.mult, gained, grade, pot, blasts, curios: w.fired, parts, ...(parts.gold ? { gilt: parts.gold } : {}),
+    const out: GameEvent[] = [{ type: 'slam', pieces: placed, size, chips: Math.round(w.chips), mult: w.mult, gained, grade, pot, blasts, curios: w.fired, parts, steps: w.steps, ...(parts.gold ? { gilt: parts.gold } : {}),
       ...(this.spec.duo && byHand ? { by: this.by } : {}), ...(team.tandem ? { tandem: true } : {}), ...(team.relay ? { relay: true } : {}) }, ...briefs];
     this.wake(out);
     if (this.complete && !this.spec.levels) {

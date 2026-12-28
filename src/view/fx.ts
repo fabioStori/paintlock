@@ -4,7 +4,7 @@ import { Container, Graphics, Particle, ParticleContainer, Texture } from 'pixi.
 interface Dot { s: Particle; vx: number; vy: number; life: number; max: number; size: number; spin: number }
 
 /** Half the width of a letter, by kind of word, on a phone. */
-const WIDE: Record<string, number> = { masterstroke: 9, special: 8, 'score big': 10, 'score huge': 13 };
+const WIDE: Record<string, number> = { masterstroke: 9, special: 8, score: 9, 'score big': 11, 'score huge': 13 };
 
 function blobTexture(): Texture {
   const c = document.createElement('canvas');
@@ -92,12 +92,24 @@ export class Fx {
     const el = document.createElement('div');
     el.className = `word ${kind}`;
     el.textContent = text;
-    const half = Math.min(innerWidth / 2, text.length * (WIDE[kind] ?? 7)); // near enough to stay on a narrow screen
+    const half = Math.min(innerWidth / 2, text.length * (WIDE[kind] ?? 7) * (document.body.classList.contains('big-text') ? 1.3 : 1)); // near enough to stay on a narrow screen
     el.style.left = `${Math.round(innerWidth < 700 ? Math.max(half, Math.min(innerWidth - half, x)) : x)}px`;
     el.style.top = `${Math.round(y)}px`;
     el.style.setProperty('--tilt', `${(Math.random() - 0.5) * 14}deg`);
     el.addEventListener('animationend', () => el.remove());
     this.words.append(el);
+  }
+
+  /** A few characters that fly from one place on the screen to another and are gone: a piece's paint, to the blue number. */
+  fly(text: string, from: { x: number; y: number }, to: { x: number; y: number }, seconds: number): void {
+    if (this.reduced || this.words.childElementCount > 40) return;
+    const el = document.createElement('div');
+    el.className = 'word chips fly';
+    el.textContent = text;
+    el.style.left = `${Math.round(from.x)}px`;
+    el.style.top = `${Math.round(from.y)}px`;
+    this.words.append(el);
+    el.animate([{ transform: 'scale(1.15)', opacity: 1 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(.8)`, opacity: 0 }], { duration: seconds * 1000, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' }).onfinish = () => el.remove();
   }
 
   /** A word of praise. One at a time: a new one takes the place of the last. */

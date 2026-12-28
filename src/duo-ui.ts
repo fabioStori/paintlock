@@ -709,7 +709,7 @@ export class DuoUi {
     const c = this.c, r = this.round, s = this.session, painted = this.art;
     if (!c || !r || !s || !painted) return;
     const patron = o.met && this.asked && r.commission.size ? commissionResult(this.asked, r.commissionKept, r.spoiled) : '';
-    const told = { patron, label: o.met ? wallLabel(painted, o.gold) : '', pair: this.creditsHtml(r) };
+    const told = { patron, label: o.met ? wallLabel(painted, o.gold) : '', pair: this.creditsHtml(r), best: r.bestCount };
     const advice = o.met ? null : adviceFor(r, c.run), boss = this.bossAt();
     if (o.met && boss) bossDown(); // a boss beaten counts on each device, for the paintbox points and the looks
     if (o.met && o.pay.clean) cleanPainting(); // hung with no mistakes, by the pair: the Miniaturist's deed on each device

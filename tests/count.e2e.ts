@@ -26,7 +26,7 @@ const open = async (browser: Browser, size: Size, settings: object = {}, query =
 };
 /** Joins pieces by the rules until a group of `n` lies on the table, then carries it to its place by hand. Notes every sum shown on the way. */
 const place = async (page: Page, n = 1) => {
-  const at = await page.evaluate((n) => {
+  const piece = await page.evaluate((n) => {
     const { round: r, view: v } = (window as any).__game;
     let best = r.loose()[0];
     for (let k = 0; k < 8 && best.members.length < n; k++) for (const x of r.loose()) {
@@ -55,13 +55,21 @@ const place = async (page: Page, n = 1) => {
       for (let i = 1; i < b.length; i++) if (b[i - 1]!.end > b[i]!.x + 1) w.__under.push(`${b[i - 1]!.t} lies under ${b[i]!.t}`);
     });
     w.__spy.observe(document.getElementById('curios')!, { childList: true, subtree: true });
-    return [v.screen(best.members[0]), v.screen(best.members[0], true)];
+    return best.members[0] as number;
   }, n);
-  await page.waitForTimeout(400); // a group just joined has settled
-  await page.mouse.move(at[0].x, at[0].y);
-  await page.mouse.down();
-  await page.mouse.move((at[0].x + at[1].x) / 2, (at[0].y + at[1].y) / 2);
-  await page.mouse.move(at[1].x, at[1].y);
+  // taken hold of once it lies where it belongs: on a cold, slow computer the table may still be on its way
+  let at = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(400);
+    at = await page.evaluate((p) => { const v = (window as any).__game.view; return [v.screen(p), v.screen(p, true)]; }, piece);
+    await page.mouse.move(at[0]!.x, at[0]!.y);
+    await page.mouse.down();
+    await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    if (await page.evaluate((p) => !!(window as any).__game.view.held?.cluster.members.includes(p), piece)) break;
+    await page.mouse.up();
+  }
+  await page.mouse.move((at[0]!.x + at[1]!.x) / 2, (at[0]!.y + at[1]!.y) / 2);
+  await page.mouse.move(at[1]!.x, at[1]!.y);
   await page.mouse.up();
   await page.waitForFunction(() => (window as any).__game.round.lastCount !== (window as any).__before, null, { timeout: 20_000 }); // placed: a slow computer takes a moment
 };

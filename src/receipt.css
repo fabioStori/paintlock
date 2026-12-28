@@ -51,6 +51,18 @@ body:is(.phone, .short).big-text #card .result-card .counted { font-size: min(ca
 body:is(.phone, .short).big-text #card .result-card .counted .sum-of { font-size: 17px; }
 body:is(.phone, .short).big-text .result-card .result-tags { gap: 4px 6px; margin-block: 3px; }
 
+/* a computer's result shows everything at once: the strip is one slim line, and takes its height from the gaps round it, so no
+   window that held the whole card before has to turn it into parts */
+body:not(.phone, .short) #card .result-card { padding-block: 13px 14px; }
+body:not(.phone, .short) #card .result-card .counted { gap: 0 9px; min-height: 30px; margin: 2px auto; padding: 1px 10px; font-size: min(calc(14px * var(--ts, 1)), 17px); }
+body:not(.phone, .short) #card .result-card .counted .sum-of { font-size: min(calc(15px * var(--ts, 1)), 18px); gap: .28em; }
+body:not(.phone, .short) #card .result-card .counted .swatch { padding-inline: .42em; }
+body:not(.phone, .short) #card .result-card .counted-how { display: none; }
+body:not(.phone, .short) #card .result-card .counted-name { text-decoration: underline; text-underline-offset: 2px; }
+body:not(.phone, .short) #card .result-card .route { margin: 8px 0 5px; }
+body:not(.phone, .short) #card .result-card .payout { margin-block: 5px; }
+body:not(.phone, .short) .result-card .big-score { display: inline-block; margin: 0 .1em 0 0; } /* its word beside it, as on a phone */
+
 body.short #card .result-card .counted { margin-top: 2px; }
 /* on its side: the coins are told under Pay, and the strip is one line */
 body.short .result-card .result-tags > span:not(.hung-tag) { display: none; }

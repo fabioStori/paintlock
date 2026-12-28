@@ -9,6 +9,8 @@ export const PATCHES: Patch[] = [
       'A button at the top of the menu changes the language, and so does Settings when you open it from the menu. The game remembers your choice.',
       'On a first visit the game follows your browser: one set to Portuguese opens the game in Portuguese.',
       'Two players on two devices can each play in their own language.',
+      'With the largest text on a phone, the guide shows its tables and tool lists whole, and every line of the tutorial can be read.',
+      'On a phone, the four buttons at the foot of the menu stand in one row, or two and two with the largest text.',
       'These notes stay in English.',
     ],
   },

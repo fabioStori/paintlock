@@ -823,7 +823,7 @@ const pt: Readonly<Record<string, string>> = {
   'Between rounds': 'Entre as rodadas',
   '<b>Pick one of four</b>: a tool, always on, or a supply, used once. Picking one you have takes it a level higher.': '<b>Escolha uma de quatro opções</b>: uma ferramenta, sempre ativa, ou um material, de um uso só. Repetir uma que você já tem sobe um nível.',
   'The end': 'O fim',
-  '<b>Run out of time, or finish short of the goal, and the run is over.</b> No saves, no last round: see how far you get.': '<b>Se o tempo acabar, ou faltar ponto para a meta, a partida acaba.</b> Nada fica salvo: veja até onde você chega.',
+  '<b>Run out of time, or finish short of the goal, and the run is over.</b> No saves, no last round: see how far you get.': '<b>Se o tempo acabar, ou faltarem pontos para a meta, a partida acaba.</b> Nada fica salvo: veja até onde você chega.',
   'Go straight to the first round next time': 'Da próxima vez, ir direto para a primeira rodada',
   'One painting, your rules. Nothing is at stake.': 'Uma pintura, suas regras. Nada está em jogo.',
   'Any': 'Qualquer',

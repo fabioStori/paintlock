@@ -58,11 +58,16 @@ test('the list works by keys and by controller', async ({ page, browserName }) =
   const errors = await open(page);
   const list = page.locator('#menu [data-lang]');
   await list.focus();
-  // an arrow opens the list; it does not start the page again in the next language
+  // an arrow or a letter opens the list; it does not start the page again in the next language
   if (browserName === 'chromium') {
+    for (const key of ['ArrowRight', 'p', 'End', 'ArrowDown']) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(300);
+      await expect(list, key).toHaveValue('en');
+      await page.keyboard.press('Escape');
+    }
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(400);
-    await expect(list).toHaveValue('en');
+    await page.waitForTimeout(300);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(page.locator('#campaign')).toHaveText('Começar a campanha', { timeout: 15000 });
@@ -70,6 +75,8 @@ test('the list works by keys and by controller', async ({ page, browserName }) =
     await expect(page.locator('#campaign')).toHaveText('Start the campaign', { timeout: 15000 });
   }
   await list.focus();
+  // the ring of the controller goes round what is seen of the list
+  expect(await page.evaluate(() => { document.body.classList.add('pad'); return getComputedStyle(document.querySelector('#menu .lang-pick')!).outlineStyle; })).toBe('solid');
   await page.evaluate(() => {
     const pad = (down: boolean) => ({ id: 'pretend pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down && !i, value: down && !i ? 1 : 0, touched: false })) });
     let frames = 0;

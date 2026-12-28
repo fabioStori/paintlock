@@ -49,14 +49,15 @@ test('the menu takes the colours of the look worn', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('at the largest text no button at the foot of the menu is left alone on a row', async ({ page }) => {
+for (const tongue of ['en', 'pt']) test(`at the largest text the menu's buttons keep their words, and none at its foot is alone on a row, ${tongue}`, async ({ page }) => {
+  await page.addInitScript((l) => localStorage.setItem('paintlock.lang', l), tongue);
   await open(page, '{"lessons":false,"text":1.3}');
-  for (const [width, height] of [[360, 640], [412, 800], [568, 320], [740, 360], [844, 390], [1280, 720]] as const) {
+  for (const [width, height] of [[360, 640], [412, 800], [568, 320], [667, 375], [740, 360], [844, 390], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);
     const rows = await page.evaluate(() => { const n: Record<number, number> = {}; for (const b of document.querySelectorAll('.home-more button')) { const y = Math.round(b.getBoundingClientRect().top); n[y] = (n[y] ?? 0) + 1; } return Object.values(n); });
     expect([[4], [2, 2]], `${width}x${height}`).toContainEqual(rows);
-    expect(await page.evaluate(() => [...document.querySelectorAll('.home-more button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)), `${width}x${height}`).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.menu-home button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)), `${width}x${height}`).toEqual([]);
     expect(await laidOut(page), `${width}x${height}`).toEqual({ out: [], over: [] });
   }
 });

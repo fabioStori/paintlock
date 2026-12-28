@@ -45,7 +45,7 @@
 #menu .home-visit { grid-area: visit; min-height: 56px; }
 /* four in a row, or two and two when the words are too large for four (v0.121: never three and one) */
 .home-more { grid-area: more; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font-size: calc(15px * var(--ts, 1)); }
-@media (max-width: 640px) { body.big-text .home-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) and (orientation: portrait) { body.big-text .home-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #menu .home-more button { min-height: 44px; padding: 6px 4px; background: var(--glass, #f6f2e8eb); color: var(--glass-text, #1f2c4f); box-shadow: none; font-size: 1em; white-space: nowrap; }
 #menu .menu-home button:hover { filter: brightness(1.04); }
 @media (min-width: 900px) and (min-height: 520px) {
@@ -82,6 +82,14 @@
   #menu .home-go { min-height: 50px; }
   #menu .home-way { min-height: 48px; padding: 6px 12px; }
   #menu .home-more button { min-height: 44px; font-size: calc(14px * var(--ts, 1)); }
+}
+/* the smallest phones on their side: every name keeps within its button (v0.122) */
+@media (max-height: 519px) and (min-width: 560px) and (max-width: 640px) {
+  #menu .home-way { padding: 4px 8px; gap: 7px; }
+  .home-way svg { width: 18px; height: 18px; }
+  #menu .home-way b { font-size: min(calc(18px * var(--ts, 1)), 3.2vw); }
+  html[lang="pt-BR"] #menu .home-way b { font-size: min(calc(18px * var(--ts, 1)), 2.35vw); }
+  #menu .home-more button { padding-inline: 2px; font-size: min(calc(14px * var(--ts, 1)), 2.45vw); }
 }
 /* the collections board, as a card */
 .board-list { list-style: none; padding: 0; margin: 10px 0; text-align: left; display: grid; gap: 6px; }

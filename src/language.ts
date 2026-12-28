@@ -16,6 +16,10 @@ export function bindLanguage(root: HTMLElement): void {
   const list = root.querySelector<HTMLSelectElement>('[data-lang]');
   if (!list) return;
   list.onchange = () => setLang(list.value as Lang);
-  // some browsers choose the next language on an arrow key while the list is closed: here the arrow opens it, as the page would start again
-  list.onkeydown = (e) => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && 'showPicker' in list) { e.preventDefault(); try { list.showPicker(); } catch { /* it stays closed; Space opens it */ } } };
+  // on a closed list some browsers choose at once by an arrow or a letter, and the page would start again: here those keys open the list
+  list.onkeydown = (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || !('showPicker' in list) || !/^(Arrow.*|Home|End|Page.*|[^ ])$/.test(e.key)) return;
+    e.preventDefault();
+    try { list.showPicker(); } catch { /* it stays closed; Space opens it */ }
+  };
 }

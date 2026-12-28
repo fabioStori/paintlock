@@ -168,7 +168,7 @@ export function startPad(h: PadHooks): void {
       else step(root, 'down');
     }
     if (pressed(B)) back(root);
-    if (pressed(START)) { if (h.paused()) h.resume(); else if (focused && root.contains(focused)) focused.click(); }
+    if (pressed(START)) { if (h.paused()) h.resume(); else if (focused && root.contains(focused)) press(focused); }
   };
   const wake = () => { if (idle) { idle = false; at = performance.now(); requestAnimationFrame(frame); } };
   addEventListener('gamepadconnected', wake);

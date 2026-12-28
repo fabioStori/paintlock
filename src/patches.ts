@@ -8,7 +8,7 @@ export const PATCHES: Patch[] = [
       'The language is chosen from a list, at the top of the menu and beside the title of Settings. It shows the language you are playing in.',
       'In Portuguese, four words changed: the flow is now “ritmo”, a level is “nível”, With a friend is “Com um amigo”, and the looks are “estilos”.',
       'With a controller, the A button now changes the choice in a list.',
-      'On a phone on its side with the largest text, the four buttons at the foot of the menu stay in one row.',
+      'On a phone on its side with the largest text, the four buttons at the foot of the menu stay in one row. On the smallest phones they no longer push Your progress over the ways to play.',
     ],
   },
   {

@@ -44,7 +44,7 @@ const NAMES: Record<string, string> = {
   ShiftLeft: tr`Shift`, ShiftRight: tr`Right Shift`, ControlLeft: tr`Ctrl`, ControlRight: tr`Right Ctrl`, AltLeft: tr`Alt`, AltRight: tr`Right Alt`,
   Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`',
 };
-export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Pad ');
+export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, tr`Pad `);
 
 export const keysHtml = (keys: Keys = readKeys()): string => `<div class="keys">${ACTIONS.map(([id, name, hint]) =>
   `<div class="key-row"><span>${name}${hint ? `<small>${hint}</small>` : ''}</span><button class="key" data-bind="${id}">${keyName(keys[id])}</button></div>`).join('')}

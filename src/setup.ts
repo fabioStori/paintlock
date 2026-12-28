@@ -131,5 +131,5 @@ export function setupHtml(c: Campaign, pick: Choice, hung: Record<string, Frame>
     <nav class="setup-steps" aria-label="${tr`Steps`}">${SETUP_STEPS.map(([id, name], n) => `<button data-to="${id}"${id === at ? ' aria-current="step"' : ''}><i aria-hidden="true">${n + 1}</i><span><b>${name}</b><small>${esc(chosen(id, pick))}</small></span></button>`).join('')}</nav>
     <p class="setup-ask">${at === 'how' ? tr`How a campaign works` : SETUP_STEPS[i]![2]}</p>
     <div class="setup-body">${body}</div>
-    <div class="setup-foot">${i > 0 ? `<button class="quiet" data-go="-1">${tr`Back`}</button>` : at === 'how' ? '' : `<button class="quiet" data-to="how">${tr`How it works`}</button>`}<button class="${last ? 'big-btn' : 'quiet'}" id="go">${go}</button>${last ? '' : `<button class="big-btn" data-go="1">${at === 'how' ? tr`Choose` : tr`Next`}</button>`}</div></div>`;
+    <div class="setup-foot">${i > 0 ? `<button class="quiet" data-go="-1">${tr`Back`}</button>` : at === 'how' ? '' : `<button class="quiet" data-to="how">${tr`How it works`}</button>`}<button class="${last ? 'big-btn' : 'quiet'}" id="go">${go}</button>${last ? '' : `<button class="big-btn" data-go="1">${at === 'how' ? tr`Choose` : tr`Next‹button›`}</button>`}</div></div>`;
 }

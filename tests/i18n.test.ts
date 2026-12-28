@@ -5,7 +5,7 @@ import { BOOSTERS, CURIOS, EYES, PAIRS } from '../src/core/items';
 import { PRESETS, rulesKept, rulesSaid } from '../src/core/difficulty';
 import { fill, pickLang } from '../src/i18n';
 import pt from '../src/i18n/pt';
-import { pageWords, phrases, tracks } from './phrases';
+import { pageWords, phrases, tracks, unmarked } from './phrases';
 
 const said = phrases(), keys = new Set([...said.map((p) => p.key), ...pageWords(), ...tracks()]);
 const all = (s: string, re: RegExp) => (s.match(re) ?? []).sort().join(' ');
@@ -15,6 +15,10 @@ describe('Portuguese', () => {
     expect(said.length).toBeGreaterThan(2000);
     const missing = [...said.filter((p) => pt[p.key] === undefined).map((p) => `${p.file}:${p.line} ${p.key}`), ...[...pageWords(), ...tracks()].filter((k) => pt[k] === undefined)];
     expect(missing).toEqual([]);
+  });
+
+  it('misses no words written straight into the page', () => {
+    expect(unmarked()).toEqual([]);
   });
 
   it('has nothing left over from phrases that are gone', () => {

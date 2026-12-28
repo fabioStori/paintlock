@@ -247,7 +247,7 @@ export function packHtml(p: Pack, owned: readonly string[], progress: Progress, 
 export const whichText = (c: Campaign): string => [c.collection === 'all' ? '' : collection(c.collection).name, c.step !== null ? stepName(c.step) : difficultyOf(c.rules).name].filter(Boolean).map(esc).join(' · ');
 
 /** A prize in a word or two, for the Infrared Camera's choice. */
-const prizeShort = (r: Reward): string => (r.kind === 'coins' ? note('coin', `$${r.coins}`) : r.kind === 'booster' ? named(r.id) : r.kind === 'reroll' ? note('ticket', tr`New shelves`) : r.ids.map((id) => named(id)).join(' or '));
+const prizeShort = (r: Reward): string => (r.kind === 'coins' ? note('coin', `$${r.coins}`) : r.kind === 'booster' ? named(r.id) : r.kind === 'reroll' ? note('ticket', tr`New shelves`) : r.ids.map((id) => named(id)).join(tr` or `));
 const samePrize = (a: Reward, b: Reward): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** The prize a canvas gives, with the one chosen for it if any. */
 export const prizeOf = (x: Canvas, pick?: number): Reward => (pick === undefined ? x.reward : x.prizes?.[pick] ?? x.reward);

@@ -30,6 +30,7 @@
 .setup-pick { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 5px; background: var(--paper); color: var(--ink); border-radius: var(--radius); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent), 0 2px 0 #0003; line-height: 1.1; }
 .setup-pick img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 4px; }
 .setup-pick b { font-size: calc(12.5px * var(--ts, 1)); font-weight: 600; text-align: center; max-width: 100%; }
+html[lang="pt-BR"] .setup-pick b { font-size: min(calc(12.5px * var(--ts, 1)), 14.6px); } /* "Impressionismo" is one long word */
 .setup-pick .tile { --size: 48px; }
 .painters .setup-pick .tile { --size: 76px; }
 .setup-pick .seal-mark, .setup-pick .setup-mark { width: 48px; height: 48px; flex: 0 1 auto; min-height: 0; }
@@ -84,8 +85,8 @@ body.big-text:not(.phone, .short) #card .setup :is(p.rules, .setup-tell p, .kit)
 body.phone #card:has(> .setup) { height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-height: none; padding: 8px 12px 12px; }
 body.phone .setup { gap: 8px; }
 body.phone #card .setup > header h2 { font-size: calc(23px * var(--ts, 1)); }
-body.phone .setup-steps { gap: 4px; }
-body.phone .setup-steps button { min-height: 44px; padding: 3px 1px; justify-content: center; text-align: center; }
+body.phone .setup-steps { gap: 4px; grid-template-columns: repeat(4, auto); } /* each as wide as its word asks */
+body.phone .setup-steps button { min-height: 44px; padding: 3px 4px; justify-content: center; text-align: center; }
 body.phone .setup-steps :is(i, small) { display: none; }
 body.phone .setup-steps b { font-size: min(calc(13.5px * var(--ts, 1)), 4.05vw); }
 body.phone .setup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content minmax(0, 1fr); gap: 8px; }
@@ -184,6 +185,12 @@ body.phone #card .news-sub p { flex-basis: 100%; }
 #card .row:has(> .lesson-nav) { flex-wrap: nowrap; align-items: center; }
 .lesson-nav > span { min-width: 4.5em; font-weight: 600; text-align: center; }
 .lesson-nav button { min-height: 44px; }
+/* on a phone, both words and the count between them share one line at any text size */
+body.phone #card .row:has(> .lesson-nav) { gap: 6px; }
+body.phone .lesson-nav { gap: 4px; }
+body.phone .lesson-nav > span { min-width: 0; white-space: nowrap; }
+body.phone #card .lesson-nav button { padding-inline: 8px; font-size: min(calc(16px * var(--ts, 1)), 4.6vw); }
+body.phone #card .row:has(> .lesson-nav) .big-btn { padding-inline: 16px; font-size: min(calc(22px * var(--ts, 1)), 5.6vw); }
 body.short #card .lesson-pages .lesson ol { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
 body.short #card .lesson-pages .lesson ol:has(> li:only-child) { grid-template-columns: minmax(0, 640px); justify-content: center; }
 body.short #card .lesson-pages .lesson li:only-child { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; align-items: center; }

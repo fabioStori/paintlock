@@ -67,7 +67,7 @@ function edgePath(f: Family, sign: number): Path {
 /** How the edges are cut. The rules are the same for all. */
 export type CutStyle = 'classic' | 'round' | 'dovetail' | 'wave' | 'point' | 'key';
 export const CUTS: CutStyle[] = ['classic', 'round', 'dovetail', 'wave', 'point', 'key'];
-export const CUT_NAMES: Record<CutStyle, string> = { classic: tr`Classic`, round: tr`Round‹cut›`, dovetail: tr`Dovetail`, wave: tr`Waves`, point: tr`Points`, key: 'Keys' };
+export const CUT_NAMES: Record<CutStyle, string> = { classic: tr`Classic`, round: tr`Round‹cut›`, dovetail: tr`Dovetail`, wave: tr`Waves`, point: tr`Points`, key: tr`Keys‹cut›` };
 
 /** Straight lines as a cubic path. */
 const lines = (pts: readonly Pt[]): Path => pts.flatMap((p, i): Path => {

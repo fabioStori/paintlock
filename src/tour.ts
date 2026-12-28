@@ -44,7 +44,7 @@ export function tour(stops: readonly Stop[], done?: () => void): () => void {
     target?.scrollIntoView({ block: 'center' });
     tip.querySelector('p')!.innerHTML = s.html;
     tip.querySelector('.dots')!.innerHTML = shown.map((_, k) => `<i class="${k < i ? 'past' : k === i ? 'now' : ''}"></i>`).join('');
-    next.textContent = i === shown.length - 1 ? tr`Got it` : tr`Next`;
+    next.textContent = i === shown.length - 1 ? tr`Got it` : tr`Next‹button›`;
     place();
     root.classList.remove('on');
     void root.offsetWidth;

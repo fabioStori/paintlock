@@ -27,7 +27,7 @@ function open(d: HTMLDetailsElement): void {
     box.append(...[...d.children].filter((c) => c.tagName !== 'SUMMARY'));
     const nav = document.createElement('div');
     nav.className = 'pager';
-    nav.innerHTML = `<button type="button" class="quiet" data-go="-1">${tr`Previous`}</button><span aria-live="polite"></span><button type="button" class="quiet" data-go="1">${tr`Next`}</button><button type="button" class="big-btn" data-go="0">${tr`Close`}</button>`;
+    nav.innerHTML = `<button type="button" class="quiet" data-go="-1">${tr`Previous`}</button><span aria-live="polite"></span><button type="button" class="quiet" data-go="1">${tr`Next‹button›`}</button><button type="button" class="big-btn" data-go="0">${tr`Close`}</button>`;
     box.append(nav); sheet.append(box); d.append(sheet);
     sheet.addEventListener('click', (e) => {
       if (e.target === sheet) { d.open = false; return; }

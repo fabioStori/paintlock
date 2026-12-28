@@ -1,4 +1,5 @@
 // Every tool, supply and counter service as a small drawing, on a tile coloured by its kind.
+import { tr } from './i18n';
 import { BOOSTERS, TRIAL_SUPPLIES, curio, booster, fill, shelfOf, type ShelfId } from './core/items';
 
 const R = '#ff5a4f', O = '#ff9a2e', Y = '#ffd23f', G = '#2fc878', B = '#3f8cff', V = '#9a63ff', P = '#ff7db8', W = '#fff8e6', K = '#2b1840', T = '#c98a4b', S = '#8fd8ff', M = '#c7cede';
@@ -114,7 +115,7 @@ export function tile(id: string, level = 1, badge = true): string {
   return `<span class="tile kind-${shelfOf(id)}${grade}">${art(id)}${text ? `<i class="badge">${text}</i>` : ''}</span>`;
 }
 /** Three dots, filled up to the level. */
-export const pips = (level: number): string => `<span class="pips" role="img" aria-label="Level ${level} of 3">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span>`;
+export const pips = (level: number): string => `<span class="pips" role="img" aria-label="${tr`Level ${level} of 3`}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span>`;
 
 /** The ways to play beside the campaign, drawn as on the menu: line drawings in the colour of the words. */
 export const WAY_ICONS = {

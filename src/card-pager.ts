@@ -21,7 +21,7 @@ export function pageLessons(card: HTMLElement, main: HTMLButtonElement): void {
     const back = nav.querySelector<HTMLButtonElement>('[data-page="-1"]')!;
     back.disabled = at === 0;
     back.style.visibility = at === 0 ? 'hidden' : '';
-    main.textContent = at < pages.length - 1 ? tr`Next` : last;
+    main.textContent = at < pages.length - 1 ? tr`Next‹button›` : last;
   };
   nav.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-page]'); if (b) show(at + Number(b.dataset.page)); });
   // call it once the main button has its handler: only the last page lets the press through to it

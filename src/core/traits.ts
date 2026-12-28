@@ -60,7 +60,7 @@ export const SEALS: Readonly<Record<string, Trait>> = {
   red: sealed('red', tr`A Stroke comes one placement sooner, but a mistake costs a second more`, { strokeEvery: -1, mistakeTime: 1 }),
 };
 /** The letters on a seal: one for most, two where one would be shared. */
-export const SEAL_LETTERS: Readonly<Record<string, string>> = { vangogh: 'VG', monet: 'M', cezanne: 'C', degas: 'D', hokusai: 'H', japan: 'J', modern: 'I', masters: 'O', america: 'A', water: 'W', people: 'P', blue: 'B', gold: tr`Go`, green: tr`Gr`, red: 'R' };/** A collection's seal, if it has one. */
+export const SEAL_LETTERS: Readonly<Record<string, string>> = { vangogh: 'VG', monet: 'M', cezanne: 'C', degas: 'D', hokusai: 'H', japan: 'J', modern: 'I', masters: tr`O‹seal›`, america: tr`A‹seal›`, water: tr`W‹seal›`, people: tr`P‹seal›`, blue: tr`B‹seal›`, gold: tr`Go‹seal›`, green: tr`Gr‹seal›`, red: tr`R‹seal›` };/** A collection's seal, if it has one. */
 export const sealOf = (collection: string | null | undefined): Trait | null => (collection && SEALS[collection]) || null;
 
 /** The way a collection plays; none for the whole gallery or anything unknown. */

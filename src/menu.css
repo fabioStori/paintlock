@@ -42,11 +42,13 @@
 #menu .home-way { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px; text-align: left; background: var(--paper, #f6f2e8); color: var(--ink, #1f2c4f); border-radius: var(--radius, 12px); box-shadow: 0 2px 0 #0002, 0 6px 16px #0b173a33; line-height: 1.1; }
 /* the largest text on the narrowest phone: the names a little smaller than asked, so each stays whole on its button */
 .home-way b { display: block; font-weight: 600; font-size: min(calc(18px * var(--ts, 1)), 5.4vw); }
-@media (max-width: 640px) { html[lang="pt-BR"] .home-way b { font-size: min(calc(18px * var(--ts, 1)), 4.8vw); } }
+@media (max-width: 640px) { html[lang="pt-BR"] .home-way b { font-size: min(calc(18px * var(--ts, 1)), 4.4vw); } }
+@media (max-height: 519px) and (min-width: 560px) { html[lang="pt-BR"] .home-way b { font-size: min(calc(18px * var(--ts, 1)), 2.3vw); } }
 .home-way small { display: block; margin-top: 2px; font-weight: 400; font-size: calc(14px * var(--ts, 1)); opacity: .9; }
 #menu .home-visit { grid-area: visit; min-height: 56px; }
-/* four in a row, or two and two when the words are too large for four */
-.home-more { grid-area: more; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.4em), 1fr)); gap: 8px; font-size: calc(15px * var(--ts, 1)); }
+/* four in a row, or two and two when the words are too large for four (v0.121: never three and one) */
+.home-more { grid-area: more; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font-size: calc(15px * var(--ts, 1)); }
+@media (max-width: 640px) { body.big-text .home-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #menu .home-more button { min-height: 44px; padding: 6px 4px; background: var(--glass, #f6f2e8eb); color: var(--glass-text, #1f2c4f); box-shadow: none; font-size: 1em; white-space: nowrap; }
 #menu .menu-home button:hover { filter: brightness(1.04); }
 @media (min-width: 900px) and (min-height: 520px) {
@@ -76,7 +78,7 @@
 /* a short phone (or large text): the same menu, compact; the names stay, the second lines go */
 @media (max-height: 700px) and (max-width: 640px) {
   .menu-home { gap: 8px; }
-  .home-title { font-size: calc(30px * var(--ts, 1)); }
+  .home-title { font-size: min(calc(30px * var(--ts, 1)), 9.8vw); }
   .home-foot h2, .home-way small, .home-sub, .home-kicker { display: none; }
   #menu .home-visit { min-height: 48px; }
   .home-foot { gap: 8px; padding: 10px 12px 12px; }

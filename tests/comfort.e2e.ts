@@ -56,6 +56,7 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
     await page.waitForFunction(() => '__game' in window);
     await page.click('#campaign');
     await look('route');
+    for (const step of await page.locator('#card [data-to]:visible').evaluateAll((bs) => [...new Set(bs.map((b) => (b as HTMLElement).dataset.to!))])) { await page.click(`#card [data-to="${step}"]`); await look(`route-${step}`); }
     await page.click('#go', { timeout: 5000 });
     await page.waitForSelector('[data-door="1"]', { timeout: 5000 });
     await look('doors');
@@ -82,6 +83,23 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
     expect(found).toEqual([]);
     expect(errors).toEqual([]);
   });
+});
+
+// a lesson card holds Previous, a count and the main button on one line: the longer words of Portuguese once ran off it (v0.121)
+for (const [w, h] of [[360, 640], [800, 412]] as const) test(`lessons at the largest text fit their card at ${w}x${h}`, async ({ browser }) => {
+  const page = await (await browser.newContext({ ...test.info().project.use, viewport: { width: w, height: h }, hasTouch: true, isMobile: true })).newPage(), found: string[] = [];
+  await open(page, '?seed=20&painting=7&auto=campaign', '{"lessons":true,"text":1.3}');
+  await page.click('[data-door="0"]');
+  await page.waitForSelector('.lesson-nav');
+  for (let i = 0, n = 9; i < n; i++) {
+    await settled(page);
+    n = await page.locator('.lesson-pages > .lesson').count();
+    for (const c of [...await cut(page), ...await english(page)]) found.push(`lesson ${i + 1}: ${c}`);
+    if (i < n - 1) await page.locator('#card .row:has(> .lesson-nav) .big-btn').click();
+  }
+  await shot(page, `t-lesson-${w}`);
+  expect(found).toEqual([]);
+  await page.context().close();
 });
 
 test('colour marks: the Eyes’ places carry their signs, fakes are striped, and the second player’s side is dashed', async ({ page }) => {

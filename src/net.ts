@@ -65,7 +65,7 @@ export function tabJoin(code: string): Promise<Link> {
   return new Promise((resolve, reject) => {
     const ch = new BroadcastChannel(PREFIX + code);
     let port: Port | null = null;
-    const wait = setTimeout(() => { ch.close(); reject(new Error('No game with that code')); }, 4000);
+    const wait = setTimeout(() => { ch.close(); reject(new Error(tr`No game with that code. Check the letters, or ask for a new code`)); }, 4000);
     ch.onmessage = (e: MessageEvent<Note>) => {
       const n = e.data;
       if (n.from !== 'host') return;
@@ -118,7 +118,7 @@ export function joiner(deliver: (m: unknown) => void): (m: unknown) => void {
     }
   };
 }
-const said = (e: unknown) => new Error(ERRORS[(e as { type?: string }).type ?? ''] ?? 'The connection failed');
+const said = (e: unknown) => new Error(ERRORS[(e as { type?: string }).type ?? ''] ?? tr`The connection failed`);
 
 /** Opens a room; tries new codes while a code is taken. */
 export async function netHost(onGuest: (link: Link) => void, tries = 4): Promise<Room> {

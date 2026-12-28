@@ -3,6 +3,18 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.120', date: '27 December 2026', title: 'Every look can be read',
+    notes: [
+      'In the Van Gogh look, the menu, the lines under each canvas, the prizes and the settings’ buttons had words almost the colour of what is behind them. They now stand out, and a switch that is off no longer looks on.',
+      'Small words are stronger in every look: labels, notes, a boss’s rule beside the table, the numbers on a campaign’s route, and the names of tools you have not kept yet.',
+      'At the table, the painting’s name and its music can be read in the Cézanne, Vermeer and Hokusai looks.',
+      'On a phone, the painting you tap to see large lies on paper again, with the table dimmed behind it. Its name was lost on the painting below.',
+      'The main buttons of the Hokusai and Seurat looks are a deeper red and a deeper orange, so their words stand out.',
+      'The guide is the same cream book in every look, with its own colours. Prices in it were yellow on cream in the Van Gogh look.',
+      'The game’s name on the menu stands out more from the painting behind it.',
+    ],
+  },
+  {
     version: 'v0.119', date: '27 December 2026', title: 'A tutorial set out by hand',
     notes: [
       'The tutorial’s second painting no longer flashes through several others as it starts. Each of its three paintings is now set out by hand, with the same pieces for everyone, and none is swapped before you finish it or reach its goal. Place a piece a step needed and others come out of the box instead.',

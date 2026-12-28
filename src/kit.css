@@ -6,17 +6,25 @@
 body {
   --kit-shadow: 0 1px 0 #fff8 inset, 0 8px 24px #0b173a55;
   --kit-radius: 14px;
-  --soft: color-mix(in srgb, var(--ink) 62%, var(--paper));
+  --soft: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  /* paper laid on the painting or on a card: pills, the doors' lines, small buttons. Its words are the look's ink, so a dark look needs a dark one */
+  --raised: #fffaf0; --raised-line: #d9cfba;
+  /* words straight on the table's painting, which is dimmed in every look: pale, also where the look's own words are dark */
+  --over: #f6f0e2;
   --kit-line: color-mix(in srgb, var(--ink) 14%, transparent);
   --gilt: linear-gradient(135deg, #f0d48a, #c99a3e 45%, #a9792a 55%, #d9b562);
 }
 /* The default look takes the kit's own type: Jost for words, Fraunces for names and numbers. */
 body[data-look="monet"] {
   --font: Jost, 'Segoe UI', system-ui, sans-serif; --display: Fraunces, Georgia, serif; --display-weight: 700;
-  --soft: #5b6680; --pie: #5f8f5a; --track: #e2d9c4; --quiet: #fffaf0; --quiet-text: #1f2c4f; --btn: #fffaf0; --btn-text: #1f2c4f;
+  --soft: #535e78; --pie: #5f8f5a; --track: #e2d9c4; --quiet: #fffaf0; --quiet-text: #1f2c4f; --btn: #fffaf0; --btn-text: #1f2c4f;
   --inset: #efe8d8; --veil: #0b1430b0; --panel: #f6f2e8;
 }
-body { font-weight: 500; }
+body[data-look="vangogh"] { --raised: #1d3a86; --raised-line: #f5d54766; }
+[data-look="vangogh"] #card:not(:has(> .choose, .result-art), .loading) { outline: 1.5px solid var(--raised-line); } /* dark on dark, a card needs an edge */
+body { font-weight: 500; font-synthesis-weight: none; } /* a hand-lettered face has one weight: thickened by the browser, $4 looked crossed out */
+/* the ring round what the keys have chosen: dark on the light looks' cards, pale only on dark grounds */
+:is([data-look="monet"], [data-look="seurat"], [data-look="vermeer"]) :is(#card:not(:has(> .choose)), #coach, #tour .tip) { --focus: var(--accent); }
 :is(#card h1, #card h2, #guide h2, #banner, .word) { font-family: var(--display, var(--font)); }
 
 /* ---- the backdrop: the look's painting, out of focus and dimmed, a vignette at the edges */
@@ -51,15 +59,17 @@ body { font-weight: 500; }
 
 /* ---- the reference: only the painting, in a slim gilt frame, its name quietly under it */
 #reference { background: none; box-shadow: none !important; padding: 0; gap: 5px; color: var(--on-ground); border-radius: 0; }
+/* Hokusai's sky is pale sand even when dimmed: the painting's name and its music get the look's ink behind them */
+body:not(.phone)[data-look="hokusai"] #reference { background: #14233f; padding-bottom: 5px; }
 #lid { border: 5px solid #c99a3e; border-image: var(--gilt) 1; box-shadow: 0 0 0 1px #5e4a1e, 0 10px 24px #0008; }
-#lid-title { font-size: calc(12.5px * var(--ts, 1)); font-weight: 500; color: var(--on-ground); opacity: .85; text-shadow: 0 1px 3px #0009; }
-#track { color: var(--on-ground); text-shadow: 0 1px 3px #0009; }
+#lid-title { font-size: calc(12.5px * var(--ts, 1)); font-weight: 500; color: var(--over); opacity: 1; text-shadow: 0 1px 3px #0009; }
+#track { color: var(--over); opacity: .9; text-shadow: 0 1px 3px #0009; }
 
 /* ---- the round's name */
 #plate { padding: 7px 12px 8px; background: var(--paper); color: var(--ink); }
 #plate #round-name { font-family: var(--display, var(--font)); font-weight: 700; font-size: calc(18px * var(--ts, 1)); }
 #plate small { font-family: var(--font); font-weight: 500; font-size: calc(13px * var(--ts, 1)); color: var(--soft); }
-#hud.boss #plate small { color: inherit; opacity: .85; }
+#hud.boss #plate small { color: inherit; }
 
 /* ---- the palette: its label, then the two swatches */
 #ticket { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 14px 12px; text-align: left; }
@@ -112,7 +122,7 @@ body { font-weight: 500; }
 .chip .tip { border-radius: 12px; font-family: var(--font); font-weight: 500; box-shadow: 0 8px 22px #0006; }
 /* A Master copy (v0.111): supplies held wait for the next painting. */
 #boosters .chip.shut .icon, #boosters .chip.shut .name { opacity: .4; filter: grayscale(1); }
-:is(#curios, #boosters)::before { color: var(--on-ground); opacity: .8; text-shadow: 0 1px 4px #000a; font-size: calc(11px * var(--ts, 1)); }
+:is(#curios, #boosters)::before { color: var(--over); opacity: 1; text-shadow: 0 1px 4px #000a; font-size: calc(11px * var(--ts, 1)); }
 
 /* ---- words over the table: the display serif, a soft edge rather than a thick outline */
 .word { -webkit-text-stroke-width: 4px; text-shadow: 0 4px 14px #0007; }
@@ -161,14 +171,14 @@ button { font-family: var(--font); font-weight: 600; }
 .camp-head .route { margin: 0; justify-content: center; gap: 5px; }
 .camp-head .route li { width: 26px; height: 26px; font-size: calc(12px * var(--ts, 1)); }
 .camp-head .route li.now { scale: 1.12; margin: 0 3px; }
-.camp-head .coins { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px 6px 8px; border-radius: 99px; background: #fffaf0; box-shadow: inset 0 0 0 1px #d9cfba; color: var(--ink); white-space: nowrap; font-size: calc(15px * var(--ts, 1)); }
+.camp-head .coins { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px 6px 8px; border-radius: 99px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--raised-line); color: var(--ink); white-space: nowrap; font-size: calc(15px * var(--ts, 1)); }
 .camp-head .coins::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #ffe9a8, #e0b04a 55%, #a9792a); box-shadow: inset 0 0 0 1.5px #a9792a; }
 .camp-head .coins b { font-family: var(--display, var(--font)); }
 #card .camp-head :is(.act, .villain, .rules) { grid-column: 1 / -1; margin: 0; max-width: none; text-align: left; text-wrap: pretty; }
 #card .camp-head .act { font-size: calc(13px * var(--ts, 1)); color: var(--soft); opacity: 1; }
 #card .camp-head .villain { display: flex; gap: 12px; align-items: center; padding: 8px 14px; background: color-mix(in srgb, var(--alarm) 10%, var(--paper)); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alarm) 35%, transparent); font-size: calc(14px * var(--ts, 1)); }
 #card .camp-head .villain::before { content: '♛'; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #ffe9d6; font-size: 15px; background: radial-gradient(circle at 38% 34%, #d36a6a, #9c2b2b 55%, #6a1616); box-shadow: 0 2px 3px #0005, inset 0 0 0 2px #b8403f; }
-#card .camp-head .villain b { color: var(--alarm); }
+#card .camp-head .villain b { color: var(--red); }
 #card .camp-head .rules { font-size: calc(14px * var(--ts, 1)); color: var(--ink); }
 .choose .doors { flex: 1; margin: 0; gap: clamp(20px, 5vw, 70px); align-items: stretch; }
 .choose .door, .choose .door-col { width: min(470px, 44%); }
@@ -184,10 +194,10 @@ button { font-family: var(--font); font-weight: 600; }
 .choose .door img.seen { object-fit: cover; border: 6px solid #c99a3e; border-image: var(--gilt) 1; outline: 1px solid #5e4a1e; border-radius: 0; box-shadow: 0 12px 30px #0009; }
 .choose .door:is(:hover, :focus-visible) > :is(.covered, img) { transform: none; box-shadow: 0 0 0 3px #f0d27a, 0 0 26px #ffd56a88, 0 12px 30px #0009; }
 .choose .door > b { flex: 0 0 100%; font-family: var(--display, var(--font)); font-size: calc(26px * var(--ts, 1)); line-height: 1.1; color: #fff7ec; text-shadow: 0 2px 8px #0009; }
-.choose .door > :is(span, small, .prize) { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 5px; border-radius: 99px; background: #fffaf0; color: var(--ink); box-shadow: inset 0 0 0 1px #d9cfba, 0 2px 6px #0004; font-size: calc(14px * var(--ts, 1)); font-weight: 500; opacity: 1; }
-.choose .door > small { background: #fffaf0d0; color: var(--soft); }
+.choose .door > :is(span, small, .prize) { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 5px; border-radius: 99px; background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--raised-line), 0 2px 6px #0004; font-size: calc(14px * var(--ts, 1)); font-weight: 500; opacity: 1; }
+.choose .door > small { background: color-mix(in srgb, var(--raised) 88%, transparent); color: var(--soft); }
 .choose .door .goal { font-weight: 600; }
-.choose .door .goal::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0 30%, #fffaf0 34% 52%, var(--accent) 56%); flex: none; }
+.choose .door .goal::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0 30%, var(--raised) 34% 52%, var(--accent) 56%); flex: none; }
 .choose .door .prize { flex-direction: row; margin: 0; padding-top: 4px; }
 .choose .door .prize small { font-size: calc(12px * var(--ts, 1)); color: var(--soft); opacity: 1; }
 /* the prize flows as words, its tools inline: a flex row squeezed each run of words into a narrow column (v0.111) */
@@ -196,8 +206,8 @@ button { font-family: var(--font); font-weight: 600; }
 .choose .door .odd { flex: 0 0 100%; color: #f0d27a; text-shadow: 0 1px 4px #0009; }
 .choose .door.special { outline: 0; }
 .choose .door.special > :is(.covered, img) { box-shadow: 0 0 0 3px var(--accent), 0 12px 30px #0009; }
-.choose .door .none { color: var(--alarm); }
-.choose .prize-pick { background: #fffaf0; color: var(--ink); box-shadow: inset 0 0 0 1px #d9cfba, 0 2px 6px #0004; font-weight: 600; }
+.choose .door .none { color: var(--red); }
+.choose .prize-pick { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--raised-line), 0 2px 6px #0004; font-weight: 600; }
 .choose .prize-pick[aria-pressed="true"] { background: var(--go); color: var(--go-text); outline: 0; box-shadow: 0 0 0 3px #f0d27a, 0 2px 6px #0004; }
 #card .choose .foot-row { position: static; margin: 0; background: none; box-shadow: none; padding: 0; display: flex; gap: 10px; justify-content: flex-start; margin: 0; }
 .choose .foot-row .quiet { padding: 8px 18px 9px; font-size: calc(15px * var(--ts, 1)); }
@@ -235,9 +245,9 @@ body:not(.phone) #overlay:not(.solid):has(#card > .choose) { -webkit-backdrop-fi
 .result .result-art .label { margin: 14px auto 0; max-width: min(54ch, 100%); font-size: calc(13.5px * var(--ts, 1)); }
 #card .result-art > p { color: #f6f2e8; text-shadow: 0 1px 3px #0009; }
 .result-card { background: var(--paper); color: var(--ink); border-radius: 16px; box-shadow: 0 1px 0 #fff8 inset, 0 16px 36px #08120d99; padding: 20px 24px 20px; }
-.result-card .kit-label.won { color: #3f7a45; }
+#card .result-card .kit-label.won { color: var(--green); }
 .result-card .kit-label.won::before { content: '✓ '; }
-.result-card .kit-label.missed { color: var(--alarm); }
+#card .result-card .kit-label.missed { color: var(--red); }
 #card .result-card h2 { font-size: calc(22px * var(--ts, 1)); margin: 6px 0 0; }
 .result-card .big-score { display: block; margin: 2px 0 2px; font-family: var(--display, var(--font)); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-size: calc(52px * var(--ts, 1)); line-height: 1.05; color: var(--accent); }
 #card .result-card p { margin: 6px auto; font-size: calc(14px * var(--ts, 1)); }
@@ -247,7 +257,7 @@ body:not(.phone) #overlay:not(.solid):has(#card > .choose) { -webkit-backdrop-fi
 .score-ends { display: flex; justify-content: space-between; margin: 0 4px 12px; font-size: calc(13px * var(--ts, 1)); color: var(--soft); }
 .result-tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 0 0 6px; }
 .result-tags .named .tile { --size: 20px; margin-right: 3px; }
-.result-tags > span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 4px 6px; border-radius: 99px; background: #fffaf0; color: var(--ink); box-shadow: inset 0 0 0 1px #d9cfba; font-size: calc(13px * var(--ts, 1)); font-weight: 500; text-align: left; }
+.result-tags > span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 4px 6px; border-radius: 99px; background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--raised-line); font-size: calc(13px * var(--ts, 1)); font-weight: 500; text-align: left; }
 .result-tags > span:first-child:not(.hung-tag) { font-family: var(--display, var(--font)); font-weight: 700; }
 .result-tags .hung-tag::before { content: ''; flex: none; width: 9px; height: 7px; border: 3px solid #c99a3e; border-image: var(--gilt) 1; background: #8fb3c9; }
 .result-card .route { margin: 10px 0 6px; }
@@ -274,7 +284,7 @@ body:not(.phone) #overlay:not(.solid):has(#card > .choose) { -webkit-backdrop-fi
 #settings-panel { border: 0; border-radius: 16px; box-shadow: 0 1px 0 #fff8 inset, 0 16px 40px #050a1c88; font-family: var(--font); font-weight: 500; }
 #settings-panel h3 { font-family: var(--display, var(--font)); }
 .settings { font-weight: 500; }
-.sizes b { border: 0; border-radius: var(--radius); background: #fffaf0; box-shadow: inset 0 0 0 1px #d9cfba; color: var(--ink); font-weight: 600; }
+.sizes b { border: 0; border-radius: var(--radius); background: var(--raised); box-shadow: inset 0 0 0 1px var(--raised-line); color: var(--ink); font-weight: 600; }
 .sizes input:checked + b { background: var(--ink); color: var(--paper); box-shadow: none; }
 .check input, .slider input { accent-color: #5f8f5a; }
 

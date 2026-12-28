@@ -13,7 +13,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #glow { opacity: max(.004, var(--heat, 0)); transition: opacity .5s; }
 #stage { pointer-events: auto; }
 #stage canvas { display: block; touch-action: none; }
-label { display: block; font-size: calc(12px * var(--ts, 1)); opacity: .8; }
+label { display: block; font-size: calc(12px * var(--ts, 1)); opacity: .9; }
 small { font-weight: 400; font-size: calc(13px * var(--ts, 1)); }
 
 button { font: inherit; color: var(--btn-text); background: var(--btn); border: var(--line, 0); border-radius: var(--radius); padding: 9px 16px; cursor: pointer; box-shadow: var(--edge); transition: transform .06s, filter .1s; }
@@ -21,7 +21,7 @@ button { font: inherit; color: var(--btn-text); background: var(--btn); border: 
 button:active { transform: translateY(3px); box-shadow: none; }
 button:disabled { filter: grayscale(.8) brightness(.75); cursor: not-allowed; transform: none; }
 button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
-kbd { font: inherit; font-size: calc(12px * var(--ts, 1)); background: #0003; border-radius: 4px; padding: 1px 6px; }
+kbd { font: inherit; font-size: calc(12px * var(--ts, 1)); background: #00000016; border-radius: 4px; padding: 1px 6px; }
 .meter { height: 9px; border-radius: 5px; background: var(--track); }
 .meter i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--fill); transform-origin: left; transform: scaleX(.004); }
 .meter.hot { height: 7px; }
@@ -194,7 +194,7 @@ dl.plain { display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px;
 dl.plain dt { font-weight: 700; color: var(--head); }
 dl.plain dd { margin: 0; }
 .route { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; margin: 8px 0; padding: 0; }
-.route li { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--text); font-size: calc(14px * var(--ts, 1)); line-height: 1; opacity: .55; }
+.route li { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--text); font-size: calc(14px * var(--ts, 1)); line-height: 1; opacity: .8; }
 .route li.boss { border-radius: 7px; border-color: var(--head); color: var(--head); }
 .route li:is(.met, .gold, .missed, .now) { opacity: 1; }
 .route li.met { background: var(--inset); color: var(--text); }
@@ -222,8 +222,12 @@ dl.plain dd { margin: 0; }
 .menu .extras button:hover { background: var(--inset); }
 .form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 8px 0; text-align: left; }
 .form label { opacity: 1; font-size: calc(13px * var(--ts, 1)); min-width: 0; }
-.form label small { opacity: .75; }
+.form label small { opacity: .9; }
 .form :is(select, input) { display: block; width: 100%; min-width: 0; font: inherit; font-size: calc(14px * var(--ts, 1)); font-weight: 400; color: var(--text); background: var(--inset); border: 2px solid #8889; border-radius: 6px; padding: 6px 8px; height: calc(35px * var(--ts, 1)); user-select: text; }
+/* Safari draws a drop-down its own way, pale whatever its colour is set to: pale words on it were lost in the dark look. Ours, with its own arrow (v0.120) */
+.form select { -webkit-appearance: none; appearance: none; padding-right: 26px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, #0000 50%, currentColor 50%), linear-gradient(-45deg, #0000 50%, currentColor 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.form ::placeholder { color: var(--soft); opacity: 1; }
 .form :is(option, optgroup) { background: var(--panel); color: var(--text); }
 .form :is(select, input):focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 fieldset.form { border: 0; padding: 0; min-width: 0; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -259,7 +263,7 @@ fieldset.form legend { font-size: calc(13px * var(--ts, 1)); padding: 0; margin-
 .door span, .door small { font-weight: 400; }
 .door .goal { font-weight: 700; font-size: calc(18px * var(--ts, 1)); }
 .door .prize { margin-top: auto; padding-top: 4px; font-weight: 700; display: flex; flex-direction: column; gap: 2px; }
-.door .prize small { font-weight: 400; opacity: .75; }
+.door .prize small { font-weight: 400; opacity: .9; }
 .door .none { color: var(--alarm); font-weight: 700; }
 .hung { margin: 8px auto; width: fit-content; max-width: 100%; }
 .hung img { display: block; margin: 0 auto; border: 8px solid #d9a02b; outline: 2px solid #7a5410; box-shadow: 0 4px 10px #0007; max-width: 100%; max-height: min(230px, 28vh); }
@@ -279,7 +283,7 @@ fieldset.form legend { font-size: calc(13px * var(--ts, 1)); padding: 0; margin-
 .patch.now { outline: 3px solid var(--accent); outline-offset: -3px; }
 .patch h3 { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .patch h3 b { color: var(--head); }
-.patch h3 small { margin-left: auto; font-size: calc(13px * var(--ts, 1)); font-weight: 400; opacity: .75; }
+.patch h3 small { margin-left: auto; font-size: calc(13px * var(--ts, 1)); font-weight: 400; opacity: .9; }
 .patch ul { margin: 0; padding-left: 20px; }
 .patch li { margin: 3px 0; font-weight: 400; }
 body.title :is(#hud, #curios, #boosters, #plaque) { visibility: hidden; }
@@ -341,8 +345,8 @@ body.big-text #chain { padding: 6px 12px 7px; }
 #coach-dots i.past { background: currentColor; }
 #coach-dots i.now { background: var(--hint); opacity: 1; scale: 1.3; }
 #coach .do { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
-#coach-next { font-size: calc(14px * var(--ts, 1)); padding: 5px 12px; opacity: .85; } /* help, never needed: playing does the same */
-#skip { all: unset; cursor: pointer; font-size: calc(12px * var(--ts, 1)); text-decoration: underline; opacity: .8; }
+#coach-next { font-size: calc(14px * var(--ts, 1)); padding: 5px 12px; } /* help, never needed: playing does the same */
+#skip { all: unset; cursor: pointer; font-size: calc(12px * var(--ts, 1)); text-decoration: underline; opacity: .9; }
 #skip:hover { opacity: 1; }
 #skip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 #coach.yes { animation: fire .4s; }
@@ -354,7 +358,7 @@ body.coached:not([data-part="3"]) :is(#curios, #boosters) { visibility: hidden; 
 #guide .try { display: none; margin: 6px 6px 0 0; font-size: calc(13px * var(--ts, 1)); padding: 5px 12px; }
 #guide.can-try .try { display: inline-block; }
 body[data-step="supply"] #boosters .chip { outline: 3px solid var(--hint); outline-offset: 2px; }
-#coach-part { display: block; font-size: calc(12px * var(--ts, 1)); opacity: .7; letter-spacing: .02em; }
+#coach-part { display: block; font-size: calc(12px * var(--ts, 1)); opacity: .9; letter-spacing: .02em; }
 /* How far a step is, on the coach: the block's four places, five pieces or four fits in a row. Those done are filled. */
 #coach .quad { display: inline-grid; grid-template-columns: repeat(2, 9px); gap: 2px; vertical-align: -3px; margin-left: 8px; }
 #coach .quad.row { grid-template-columns: none; grid-auto-flow: column; vertical-align: 1px; }
@@ -402,13 +406,13 @@ html, html * { scrollbar-width: thin; scrollbar-color: #8889 #0000; }
 #guide nav button { padding: 6px 14px; font-size: calc(15px * var(--ts, 1)); background: var(--inset); color: var(--text); box-shadow: none; }
 #guide nav button[aria-selected="true"] { background: var(--go); color: var(--go-text); }
 #guide ul { margin: 3px 0; padding-left: 18px; }
-#guide h3 small { opacity: .75; }
+#guide h3 small { opacity: .9; }
 #guide table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 #guide :is(th, td) { text-align: right; padding: 1px 8px; }
 #guide :is(th, td):first-child { text-align: left; }
 #guide tr + tr { border-top: 1px solid #8886; }
 #guide .cost { white-space: nowrap; font-weight: 700; color: var(--head); }
-#guide code { font: calc(12.5px * var(--ts, 1))/1.3 Consolas, 'Cascadia Mono', monospace; background: #8883; border-radius: 4px; padding: 0 5px; overflow-wrap: anywhere; }
+#guide code { font: calc(12.5px * var(--ts, 1))/1.3 Consolas, 'Cascadia Mono', monospace; background: #8882; border-radius: 4px; padding: 0 5px; overflow-wrap: anywhere; }
 #guide .ids { display: flex; flex-wrap: wrap; gap: 4px; }
 #guide a { color: var(--head); font-weight: 700; }
 #guide :is(a, [role=tab]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

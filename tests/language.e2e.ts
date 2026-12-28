@@ -97,7 +97,7 @@ for (const tongue of ['pt', 'en']) test(`every step of the tutorial shows its wh
     const text = document.getElementById('coach-text')!, what = text.parentElement!;
     document.getElementById('coach-title')!.innerHTML = title + (['block', 'fits', 'five'].includes(id!) ? `<span class="${id === 'block' ? 'quad' : 'quad row'}">${'<i></i>'.repeat(id === 'five' ? 5 : 4)}</span>` : '');
     text.innerHTML = `<span>${line}</span>`;
-    return what.scrollHeight > what.clientHeight + 1 ? [`${what.scrollHeight} in ${what.clientHeight}: ${title} / ${line}`] : [];
+    return what.scrollHeight > what.clientHeight + 4 ? /* as src/tutorial.ts measures: Safari counts 2 px of the font's box below the letters */ [`${what.scrollHeight} in ${what.clientHeight}: ${title} / ${line}`] : [];
   }), shown);
   expect(cut).toEqual([]);
   await page.context().close();

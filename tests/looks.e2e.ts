@@ -1,11 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { hang } from './finish';
 import { readAll } from './lessons';
 
 // Every look keeps its words readable (v0.120): on every kind of screen, each run of words is compared with what is really
 // drawn behind it. The words are made clear, the screen is photographed, and the colours are held against each other:
 // 4.5 to 1 for words, 3 to 1 for large ones and for buttons that can't be pressed (the usual rule, WCAG AA).
 // A player of the Van Gogh look saw a menu in near-black on dark blue.
-test.describe.configure({ timeout: 240_000 });
+test.describe.configure({ timeout: 360_000 });
 
 const LOOKS = ['monet', 'vangogh', 'hokusai', 'seurat', 'cezanne', 'vermeer'] as const;
 const SIZES = {
@@ -21,7 +22,7 @@ async function faint(page: Page, where: string, must: string[] = []): Promise<st
   // held still, and every box able to be found by its place, for as long as it is measured
   await page.evaluate((id) => {
     const s = document.createElement('style'); s.id = id;
-    s.textContent = '*, *::before, *::after { animation-play-state: paused !important; transition: none !important; pointer-events: auto !important; } #scene, #drift, #glow, #words, #flash, #banner { pointer-events: none !important; }'; // these lie over the whole table and hide none of it
+    s.textContent = '*, *::before, *::after { animation-play-state: paused !important; transition: none !important; pointer-events: auto !important; } #scene, #drift, #glow, #words, #flash, #banner, .gala .sky { pointer-events: none !important; }'; // these lie over the whole table and hide none of it
     document.head.append(s);
   }, CLEAR);
   const words = await page.evaluate(() => {
@@ -119,7 +120,7 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
     const page = await (await browser.newContext({ ...SIZES[size], storageState: { cookies: [], origins: [] } })).newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((fresh) => {
-      const old = { taught: true, arcadeSkip: true, opened: 'all', won: ['water', 'gold'], 'opened-new': ['arcade', 'custom', 'collection:monet'], step: 3, paintbox: ['glue', 'block', 'solo'], gallery: { irises: 'gold', 'wheat-field-with-cypresses': 'patched' } };
+      const old = { taught: true, arcadeSkip: true, opened: 'all', campaign: {}, won: ['water', 'gold'], 'opened-new': ['arcade', 'custom', 'collection:monet'], step: 3, paintbox: ['glue', 'block', 'solo'], gallery: { irises: 'gold', 'wheat-field-with-cypresses': 'patched' } };
       for (const [k, v] of Object.entries({ settings: { lessons: false }, ...(fresh ? { taught: true } : old) })) localStorage.setItem('paintlock.' + k, JSON.stringify(v));
     }, fresh);
     await page.goto(`/?look=${look}${query}`);
@@ -162,7 +163,7 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
   // a campaign: its steps, the doors, the table, the pause, the result and the shop
   page = await open('&seed=12');
   await page.click('#campaign');
-  for (const step of await page.locator('#card [data-to]:visible').evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.to!))) { await page.click(`#card [data-to="${step}"]`); await read(page, `the new campaign, ${step}`); }
+  for (const step of await page.locator('#card [data-to]:visible').evaluateAll((bs) => [...new Set(bs.map((b) => (b as HTMLElement).dataset.to!))].sort((a, b) => +(b === 'how') - +(a === 'how')))) { await page.click(`#card [data-to="${step}"]`); await read(page, `the new campaign, ${step}`); }
   await page.context().close();
   page = await open('&seed=12&auto=campaign&curios=glue,hot,solo&boosters=ice,knife');
   await page.waitForSelector('[data-door="0"]');
@@ -178,7 +179,7 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
   await page.click('#receipt [data-close]');
   if (size === 'a phone') { // tapped, the small painting opens large, with its name
     await page.click('#reference');
-    await read(page, 'the painting, large', ['Rocky Mountains']);
+    await read(page, 'the painting, large', [await page.evaluate(() => { const c = (window as any).__game.camp.c; return c.art[c.canvas.art].title.slice(0, 12); })]);
     await page.mouse.click(206, 400); // a plain press closes it; page.click would press again
     await expect(page.locator('#reference')).not.toHaveClass(/big/);
   }
@@ -194,6 +195,10 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
   await page.click('#go');
   await page.evaluate(() => { (window as any).__game.round.spec.target = 1; });
   await slam(page);
+  await page.waitForSelector('#cash:visible');
+  await page.waitForTimeout(2600); // its banner has gone
+  await read(page, 'the goal reached', ['Hang it now']);
+  await hang(page);
   await page.waitForSelector('#card .result #go', { timeout: 40_000 });
   await read(page, 'the result');
   await page.evaluate(() => { (window as any).__game.camp.c.run.coins = 40; });
@@ -202,6 +207,16 @@ async function walk(browser: Browser, look: string, size: keyof typeof SIZES) {
   await read(page, 'the shop');
   await page.click('[data-shelf] >> nth=0');
   await read(page, 'the shop, a shelf open');
+  // a won campaign, celebrated on the gallery wall (v0.124)
+  await page.evaluate(() => { const { camp } = (window as any).__game, c = camp.c; c.gallery = c.art.slice(20, 29).map((a: { id: string }, i: number) => ({ id: a.id, score: 4000, gold: i % 4 !== 1, met: true, best: 900 + i, flow: 9 })); c.index = 9; c.score = 50_000; c.phase = 'choice'; camp.go(); });
+  await page.click('[data-door="0"]');
+  await started(page);
+  await page.evaluate(() => { (window as any).__game.round.spec.target = 1; });
+  await slam(page);
+  await hang(page);
+  await page.waitForSelector('.gala.told .hung.up:nth-child(10)', { timeout: 60_000 });
+  await page.waitForTimeout(5000); // the last of its sparks
+  await read(page, 'the celebration', ['Campaign']);
   await page.context().close();
 
   // a campaign lost, a boss, Arcade's picks, two players

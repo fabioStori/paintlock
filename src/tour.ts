@@ -70,7 +70,13 @@ export function tour(stops: readonly Stop[], done?: () => void): () => void {
   };
   next.onclick = go;
   root.querySelector<HTMLButtonElement>('#tour-skip')!.onclick = end;
-  root.onclick = (e) => { if (e.target === root || e.target === hole) go(); }; // a tap anywhere goes on, so nothing under the veil is pressed by mistake
+  // A tap anywhere goes on, so nothing under the veil is pressed by mistake. What is lit is meant to be pressed: a button there does its work too (v0.124).
+  root.onclick = (e) => {
+    if (e.target !== root && e.target !== hole) return;
+    const lit = e.target === hole ? document.elementsFromPoint(e.clientX, e.clientY).find((x) => !root.contains(x))?.closest<HTMLElement>('button:not([disabled])') : null;
+    if (!lit || !target?.contains(lit)) { go(); return; }
+    if (i === shown.length - 1) { end(); lit.click(); } else { lit.click(); if (ending === end) go(); }
+  };
   addEventListener('resize', place);
   addEventListener('scroll', place, true);
   window.visualViewport?.addEventListener('resize', place);

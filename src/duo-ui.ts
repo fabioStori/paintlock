@@ -4,7 +4,7 @@
 import { tr } from './i18n';
 import { marksOn } from './settings';
 import { sounds } from './audio/sounds';
-import { sitting, type Host, type ShopAsk } from './campaign-ui';
+import { hookService, sitting, type Host, type ShopAsk } from './campaign-ui';
 import { adviceFor, sealLineHtml, choiceHtml, esc, openedHtml, opensHtml, num, plural, resultHtml, routeHtml, standingHtml, tipHtml, wallLabel, wayHtml } from './cards';
 import { Campaign, STANDARD, type Art, type Canvas, type Outcome, type Reward, type Save } from './core/campaign';
 import { collection } from './core/collections';
@@ -59,7 +59,7 @@ function doneSaid(what: string | null, names: readonly string[]): string | null 
   const [p = '', verb = '', kind = '', id = ''] = (what ?? '').split('|'), it = kind === 'curio' || kind === 'booster' ? itemName(kind, id) : '';
   const said: Record<string, () => string> = {
     buy: () => tr`bought ${it}`, take: () => tr`took ${it}`, sell: () => tr`sold ${it}`, polish: () => tr`polished ${it}`,
-    shelf: () => tr`opened ${id in SHELVES ? SHELVES[id as ShelfId].name : ''}`, sitting: () => tr`bought the sitting`, reroll: () => tr`new stock`, move: () => tr`moved a tool`,
+    shelf: () => tr`opened ${id in SHELVES ? SHELVES[id as ShelfId].name : ''}`, sitting: () => tr`bought the sitting`, hook: () => tr`bought the hook`, reroll: () => tr`new stock`, move: () => tr`moved a tool`,
   };
   if (!Object.hasOwn(said, verb)) return null;
   return `${names[p === '' ? -1 : Number(p)] ?? ''} ${said[verb]!()}`.trim();
@@ -670,8 +670,7 @@ export class DuoUi {
     if (!r || !c || !s) return;
     if (!s.guest && !e.last) {
       // Kept at once, so leaving now does not bring the level back.
-      const missing = [...r.active].filter((p) => !r.table.clusterOf(p).locked);
-      c.resume = { ...r.resumePoint(), level: r.level + 1, patched: [...r.patched, ...missing] };
+      c.resume = r.nextPoint();
       this.save();
     }
     levelOver(this.host, r, e, this.openingText, s.guest ? () => {} : (st) => s.act(['step', st]));
@@ -689,6 +688,7 @@ export class DuoUi {
       if (s.guest) { this.animDone = true; this.maybeResult(); return; }
       const goal = r.spec.target, asked = this.asked, lent = !!c.sealAt(), o = c.finish(r);
       if (o.met) { hang(painted.id, o.gold ? 'gold' : 'patched'); if (lent) sealHung(painted.id, c.seal!); } // a friend joined a sealed campaign
+      else if (o.gold) hang(painted.id, 'patched'); // finished, if short of its goal: it hangs all the same
       if (o.met && asked && r.commission.size && r.commissionKept) c.run.coins += asked.prize;
       this.save();
       s.send({ t: 'result', camp: this.snap(), o, goal });
@@ -701,7 +701,7 @@ export class DuoUi {
     const got = this.outcome, r = this.round;
     if (!got || !this.animDone || !r || !this.art) return;
     this.outcome = null;
-    if (got.o.met) { hang(this.art.id, got.o.gold ? 'gold' : 'patched'); if (this.c?.sealAt()) sealHung(this.art.id, this.c.seal!); } // the guest's gallery carries the seal too
+    if (got.o.met) { hang(this.art.id, got.o.gold ? 'gold' : 'patched'); if (this.c?.sealAt()) sealHung(this.art.id, this.c.seal!); } else if (got.o.gold) hang(this.art.id, 'patched'); // the guest's gallery carries the seal too
     this.host.view.after(0.3, () => this.result(got.o, got.goal));
   }
 
@@ -766,7 +766,7 @@ export class DuoUi {
         return `${routeHtml(k)}<p>${tr`Next: <b>painting ${i + 1} of ${STANDARD.length}</b>, ${esc(challengeNames(k.duoAt(i)))}${b ? `${tr`. Boss: <b>${esc(b.name)}</b>. ${esc(b.text)}`}` : ''}.`}</p>`;
       },
       counter: () => [
-        sitting(c().run, tr`on each level of the next painting`),
+        sitting(c().run, tr`on each level of the next painting`), ...hookService(c()),
       ],
       serve: () => false, open: () => false, reroll: () => {}, take: () => false,
       gift: () => c().gift, rerollCost: () => c().rerollCost,
@@ -828,9 +828,9 @@ export class DuoUi {
       }
       case 'polish': if (!run.polishUp(v)) return; sound = 'special'; done = `polish|curio|${v}`; break;
       case 'counter': {
-        if (!(v === 'sitting' ? run.buySitting() : false)) return;
+        if (!(v === 'sitting' ? run.buySitting() : v === 'hook' ? c.buyHook() : false)) return;
         sound = 'cash';
-        done = v === 'sitting' ? 'sitting' : '';
+        done = v;
         break;
       }
       case 'reroll': if (!c.reroll()) return; sound = 'pick'; done = 'reroll'; break; // the same stock comes again after an undo
@@ -1084,7 +1084,7 @@ function readOutcome(raw: unknown): Outcome | null {
     else if (r.kind === 'curios' && Array.isArray(r.ids) && r.ids.every((id) => typeof id === 'string' && curio(id))) reward = { kind: 'curios', ids: r.ids as string[] };
   }
   return {
-    met: b(o.met), lost: b(o.lost), won: b(o.won), gold: b(o.gold), score: n(o.score), settled: b(o.settled), noRoom: b(o.noRoom), reward,
-    pay: { base: n(p.base), pace: n(p.pace), time: n(p.time), whole: n(p.whole), clean: n(p.clean), rules: n(p.rules), total: n(p.total) },
+    met: b(o.met), lost: b(o.lost), won: b(o.won), gold: b(o.gold), score: n(o.score), settled: b(o.settled), painted: b(o.painted), noRoom: b(o.noRoom), reward,
+    pay: { base: n(p.base), pace: n(p.pace), time: n(p.time), whole: n(p.whole), clean: n(p.clean), end: n(p.end), bold: n(p.bold), rules: n(p.rules), total: n(p.total) },
   };
 }

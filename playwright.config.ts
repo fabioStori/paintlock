@@ -11,7 +11,7 @@ export default defineConfig({
   // TONGUE=pt plays the game in Portuguese: the sweep and the comfort walks run in both languages.
   // Every way to play starts open (v0.107), as for a player from before; the tests of what opens as you play clear it.
   use: { headless: true, baseURL: `http://localhost:${port}`, viewport: { width: 1280, height: 800 },
-    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: 'paintlock.opened', value: '"all"' }, ...(process.env.TONGUE ? [{ name: 'paintlock.lang', value: process.env.TONGUE }] : [])] }] } },
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: 'paintlock.opened', value: '"all"' }, { name: 'paintlock.campaign', value: '{}' }, { name: 'paintlock.presets', value: '[]' }, /* set up one before: a first campaign begins at once (v0.124) */ ...(process.env.TONGUE ? [{ name: 'paintlock.lang', value: process.env.TONGUE }] : [])] }] } },
   projects: [
     { name: 'edge', use: { channel: 'msedge' } },
     { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },

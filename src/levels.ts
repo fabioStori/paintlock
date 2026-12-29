@@ -14,6 +14,9 @@ interface Stage {
   drawLevels: () => void;
 }
 
+/** After the goal: what a level begun then is told. */
+export const paintOn = (): string => tr`The goal is reached: paint on, or hang it`;
+
 /** The steps between levels that change the game. While two play, the host takes them and sends them on. */
 export type Step = 'patch' | 'next' | 'run';
 /** Patches the holes, deals the next level, or starts its clock. */
@@ -24,7 +27,7 @@ export function step({ view, banner, drawLevels }: Stage, r: Round, s: Step, ope
     view.apply(() => r.nextLevel());
     drawLevels();
     view.blocked = false;
-    banner(tr`Level ${r.level + 1} of ${r.spec.levels!.length}`, opening(), 1.6, true);
+    banner(tr`Level ${r.level + 1} of ${r.spec.levels!.length}`, r.hangable ? paintOn() : opening(), 1.6, true);
   } else if (!r.between) r.running = true;
 }
 
@@ -35,13 +38,13 @@ export function levelOver(stage: Stage, r: Round, e: LevelEnd, opening: () => st
   if (view.duo) view.letGo(); else view.release(); // two players' hands are let go of by the game itself
   const goal = r.spec.target;
   const notes = [
-    e.missing ? tr`${plural(e.missing, 'piece')} left grey` : tr`Level +${num(e.bonus)}`,
+    e.eased ? tr`The goal is safe, so nothing stays grey` : e.missing ? tr`${plural(e.missing, 'piece')} left grey` : tr`Level +${num(e.bonus)}`,
     ...(e.paid ? [tr`${e.seconds} seconds left +${num(e.paid)}`] : []),
     ...(e.pace ? [tr`On pace: +$1`] : []),
-    ...(Number.isFinite(goal) ? [r.targetHit ? tr`Goal reached!` : tr`${num(r.score)} of ${num(goal)}`] : []),
+    ...(Number.isFinite(goal) ? [e.goal || (r.targetHit && !r.asks) ? tr`Goal reached!` : r.targetHit ? tr`Score ${num(r.score)}` : tr`${num(r.score)} of ${num(goal)}`] : []),
   ];
   view.after(0.45, () => {
-    if (e.missing) sounds.lose(); else sounds.complete();
+    if (e.goal) sounds.target(); else if (e.missing && !e.eased) sounds.lose(); else sounds.complete();
     banner(e.missing ? tr`Time!` : e.flawless ? tr`Flawless!` : r.spec.levels!.length > 1 ? tr`Level ${e.index + 1} done!` : tr`Finished!`, notes.join('\n'), e.last ? 1.5 : 1.9);
   });
   if (e.last) return;
@@ -57,17 +60,18 @@ export function paintingOver({ view, banner }: Stage, r: Round, art: Art, then: 
     view.apply(() => r.patch());
     const met = Number.isFinite(r.spec.target) ? r.targetHit : !r.patched.length;
     if (!met) { view.after(0.7, then); return; }
-    const varnish = () => { banner(art.title, `${art.artist}, ${art.date}`, 3, true); view.unveil(() => view.after(0.2, then), flourish && { ...flourish, gold: !r.patched.length, clean: r.mistakesThisPainting === 0 }); };
+    const varnish = () => { banner(art.title, `${art.artist}, ${art.date}`, 3, true); view.unveil(() => view.after(0.2, then), flourish && { ...flourish, gold: !r.patched.length, clean: r.faults === 0 }); };
     if (r.settled) varnish(); else view.after(0.6, varnish);
   });
 }
 
-/** The goal is reached: what is left places itself. */
-export function settling({ banner, drawLevels }: Stage, e: Settled): void {
+/** The goal is reached, or the player hangs the painting after it: what is left places itself. */
+export function settling({ view, banner, drawLevels }: Stage, e: Settled): void {
+  const asked = !!view.round?.asks;
   drawLevels();
-  sounds.target();
-  const lines = [tr`The rest of the painting places itself`, ...(e.bonus ? [tr`Level +${num(e.bonus)}`] : []), ...(e.paid && e.seconds > 1 ? [tr`${e.seconds} seconds left +${num(e.paid)}`] : [])];
-  banner(tr`Goal reached!`, lines.join('\n'), 3, true);
+  if (asked) sounds.complete(); else sounds.target();
+  const lines = [...(asked ? [] : [tr`The rest of the painting places itself`]), ...(e.bonus ? [tr`Level +${num(e.bonus)}`] : []), ...(e.paid && e.seconds > 1 ? [tr`${e.seconds} seconds left +${num(e.paid)}`] : [])];
+  banner(asked ? tr`The rest places itself` : tr`Goal reached!`, lines.join('\n'), 3, true);
 }
 
 /** The painting as it was left, grey patches and all. */

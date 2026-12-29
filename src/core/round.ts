@@ -42,7 +42,7 @@ export type GameEvent =
   /** Dropped on the place of a piece that looks just like it: it goes back at no cost. */
   | { type: 'twin'; piece: number; place: number }
   | LevelEnd
-  | { type: 'patch'; pieces: number[]; /** Dried by the varnish line before the level ended. */ swept?: boolean }
+  | { type: 'patch'; pieces: number[]; /** Dried by the varnish line before the level ended. */ swept?: boolean; /** After the goal: they placed themselves, and are not grey. */ eased?: boolean }
   /** Painted in before the start, by an assistant. */
   | { type: 'primed'; pieces: number[]; chips: number }
   /** Painted in by a supply. */
@@ -94,13 +94,31 @@ export interface Work {
   chips: number; mult: number; gained: number; fired: string[]; memo: Record<string, number>; parts: Parts; steps: Step[];
 }
 /** A section is finished or out of time. */
-export interface LevelEnd { type: 'level'; index: number; last: boolean; missing: number; bonus: number; flawless: boolean; seconds: number; paid: number; pace: boolean }
+export interface LevelEnd { type: 'level'; index: number; last: boolean; missing: number; bonus: number; flawless: boolean; seconds: number; paid: number; pace: boolean;
+  /** The goal was reached during this level. */
+  goal?: boolean;
+  /** The goal is reached, so the missing pieces place themselves instead of staying grey. */
+  eased?: boolean }
 
 export interface BoardSpec { rows: number; cols: number; seed: number; /** The look of each piece, for pieces that look alike. */ looks?: readonly ArrayLike<number>[]; /** Cells that exist, if not all. */ layout?: Layout; /** How the edges are cut. */ cut?: CutStyle; /** Pieces that show each subject. */ marks?: Partial<Record<Subject, number[]>>; /** The order the pieces come out of the box, for a board set out by hand. */ order?: readonly number[]; /** Where a bonus mark lands if it can, first choice first, for a board set out by hand. */ bonus?: Partial<Record<Special, readonly number[]>> }
 /** One section of a painting: its cells, its seconds and the painting score that earns a coin. */
 export interface Level { cells: number[]; time: number; pace?: number }
 /** Where a painting is picked up again: at the start of a level. */
-export interface Resume { level: number; score: number; combo: number; patched: number[]; paces: number; secondsLeft: number; mistakes: number }
+export interface Resume { level: number; score: number; combo: number; patched: number[]; paces: number; secondsLeft: number; mistakes: number;
+  /** How things stood when the goal was reached, where the player may paint on after it. */
+  goal?: AtGoal;
+  /** Pieces that placed themselves after the goal. */
+  left?: number[];
+  /** A mistake was made with a piece of the commission. */
+  spoiled?: boolean;
+  /** The painting is over and won: it only has to be hung. */
+  done?: boolean;
+  /** It was painted to the end by hand. */
+  painted?: boolean;
+  /** The best placement and the longest flow so far. */
+  best?: { slam: number; combo: number; count: Counted | null } }
+/** What is safe once the goal is reached: the mistakes made by then, and the time that hanging it at once would have saved. */
+export interface AtGoal { level: number; mistakes: number; seconds: number }
 export interface RoundSpec { board: BoardSpec; time: number; target: number; curios: string[]; boss: string | null; memo: Record<string, number>;
   /** Rules of its own, in place of the boss's: an act's gentle form of its boss. */
   rules?: BossRules;
@@ -117,8 +135,8 @@ export interface RoundSpec { board: BoardSpec; time: number; target: number; cur
   /** Campaign: the bonus pieces taught so far. Those a tool makes are always allowed. Without it, all of them. */
   kinds?: Special[];
   resume?: Resume;
-  /** Reaching the goal ends a painting in levels: what is left places itself. */
-  settle?: boolean;
+  /** Reaching the goal ends a painting in levels: what is left places itself. With 'ask' the player says when: they may hang it at any moment, or paint on (v0.124). */
+  settle?: boolean | 'ask';
   /** A Master copy (v0.111): supplies cannot be used. */
   bare?: boolean;
   /** Help with look-alikes: 0 none, 1 (the usual) a drop on a look-alike's place goes back at no cost, 2 as well their places are outlined while one is held. */
@@ -277,6 +295,14 @@ export class Round {
   running = false; over = false; targetHit = false;
   /** The painting completed itself. */
   settled = false;
+  /** Set as the goal is reached, where the player may paint on. */
+  atGoal: AtGoal | null = null;
+  /** Pieces that placed themselves after the goal: because it was hung, or because a clock ran out. */
+  leftOut: number[] = [];
+  /** Painted to the end by hand after the goal: nothing placed itself. */
+  painted = false;
+  /** Picked up again when it was won already. */
+  private won = false;
   private levelMistakes = 0;
   /** Mistakes a supply has made free on this section. */
   private pardons = 0;
@@ -364,7 +390,7 @@ export class Round {
     this.mods.capacity += this.rules.capacity ?? 0;
     this.mods.strokeEvery *= this.rules.stroke ?? 1;
     const from = spec.resume;
-    if (from) Object.assign(this, { level: from.level, score: from.score, combo: from.combo, patched: [...from.patched], paces: from.paces, secondsLeft: from.secondsLeft, mistakes: from.mistakes });
+    if (from) Object.assign(this, { level: from.level, score: from.score, combo: from.combo, patched: [...from.patched], paces: from.paces, secondsLeft: from.secondsLeft, mistakes: from.mistakes, atGoal: from.goal ?? null, leftOut: [...(from.left ?? [])], spoiled: !!from.spoiled, painted: !!from.painted, won: !!from.done, ...(from.best ? { bestSlam: from.best.slam, bestCombo: from.best.combo, bestCount: from.best.count } : {}) });
     this.targetHit = this.score >= spec.target;
     this.clock = spec.time + this.mods.time;
     this.rng = makeRng(spec.board.seed ^ 0x2f6e);
@@ -380,6 +406,14 @@ export class Round {
   get mult(): number { return comboMult(Math.min(this.combo, this.cap)); }
   /** Longest chain that counts right now. */
   get cap(): number { return this.spec.chainCap !== undefined && this.lastLevel ? this.spec.chainCap : MAX_COMBO; }
+  /** The goal does not end the painting: the player hangs it when they like, or paints on. */
+  get asks(): boolean { return this.spec.settle === 'ask' && !!this.spec.levels; }
+  /** The goal is reached and there is painting left: it can be hung now. */
+  get hangable(): boolean { return this.asks && this.targetHit && !this.over; }
+  /** A commission can still be done, by the player's own hand. */
+  get commissionOpen(): boolean { return this.commission.size > 0 && !this.spoiled && !this.commissionDone && ![...this.commission].some((p) => this.patched.includes(p) || this.leftOut.includes(p)); }
+  /** Mistakes that count: those after the goal do not. */
+  get faults(): number { return this.atGoal?.mistakes ?? this.mistakes; }
   get lastLevel(): boolean { return !this.spec.levels || this.level === this.spec.levels.length - 1; }
   /** Seconds before the chain cools; a longer chain is harder to keep. */
   get heatWindow(): number { return this.mods.heat * (1 - 0.028 * this.combo); }
@@ -510,7 +544,7 @@ export class Round {
     this.briefWait = this.back ? BACK_FIRST : BRIEF_FIRST;
     this.levelTime = 0;
     this.dried = 0;
-    this.sweep = this.sweeping ? -1 : null;
+    this.sweep = this.sweeping && !this.hangable ? -1 : null;
     this.sweepBack = null;
     this.passed.clear();
     this.resting.clear();
@@ -571,7 +605,11 @@ export class Round {
 
   /** The commission was done: every piece of it placed, none grey, and no mistake with one. */
   get commissionKept(): boolean {
-    return this.commission.size > 0 && !this.spoiled && [...this.commission].every((p) => this.table.clusterOf(p).locked && !this.patched.includes(p));
+    return this.commission.size > 0 && !this.spoiled && this.commissionDone;
+  }
+  /** Every piece of the commission is placed, none grey. Where the player chose when to hang it, one that placed itself is not done. */
+  get commissionDone(): boolean {
+    return [...this.commission].every((p) => this.table.clusterOf(p).locked && !this.patched.includes(p) && !this.leftOut.includes(p));
   }
 
   /** Inside the bin, for a cluster where it lies. */
@@ -630,8 +668,9 @@ export class Round {
     this.box = [];
     this.forged.clear();
     for (const p of missing) this.lockHome(p);
-    this.patched.push(...missing);
-    return missing.length ? [{ type: 'patch', pieces: missing }] : [];
+    const eased = this.asks && this.targetHit; // counted in endLevel
+    if (!eased) this.patched.push(...missing);
+    return missing.length ? [{ type: 'patch', pieces: missing, ...(eased ? { eased } : {}) }] : [];
   }
 
   /** Deals the next section. The chain carries over; the pot does not. */
@@ -676,33 +715,48 @@ export class Round {
   }
 
   resumePoint(): Resume {
-    return { level: this.level, score: this.score, combo: this.combo, patched: [...this.patched], paces: this.paces, secondsLeft: this.secondsLeft, mistakes: this.mistakes };
+    return { level: this.level, score: this.score, combo: this.combo, patched: [...this.patched], paces: this.paces, secondsLeft: this.secondsLeft, mistakes: this.mistakes, best: { slam: this.bestSlam, combo: this.bestCombo, count: this.bestCount },
+      ...(this.atGoal ? { goal: { ...this.atGoal } } : {}), ...(this.leftOut.length ? { left: [...this.leftOut] } : {}), ...(this.spoiled ? { spoiled: true } : {}),
+      ...(this.over && this.targetHit ? { done: true, ...(this.painted ? { painted: true } : {}) } : {}) };
+  }
+  /** A level has just ended: where to go on, the start of the next, with what is missing filled in. */
+  nextPoint(): Resume {
+    const missing = this.asks && this.targetHit ? [] : [...this.active].filter((p) => !this.table.clusterOf(p).locked);
+    return { ...this.resumePoint(), level: this.level + 1, patched: [...this.patched, ...missing] };
   }
 
   private endLevel(): GameEvent[] {
-    const missing = [...this.active].filter((p) => !this.table.clusterOf(p).locked).length + this.dried, done = missing === 0;
+    const open = [...this.active].filter((p) => !this.table.clusterOf(p).locked), missing = open.length + this.dried, done = missing === 0;
+    // Where the player paints on after the goal, a clock that runs out costs nothing: what is missing places itself.
+    const eased = this.asks && this.targetHit && open.length > 0;
+    if (eased) this.leftOut.push(...open);
     this.brief = null;
     this.sweep = null;
     this.sweepBack = null;
     const flawless = this.mistakesThisPainting === 0, bonus = done ? Math.round(this.pieces * 10 * this.mult * (flawless ? 2 : 1)) : 0;
     const seconds = done ? Math.floor(this.clock) : 0, paid = seconds * SECOND_POINTS, mark = this.spec.levels![this.level]!.pace;
     this.score += bonus;
-    if (this.spec.settle && this.score + paid >= this.spec.target) return this.settle(bonus);
+    if (this.spec.settle === true && this.score + paid >= this.spec.target) return this.settle(bonus);
     this.score += paid;
     this.secondsLeft += seconds;
     const pace = mark !== undefined && this.score >= mark, out: GameEvent[] = [];
     if (pace) this.paces++;
-    if (done) this.wholeDone();
+    if (done || eased) this.wholeDone();
     this.pot = 0;
     this.running = false;
     this.between = true;
-    out.push(...this.checkTarget(), { type: 'level', index: this.level, last: this.lastLevel, missing, bonus, flawless: done && flawless, seconds, paid, pace });
+    out.push(...this.checkTarget(true));
+    out.push({ type: 'level', index: this.level, last: this.lastLevel, missing: eased ? open.length : missing, bonus, flawless: done && flawless, seconds, paid, pace, ...(this.atGoal?.level === this.level ? { goal: true } : {}), ...(eased ? { eased } : {}) });
     if (this.lastLevel) out.push(this.finish());
     return out;
   }
 
   /** A painting whose goal was already reached when it was picked up again completes itself, and pays nothing more. */
-  settleUp(): GameEvent[] { return this.spec.settle && this.spec.levels && this.targetHit && !this.over ? this.settle(0, false) : []; }
+  settleUp(): GameEvent[] { return this.spec.settle && this.spec.levels && this.targetHit && !this.over && (this.won || !this.asks) ? this.settle(0, false) : []; }
+  /** The player hangs the painting: the goal is reached, and what is left places itself. */
+  hang(): GameEvent[] { return this.hangable && !this.between ? this.settle() : []; }
+  /** The painting is won and was left before it was hung. */
+  get finished(): boolean { return this.targetHit && !this.over && (this.won || (!!this.spec.settle && !this.asks)); }
 
   /** Wins the painting here and now. What is still to come counts as finished, and its time as saved. */
   private settle(bonus = 0, pays = true): GameEvent[] {
@@ -714,6 +768,7 @@ export class Round {
       for (const l of levels) { this.wholeDone(); if (l.pace !== undefined) this.paces++; }
     }
     const out = this.checkTarget(), pieces = this.layout.cells.filter((p) => !this.table.clusterOf(p).locked);
+    if (this.asks && pays) this.leftOut.push(...pieces);
     this.box = [];
     this.waiting = new Set();
     this.specials.clear();
@@ -730,9 +785,15 @@ export class Round {
 
   private wholeDone(): void { for (const id of this.spec.curios) { const c = curio(id); c.done?.(this.spec.memo, valueOf(c, this.spec.polish?.[id])); } }
 
-  private checkTarget(): GameEvent[] {
+  /** `ended`: a level has just ended, so its seconds are counted already. */
+  private checkTarget(ended = false): GameEvent[] {
     if (this.targetHit || this.score < this.spec.target) return [];
     this.targetHit = true;
+    if (this.asks) {
+      const later = this.spec.levels!.slice(this.level + 1).reduce((a, l) => a + l.time + this.mods.time, 0);
+      this.atGoal = { level: this.level, mistakes: this.mistakes, seconds: this.secondsLeft + (ended ? 0 : Math.floor(this.clock)) + later };
+      this.sweep = this.sweepBack = null; // the varnish line stops: nothing goes grey any more
+    }
     return [{ type: 'target' }];
   }
 
@@ -831,7 +892,7 @@ export class Round {
     if (b.left > 0) return [];
     const out = this.briefEnd(b.kind === 'clean');
     out.push(...this.checkTarget());
-    if (this.targetHit && this.spec.settle) out.push(...this.settle());
+    if (this.targetHit && this.spec.settle === true) out.push(...this.settle());
     return out;
   }
   /** Briefs back to back: short waits, and a missed one costs seconds. */
@@ -984,7 +1045,7 @@ export class Round {
   drop(cluster: Cluster, player = 0): GameEvent[] {
     this.by = player;
     const touched = this.commission.size > 0 && cluster.members.some((p) => this.commission.has(p)), out = this.passes(player) ? this.pass(cluster) : this.aside(cluster) ? [{ type: 'back', piece: cluster.members[0]! } as GameEvent] : this.dropping(cluster);
-    if (touched && out.some((e) => e.type === 'mistake')) this.spoiled = true;
+    if (touched && !this.hangable && out.some((e) => e.type === 'mistake')) this.spoiled = true; // mistakes after the goal don't count
     if (this.failed) { out.push(this.missed(this.failed)); this.failed = null; }
     return out;
   }
@@ -1340,7 +1401,7 @@ export class Round {
     }
     out.push(...this.checkTarget());
     if (this.complete && this.spec.levels) { out.push(...this.endLevel()); return out; }
-    if (this.targetHit && this.spec.settle && this.spec.levels) { out.push(...this.settle()); return out; }
+    if (this.targetHit && this.spec.settle === true && this.spec.levels) { out.push(...this.settle()); return out; }
     if (this.complete) {
       if (this.targetHit) out.push(this.finish());
       return out;
@@ -1386,6 +1447,8 @@ export class Round {
   private finish(): GameEvent {
     this.over = true;
     this.running = false;
+    if (this.atGoal) this.secondsLeft = Math.max(this.secondsLeft, this.atGoal.seconds); // painting on never pays less than hanging it at once
+    if (!this.settled) this.painted = this.asks && this.targetHit && !this.leftOut.length;
     return { type: 'end', won: this.targetHit };
   }
 
@@ -1402,6 +1465,10 @@ export class Round {
   }
   /** The tutorial: how many fits earn a Stroke from now on, counted afresh. */
   strokesEvery(n: number): void { if (this.mods.strokeEvery === n) return; this.mods.strokeEvery = n; this.steps = 0; }
+  /** What the tools count on this level and since, for telling how far each is: see tool-state.ts. */
+  get tally(): { singles: number; steady: number; wheel: number; free: number; held: number; lit: ReadonlyMap<Eye, number> } {
+    return { singles: this.singles, steady: this.steady, wheel: this.wheel, free: Math.max(0, this.mods.freeMistakes - this.levelMistakes), held: this.toHold, lit: this.toLight };
+  }
   /** Fits made towards the next Stroke. */
   get fitsMade(): number { return this.steps; }
   /** The tutorial: brings out those of these pieces still in the box. Other loose single ones without a mark go back in, to make room. */

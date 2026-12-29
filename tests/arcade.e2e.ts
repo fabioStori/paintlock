@@ -60,7 +60,7 @@ test('title, then slams score, quick ones chain, and mistakes cost', async ({ pa
   await page.click('#arcade');
   await page.click('#skip'); // a first visit opens the tutorial
   await expect(page.locator('#card h2')).toHaveText('The rules in short');
-  await expect(page.locator('#card')).toContainText('places itself'); // what happens once the goal is reached, and levels
+  await expect(page.locator('#card')).toContainText('hang the painting, or paint on'); // what happens once the goal is reached, and levels
   await expect(page.locator('#card')).toContainText('gold frame');
   await shot(page, '1-ready');
   await page.click('#go');
@@ -447,7 +447,13 @@ test('Show me alone walks through the whole tutorial: three paintings, the shop 
       await page.keyboard.press('Escape');
       await expect(page.locator('#tour')).toHaveCount(0);
       expect(await page.evaluate(() => (window as any).__game.run.coins)).toBe(10);
-      await page.click('[data-shelf]'); // a shelf opens, and something can be bought
+      await page.click('#tour-again'); // what is lit can be pressed: a shelf opens, and the walk goes on (v0.124)
+      await page.waitForTimeout(500);
+      const lit = (await page.locator('[data-shelf]').first().boundingBox())!;
+      await page.mouse.click(lit.x + lit.width / 2, lit.y + lit.height / 2);
+      await expect(page.locator('[data-buy]').first()).toBeVisible();
+      await expect(page.locator('#tour .tip')).toContainText('always on');
+      await page.keyboard.press('Escape');
       await page.click('[data-buy]:not([disabled])');
       await shot(page, '22-tutorial-shop');
       await page.click('#go');

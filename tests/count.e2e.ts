@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { hang } from './finish';
 import { said } from './words';
 
 // A placement is counted aloud on the two numbers beside the table, and can be read again step by step (v0.123).
@@ -151,6 +152,7 @@ for (const size of ['a small phone', 'a phone on its side'] as Size[]) test(`the
     await page.click('#go');
     await page.evaluate(() => { (window as any).__game.round.spec.target = 1; });
     await place(page);
+    await hang(page);
     await page.waitForSelector('#card .result #go', { timeout: 40_000 });
     await page.waitForFunction(() => !document.getElementById('card')!.getAnimations().length);
     await page.waitForTimeout(400);

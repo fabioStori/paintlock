@@ -60,6 +60,7 @@ const ART: Record<string, string> = {
   sitting: f('M16 6h26l-3 26H19z', R) + b(13, 32, 32, 9, T, 3) + l('M17 41l-3 18M41 41l3 18M21 41v12M37 41v12', K, 4) + c(48, 18, 12, W) + l('M48 11v7l5 3'),
   lift: canvasOn(8, 12, 48, 44, S) + f('M8 48V42l12-9 9 8 8-6 10 9v8H12z', G, 'stroke-width="2"') + f('M5 7h54v17q-4 8-9 0q-5 10-11 1q-6 13-14 2q-7 8-11 0q-5 6-9-1z', V),
   canvas: canvasOn(8, 10, 48, 44, S) + f('M12 50V42l10-9 9 8 8-6 13 10v5z', G, 'stroke-width="2"') + c(42, 24, 5, Y),
+  hook: b(14, 7, 36, 12, T, 3) + l('M33 19v17a11 11 0 1 1-21 5', K, 11) + l('M33 19v17a11 11 0 1 1-21 5', Y, 5.5) + c(23, 13, 2, K, bare) + c(41, 13, 2, K, bare),
   coin: c(32, 32, 24, Y) + c(32, 32, 17, O, 'stroke-width="2"') + `<text x="32" y="41" text-anchor="middle" font-size="26" font-weight="900" fill="${K}" stroke="none" font-family="sans-serif">$</text>`,
   negative: b(8, 8, 48, 48, W, 3) + f('M8 11q0-3 3-3h21q-8 12 0 18t0 30H11q-3 0-3-3z', V, 'stroke-width="2"') + jig(34, 20, 0.6, 'none'),
   missing: jig(4, 4, 0.8, B) + jig(33, 4, 0.8, B) + jig(4, 33, 0.8, B) + `<g stroke-dasharray="5 5">${jig(35, 35, 0.78, 'none')}</g>` + spark(46, 46, 8),

@@ -54,6 +54,14 @@ export const IDEA_FROM: Record<TwistId, number> = { commission: 2, briefs: 2, ab
 const SIMPLE_SUPPLIES = ['hourglass', 'ice', 'knife', 'turps'];
 /** The paintings that can be a canvas of another shape: after the second boss's teaching, none on a boss. */
 const ODD_SPOTS = [4, 5, 7, 8];
+/** Dollars for a painting painted to its end by hand, once the goal is reached, instead of hung at once (v0.124). */
+export const END_PAY = 3;
+/** A bold canvas (v0.124): of two plain canvases, from painting 2 on, one asks this much more and pays this many dollars more. Never a boss, nor the last. */
+export const BOLD = { goal: 1.2, coins: 4 } as const;
+/** One more hook for a tool, sold over the counter once a campaign, after the first boss (v0.124); never above `most` tools. */
+export const HOOK = { price: 18, most: 6 } as const;
+/** The tutorial's paintings: a player's first campaign, which mostly comes right after it, does not bring them again. */
+export const TUTORIAL_ART: readonly string[] = ['water-pitcher', 'sunflowers', 'wheat-field'];
 /** Painting score that earns a coin after levels 1 and 2, as a share of the goal. */
 export const PACE = [0.28, 0.6] as const;
 
@@ -80,8 +88,10 @@ export interface Canvas { art: number; shape: Shape; split: 'fitted' | 'outside'
   /** A patron's request, when one was made. */
   commission?: Commission;
   /** A Study, a Master copy or an Underpainting (v0.111); a plain canvas has none. */
-  kind?: CanvasKind }
-export interface Hung { id: string; score: number; gold: boolean; /** The goal was met. */ met?: boolean }
+  kind?: CanvasKind;
+  /** A bold canvas: a higher goal, and so many dollars more for it. */
+  bold?: number }
+export interface Hung { id: string; score: number; gold: boolean; /** The goal was met. */ met?: boolean; /** The best placement and the longest flow, for the end of a won campaign. */ best?: number; flow?: number }
 export type Phase = 'choice' | 'level' | 'shop' | 'done';
 export interface Save {
   version: 1; /** Set from v0.108: the collections' ways apply. */ ways?: boolean; /** The shop's schools, when not all (v0.109). */ schools?: ShelfId[]; seed: number; index: number; phase: Phase; score: number; canvas: Canvas | null; resume: Resume | null;
@@ -113,10 +123,14 @@ export interface Save {
   kinds?: CanvasKind[];
   /** The seal it was begun with: a collection won, lending its way (v0.112). */
   seal?: string;
+  /** The player's first campaign. */
+  first?: boolean;
+  /** The hook for one more tool was bought. */
+  hook?: boolean;
 }
-export interface Pay { base: number; pace: number; time: number; whole: number; clean: number; /** More, or less, by the rules of the campaign. */ rules: number; total: number }
+export interface Pay { base: number; pace: number; time: number; whole: number; clean: number; /** Painted to the end by hand after the goal. */ end: number; /** For a bold canvas. */ bold: number; /** More, or less, by the rules of the campaign. */ rules: number; total: number }
 export interface Outcome { /** Ended by the player, from the pause card or Your progress (v0.114). */ ended?: boolean; met: boolean; lost: boolean; won: boolean; gold: boolean; pay: Pay; reward: Reward | null; score: number;
-  /** The goal was reached before the end, so the rest placed itself. */ settled: boolean; /** The prize was a supply, with no room for it. */ noRoom: boolean }
+  /** The painting was hung before its end, so the rest placed itself. */ settled: boolean; /** Painted to the end by hand. */ painted: boolean; /** The prize was a supply, with no room for it. */ noRoom: boolean }
 
 /** A bigger canvas, with clocks and goal to match. */
 function grown(p: PaintingPlan, g: number): PaintingPlan {
@@ -182,6 +196,10 @@ export class Campaign {
   levelCount = 3;
   /** The step of the ladder it was begun at; null off the ladder. */
   step: number | null = null;
+  /** The player's first campaign: its first painting has no rule of a boss yet, and the tutorial's paintings stay out of it (v0.124). */
+  first = false;
+  /** The hook for one more tool was bought. */
+  hook = false;
   private used: number[] = [];
   private rerolls = 0;
   private bosses: Boss[];
@@ -280,7 +298,7 @@ export class Campaign {
   early(i = this.index): boolean { return !!this.rules.early && !this.duo && i === EARLY_AT; }
   /** For one player, the paintings before a boss practise its main rule, gently at first. Bosses bring their own rules. */
   rulesAt(i = this.index): BossRules | undefined {
-    if (this.duo || this.boss(i)) return undefined;
+    if (this.duo || this.boss(i) || (this.first && i === 0)) return undefined;
     const b = this.bosses[this.early(i) ? 1 : this.act(i)];
     return b ? gentle(b, this.early(i) ? EARLY_STRENGTH : this.strength(i)) : undefined;
   }
@@ -366,6 +384,9 @@ export class Campaign {
     const fresh = [...(own >= 0 ? [own] : []), ...shuffled(open.length >= 3 ? open : this.deck.filter((i) => !this.used.includes(i) && i !== own), rng)], all = [...fresh, ...shuffled(this.deck.filter((i) => this.used.includes(i)), rng)];
     const shows = (i: number) => wanted.filter((s) => (this.art[i]!.marks[s]?.length ?? 0) > 0).length;
     const left = wanted.length ? all.sort((a, b) => Number(b === own) - Number(a === own) || Number(fresh.includes(b)) - Number(fresh.includes(a)) || shows(b) - shows(a)) : all;
+    // two canvases of the same subject are hardly a choice: the second shows something else, if a painting as good is left
+    const same = (i: number) => this.art[i]!.subject === this.art[left[0]!]!.subject;
+    if (left.length > 2 && same(left[1]!)) { const at = left.findIndex((i, k) => k > 1 && !same(i) && fresh.includes(i) && shows(i) >= shows(left[1]!)); if (at > 0) left.splice(1, 0, ...left.splice(at, 1)); }
     const supplies = this.index < TAUGHT.swatch ? BOOSTERS.filter((b) => SIMPLE_SUPPLIES.includes(b.id)) : BOOSTERS;
     const rewards: Reward[] = shuffled<Reward>([{ kind: 'coins', coins: 3 }, { kind: 'booster', id: shuffled(supplies, rng)[0]!.id }, { kind: 'reroll' }], rng);
     const classic = this.index < TAUGHT.cuts ? 1 : this.index < TAUGHT.odd ? MOSTLY_CLASSIC : CLASSIC;
@@ -383,6 +404,7 @@ export class Campaign {
     }
     const first = normal(0), kind = this.kindAt();
     if (kind) this.dress(first, kind, p);
+    else if (!odd && !this.duo && !this.last && !this.plan().boss && this.index >= (this.first ? 2 : 1)) Object.assign(second, { goal: Math.round((second.goal * BOLD.goal) / 100) * 100, bold: BOLD.coins });
     const list = [first, second, ...(doors > 2 ? [normal(2)] : [])];
     return shuffled(list, rng);
   }
@@ -447,15 +469,15 @@ export class Campaign {
   finish(r: Round): Outcome {
     const c = this.canvas!, met = r.targetHit, boss = this.plan().boss, gold = r.patched.length === 0, lost = !met;
     this.score += r.score;
-    this.gallery.push({ id: this.art[c.art]!.id, score: r.score, gold, met });
-    const pay: Pay = { base: (boss && met ? 6 : 4) + this.doorPay, pace: r.paces + (met ? 3 - this.levelsAt() : 0), time: Math.min(4, Math.floor(r.secondsLeft / 12)), whole: gold ? r.mods.clearCoins + 1 : 0, clean: met && r.mistakes === 0 ? 2 : 0, rules: 0, total: 0 };
+    this.gallery.push({ id: this.art[c.art]!.id, score: r.score, gold, met, best: r.bestSlam, flow: r.bestCombo });
+    const pay: Pay = { base: (boss && met ? 6 : 4) + this.doorPay, pace: r.paces + (met ? 3 - this.levelsAt() : 0), time: Math.min(4, Math.floor(r.secondsLeft / 12)), whole: gold ? r.mods.clearCoins + 1 : 0, clean: met && r.faults === 0 ? 2 : 0, end: met && r.painted ? END_PAY : 0, bold: met ? c.bold ?? 0 : 0, rules: 0, total: 0 };
     const sum = pay.base + pay.pace + pay.time + pay.whole + pay.clean;
     pay.rules = Math.round((sum * (this.rules.coins - 100)) / 100);
-    pay.total = sum + pay.rules;
+    pay.total = sum + pay.rules + pay.end + pay.bold; // what a button or a door promised is paid as it said
     this.won = met && this.last;
     const reward = met ? c.reward : null;
     this.resume = null;
-    if (lost || this.won) { this.phase = 'done'; return { met, lost, won: this.won, gold, pay, reward: null, score: r.score, settled: r.settled, noRoom: false }; }
+    if (lost || this.won) { this.phase = 'done'; return { met, lost, won: this.won, gold, pay, reward: null, score: r.score, settled: r.settled && !r.painted, painted: r.painted, noRoom: false }; }
     this.run.extra = 0;
     this.run.coins += pay.total;
     this.gift = [];
@@ -469,7 +491,7 @@ export class Campaign {
     this.rerolls = 0;
     this.run.rerollCost = 2;
     this.stock();
-    return { met, lost, won: false, gold, pay, reward, score: r.score, settled: r.settled, noRoom };
+    return { met, lost, won: false, gold, pay, reward, score: r.score, settled: r.settled && !r.painted, painted: r.painted, noRoom };
   }
   /** What a tool with more canvases to choose from pays for each. */
   private get doorPay(): number { return this.run.curios.some((id) => curio(id).doors) ? DOOR_PAY[this.run.level(this.run.curios.find((id) => curio(id).doors)!) - 1] ?? 0 : 0; }
@@ -486,7 +508,7 @@ export class Campaign {
     if (this.run.coins < this.rerollCost) return false;
     if (this.freeRerolls) this.freeRerolls--; else this.run.coins -= this.run.rerollCost++;
     this.rerolls++;
-    this.stock();
+    this.stock(true);
     return true;
   }
   /** An Eye is only sold if at least 30% of the paintings left suit it. */
@@ -499,7 +521,24 @@ export class Campaign {
   private schooled(c: Curio): boolean { const s = this.schools; return !s || (c.pair ? c.pair.every((k) => s.includes(k)) : shelvesOf(c.id).some((k) => s.includes(k))); }
   private get pool(): Curio[] { return [...CURIOS, ...EYES, ...(this.index >= PAIRS_FROM ? PAIRS : [])].filter((c) => this.fits(c.subject) && this.schooled(c)); }
   private shopRng(n: number): () => number { return makeRng(mix(this.seed, n + this.index * 40 + this.rerolls)); }
-  private stock(): void { this.run.stock(this.pool, this.shopRng(1000), CURIO_SHELVES.filter((s) => this.index >= SHELF_FROM[s] && (!this.schools || this.schools.includes(s)))); }
+  private stock(again = false): void { this.run.stock(this.pool, this.shopRng(1000), CURIO_SHELVES.filter((s) => this.index >= SHELF_FROM[s] && (!this.schools || this.schools.includes(s))), again); }
+  /** The counter sells a hook for one more tool: from the shop after the first boss, until it is bought. */
+  get hookSold(): boolean { return this.hook || (this.index >= ACT_ENDS[0]! && this.run.toolSlots < HOOK.most); }
+  buyHook(): boolean {
+    if (this.hook || !this.hookSold || this.run.coins < HOOK.price) return false;
+    this.run.coins -= HOOK.price;
+    this.run.toolSlots++;
+    this.hook = true;
+    return true;
+  }
+  /** A player's first campaign, as it begins. No boss of it is named after a painting left out; a save brings its own. */
+  useFirst(draw = true): void {
+    this.first = true;
+    this.deck = this.deck.filter((i) => !TUTORIAL_ART.includes(this.art[i]!.id));
+    if (!draw || !this.bosses.some((b) => TUTORIAL_ART.includes(b.art ?? ''))) return;
+    const ids = new Set(this.deck.map((i) => this.art[i]!.id));
+    this.bosses = bossesFor((id) => ids.has(id), makeRng(mix(this.seed, 1)));
+  }
   open(id: ShelfId): boolean { return this.run.open(id, this.pool, this.shopRng(60000)); }
   /** Bosses beaten so far in this campaign. */
   get beaten(): number { return this.gallery.filter((h, i) => i < STANDARD.length - 1 && STANDARD[i]!.boss && h.met !== false).length + (this.won ? 1 : 0); }
@@ -549,7 +588,7 @@ export class Campaign {
 
   toJSON(): Save {
     const { seed, index, phase, score, canvas, resume, gallery, used, won, gift, rerolls, freeRerolls, run } = this;
-    return { version: 1, ...(this.ways ? { ways: true } : {}), ...(this.schools ? { schools: this.schools } : {}), ...(this.canvasKinds.length ? { kinds: this.canvasKinds } : {}), ...(this.seal ? { seal: this.seal } : {}), bosses: this.bosses.map((b) => b.id), ...(this.forTwo ? { duo: true, acts: this.acts } : { acts: this.bosses.map((b) => b.id), ...(this.acts.length ? { pair: this.acts } : {}), ...(this.duo ? { together: true } : {}) }), rules: this.rules, collection: this.collection, ...(this.rooms.length ? { rooms: this.rooms } : {}), polish: run.polish, ...(Object.keys(run.strength).length ? { strength: run.strength } : {}), extra: run.extra, ...(this.guard ? { guard: this.guard } : {}), ...(this.start ? { start: this.start } : {}), ...(this.packed ? { packed: true } : {}), ...(this.levelCount !== 3 ? { levels: this.levelCount } : {}), ...(this.step !== null ? { step: this.step } : {}), shelves: run.shelves, shelf: run.shelf, seed, index, phase, score, canvas, resume, gallery, used, won, gift, rerolls, freeRerolls, coins: run.coins, curios: run.curios, boosters: run.boosters, memo: run.memo, offers: run.offers, rerollCost: run.rerollCost };
+    return { version: 1, ...(this.ways ? { ways: true } : {}), ...(this.schools ? { schools: this.schools } : {}), ...(this.canvasKinds.length ? { kinds: this.canvasKinds } : {}), ...(this.seal ? { seal: this.seal } : {}), ...(this.first ? { first: true } : {}), ...(this.hook ? { hook: true } : {}), bosses: this.bosses.map((b) => b.id), ...(this.forTwo ? { duo: true, acts: this.acts } : { acts: this.bosses.map((b) => b.id), ...(this.acts.length ? { pair: this.acts } : {}), ...(this.duo ? { together: true } : {}) }), rules: this.rules, collection: this.collection, ...(this.rooms.length ? { rooms: this.rooms } : {}), polish: run.polish, ...(Object.keys(run.strength).length ? { strength: run.strength } : {}), extra: run.extra, ...(this.guard ? { guard: this.guard } : {}), ...(this.start ? { start: this.start } : {}), ...(this.packed ? { packed: true } : {}), ...(this.levelCount !== 3 ? { levels: this.levelCount } : {}), ...(this.step !== null ? { step: this.step } : {}), shelves: run.shelves, shelf: run.shelf, seed, index, phase, score, canvas, resume, gallery, used, won, gift, rerolls, freeRerolls, coins: run.coins, curios: run.curios, boosters: run.boosters, memo: run.memo, offers: run.offers, rerollCost: run.rerollCost };
   }
   /** Null if the save cannot be read by this version. */
   static fromJSON(s: Save | null, art: readonly Art[]): Campaign | null {
@@ -585,6 +624,8 @@ export class Campaign {
       if (copy.levels === 1 || copy.levels === 2) c.levelCount = copy.levels;
       if (typeof copy.step === 'number' && copy.step >= 0 && copy.step <= TOP_STEP) c.step = Math.round(copy.step);
       if (copy.packed === true) c.packed = true;
+      if (copy.first === true) c.useFirst(false);
+      if (copy.hook === true) { c.hook = true; c.run.toolSlots++; }
       if (isStart(copy.start)) { c.start = copy.start; c.run.toolSlots += startOf(c.start)!.slots ?? 0; }
       c.ways = copy.ways === true;
       if (Array.isArray(copy.schools)) c.schools = copy.schools.filter((s) => (CURIO_SHELVES as readonly string[]).includes(s));

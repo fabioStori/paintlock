@@ -1,0 +1,80 @@
+/* v0.124: how each tool stands, the way back in after a lost campaign, and the celebration of a won one. */
+
+/* ---- a tool beside the table: at rest it fades, and a small mark counts for it */
+.chip .state { position: absolute; z-index: 4; left: 31px; top: -7px; min-width: 17px; padding: 1px 5px 2px; border-radius: 99px; background: #14101f; color: #fff; font: 800 calc(11.5px * var(--ts, 1))/1.15 var(--font); font-style: normal; text-align: center; white-space: nowrap; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
+.chip .state:empty, .chip .tip .now:empty { display: none; }
+.chip.rest .tile { filter: grayscale(1); }
+.chip.rest .tile > svg { opacity: .42; } /* the drawing fades, never the words on it */
+.chip.rest > .name { opacity: .88; }
+.chip.rest .state { background: #6b6675; }
+.chip .tip .now { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid #fff4; font-weight: 600; }
+body.tight .chip .state { left: auto; right: -4px; }
+body:is(.phone, .short) .chip .state { left: auto; right: 0; top: -5px; font-size: min(calc(11px * var(--ts, 1)), 13px); padding: 1px 4px 2px; letter-spacing: -.02em; }
+
+/* ---- a lost campaign: the gentler rules, one press away */
+#card .easier { display: block; width: fit-content; max-width: 100%; margin: 4px auto 8px; padding: 8px 18px 9px; min-height: 44px; line-height: 1.25; box-shadow: inset 0 0 0 2px var(--accent); }
+#card .easier span { font-weight: 400; }
+body:is(.phone, .short) #card .easier { padding: 5px 14px 6px; margin: 2px auto 5px; font-size: min(calc(14px * var(--ts, 1)), 4.4vw); }
+body.phone #card .easier span { display: block; }
+body.short #card .easier { font-size: min(calc(13.5px * var(--ts, 1)), 4vh); }
+
+/* ---- a won campaign: its ten paintings on the gallery wall */
+#overlay:not(.solid):has(> #card > .gala) { background: #2b3f35; }
+#overlay:not(.solid):has(> #card > .gala) > #gallery-wall { display: block; animation: wall-in .4s ease-out; }
+#card:has(> .gala) { width: min(1120px, calc(100vw - 24px)); background: none; box-shadow: none; outline: 0; padding: 10px 0; color: #f6f2e8; overflow: hidden auto; }
+.gala { position: relative; display: grid; gap: clamp(8px, 2vh, 20px); justify-items: center; text-align: center; }
+#card .gala .kit-label { color: #fbeab8; }
+#card .gala h2 { margin: 2px 0 0; color: #fff7ec; font-size: min(calc(38px * var(--ts, 1)), 8.6vw, 9vh); line-height: 1.1; text-shadow: 0 2px 10px #0009; }
+.gala-wall { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 22px); width: 100%; align-items: center; }
+#card .gala .hung { margin: 0; width: 100%; opacity: 0; transform: translateY(-16px) scale(1.12); }
+#card .gala .hung.up { opacity: 1; transform: none; transition: opacity .18s, transform .32s cubic-bezier(.2, .9, .3, 1.25); }
+#card .gala .hung img { display: block; box-sizing: border-box; width: 100%; max-width: none; height: clamp(54px, 19vh, 190px); max-height: none; object-fit: cover; border: 8px solid #c99a3e; border-image: var(--gilt-paint, var(--gilt)) 40 / 8px round; outline: 1px solid #3a2a10; box-shadow: 0 10px 22px #0009; }
+#card .gala .hung.patched img { border-image-source: none; border-color: #8b8680; outline-color: #4a4642; }
+#card .gala-score { margin: 0; line-height: 1; }
+.gala-score small { display: block; margin-bottom: 4px; color: #c9d6cc; font-size: calc(14px * var(--ts, 1)); }
+.gala-score b { font-family: var(--display, var(--font)); font-size: min(calc(56px * var(--ts, 1)), 13vw, 13vh); font-variant-numeric: tabular-nums lining-nums; color: #f0d27a; text-shadow: 0 2px 10px #0009; }
+#card .gala-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin: 0; opacity: 0; transition: opacity .5s .5s; }
+#card .gala.told .gala-facts { opacity: 1; }
+#card .gala-facts :is(dt, dd) { display: inline; margin: 0; font-size: calc(15px * var(--ts, 1)); }
+#card .gala-facts dt { color: #c9d6cc; font-weight: 500; }
+#card .gala-facts dd { margin-left: 7px; color: #fff7ec; font-weight: 700; }
+.gala .route { display: none; } /* the wall says it; kept for those who hear the screen */
+#card .gala .foot-row { position: static; margin: 0; padding: 0; background: none; box-shadow: none; }
+#card .gala .foot-row::before { display: none; }
+.gala .sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.gala .burst { position: absolute; width: 0; height: 0; }
+.gala .burst u { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--spark); box-shadow: 0 0 9px 2px var(--spark); transform: rotate(var(--a)) translateX(0); animation: gala-burst 1.2s cubic-bezier(.12, .75, .3, 1) forwards; }
+@keyframes gala-burst { 60% { opacity: 1; } to { opacity: 0; transform: rotate(var(--a)) translateX(var(--far)); } }
+body.phone .gala-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+body.phone #card .gala .hung img { height: clamp(44px, 9.6vh, 96px); border-width: 6px; border-image-width: 6px; }
+body.phone #card .gala .hung:nth-child(10) { grid-column: 2; }
+body.phone.big-text .gala { gap: 6px; }
+body.phone.big-text #card .gala .hung img { height: clamp(36px, 7vh, 96px); }
+body.phone.big-text .gala-wall { gap: 5px 8px; }
+body.phone.big-text #card .gala h2 { font-size: min(calc(38px * var(--ts, 1)), 7.2vw); }
+body.phone.big-text #card .gala-facts { row-gap: 2px; }
+body.short .gala { gap: 5px; }
+body.short #card .gala .hung img { height: 17vh; border-width: 5px; border-image-width: 5px; }
+body.short .gala-wall { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+body.short #card .gala-facts :is(dt, dd) { font-size: min(calc(14px * var(--ts, 1)), 4.4vh); }
+@media (prefers-reduced-motion: reduce) { #overlay:has(> #card > .gala) > #gallery-wall { animation: none !important; } #card .gala .hung.up, #card .gala-facts { transition: none; } }
+
+/* ---- Hang it now, on a phone on its side: a full press target; it takes the painting's name's room, as upright */
+body.short #cash.hang { min-height: 44px; }
+body.short:has(#cash.hang:not([hidden])) #plate { display: none; }
+#banner small { text-wrap: balance; }
+#tipbox { align-content: center; }
+
+/* ---- a bold canvas on a phone: a tag beside its goal, not a line of its own */
+.door .bold-tag { display: none; }
+body:is(.phone, .short) .choose .door .odd.bold { display: none; }
+body:is(.phone, .short) .choose .door .bold-tag { display: inline-block; background: #f0d27a; color: #2a1c08; font-weight: 700; }
+@media (max-height: 700px) { /* the smallest phones: the three to choose from come first */
+  body.phone #card .easier { padding-block: 9px; margin-block: 0 3px; font-size: min(calc(14px * var(--ts, 1)), 3.9vw); }
+  body.phone #card.paged > .over .over-line { font-size: min(calc(14.5px * var(--ts, 1)), 4.05vw); }
+  body.phone #card .easier span, body.phone #card:has(.easier) .open-pick small:not(.way, .count) { display: none; }
+}
+body.short #card:has(.easier) .open-pick small:not(.way, .count) { display: none; } /* its name, its picture and its way still tell which it is */
+body.phone.big-text #card .easier span { display: none; }
+body.phone.big-text #card.paged > .over .over-line { font-size: min(calc(14.5px * var(--ts, 1)), 4.05vw); }
+html body.short.big-text #card.paged .over [data-view="campaign"] :is(p, dt, dd) { font-size: min(calc(12.5px * var(--ts, 1)), 3.25vh); line-height: 1.14; }

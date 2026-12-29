@@ -78,7 +78,7 @@ export function stageWall(): void {
     addEventListener('resize', () => {
       if (queued) return;
       queued = true;
-      setTimeout(() => { queued = false; if (!overlay.hidden && overlay.querySelector('#card > .result')) stageWall(); }, 200);
+      setTimeout(() => { queued = false; if (!overlay.hidden && overlay.querySelector('#card > :is(.result, .gala)')) stageWall(); }, 200);
     });
   }
   const w = Math.max(1, overlay.clientWidth || innerWidth), h = Math.max(1, overlay.clientHeight || innerHeight);

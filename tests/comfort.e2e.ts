@@ -1,5 +1,6 @@
 // Comfort: the largest text and colour marks, with no words cut off anywhere.
 import { expect, test, type Page } from '@playwright/test';
+import { hang } from './finish';
 import { readAll } from './lessons';
 import { cut, english } from './words';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
@@ -60,7 +61,7 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
     await page.waitForFunction(() => '__game' in window);
     await page.click('#campaign');
     await look('route');
-    for (const step of await page.locator('#card [data-to]:visible').evaluateAll((bs) => [...new Set(bs.map((b) => (b as HTMLElement).dataset.to!))])) { await page.click(`#card [data-to="${step}"]`); await look(`route-${step}`); }
+    for (const step of await page.locator('#card [data-to]:visible').evaluateAll((bs) => [...new Set(bs.map((b) => (b as HTMLElement).dataset.to!))].sort((a, b) => +(b === 'how') - +(a === 'how')))) { await page.click(`#card [data-to="${step}"]`); await look(`route-${step}`); }
     await page.click('#go', { timeout: 5000 });
     await page.waitForSelector('[data-door="1"]', { timeout: 5000 });
     await look('doors');
@@ -76,7 +77,7 @@ for (const [w, h, label, mobile] of [[390, 844, 'phone', true], [360, 640, 'smal
     // the settings beside the table pause the painting, on the pause card
     if (await page.locator('#settings').isVisible()) { await page.click('#settings'); await look('panel'); await page.click('#go'); }
     await page.evaluate(() => { (window as any).__game.round.spec.target = 1; });
-    for (let i = 0; i < 200 && !(await page.locator('#card h2 ~ .row #go').isVisible()); i++) if (!(await slam(page))) await page.waitForTimeout(400);
+    for (let i = 0; i < 200 && !(await page.locator('#card h2 ~ .row #go').isVisible()); i++) { if (await page.locator('#cash').isVisible()) { await look('goal reached'); await hang(page); await page.waitForTimeout(400); } else if (!(await slam(page))) await page.waitForTimeout(400); }
     await page.waitForSelector('#card h2 ~ .row #go', { state: 'visible' });
     await page.waitForTimeout(600);
     await look('result');

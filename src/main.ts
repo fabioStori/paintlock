@@ -4,7 +4,7 @@ import { Application, UPDATE_PRIORITY } from 'pixi.js';
 import { music, onTrack, trackLine, trackNow } from './audio/music';
 import { sounds, unlockAudio } from './audio/sounds';
 import { CampaignUi, sitting, type Begin, type Host, type Mode, type ShopOptions } from './campaign-ui';
-import { adviceFor, arcadeIntroHtml, picksHtml, bookHtml, esc, pageHtml, galleryHtml, labelHtml, boardHtml, looksHtml, nextOpenHtml, nextStepsHtml, chooseHtml, chooseRowHtml, num, patchesHtml, plural, routeHtml, shopHtml, textOf, tipHtml, type Service } from './cards';
+import { levelWords, adviceFor, arcadeIntroHtml, picksHtml, bookHtml, esc, pageHtml, galleryHtml, labelHtml, boardHtml, looksHtml, nextOpenHtml, nextStepsHtml, chooseHtml, chooseRowHtml, num, patchesHtml, plural, routeHtml, shopHtml, textOf, tipHtml, type Service } from './cards';
 import { difficultyOf, stepName } from './core/difficulty';
 import { budget } from './core/paintbox';
 import { nearestPreset } from './core/progress';
@@ -16,6 +16,7 @@ import { DuoUi } from './duo-ui';
 import { bindKeys, keysHtml } from './keys';
 import { fromQuery } from './core/custom';
 import { settling } from './levels';
+import { toolState } from './core/tool-state';
 import { Count, fitSum } from './count';
 import { countedHtml, fmtMult, receiptHtml } from './receipt';
 import { sortable } from './drag';
@@ -24,7 +25,7 @@ import { pageLessons } from './card-pager';
 import { arrangeNow, freshViews, startCardViews } from './card-views';
 import { CROSS, pips, tile } from './icons';
 import { bindGuide, guideHtml, readyHtml, turnTo, type Page } from './guide';
-import { STANDARD, START_BOOSTERS, type Art } from './core/campaign';
+import { END_PAY, STANDARD, START_BOOSTERS, type Art } from './core/campaign';
 import { dayKey, dayNumber } from './core/daily';
 import { booster, bossOf, curio, gentle, veilKind, type BossRules, type Eye, type ShelfId } from './core/items';
 import { briefText, Round, type BoardSpec, type Counted, type GameEvent } from './core/round';
@@ -79,6 +80,7 @@ async function main(): Promise<void> {
   /** The tutorial and the first few paintings are counted slower, to be followed. */
   let explaining = false;
   const count = new Count(() => fx.reduced);
+  let chipsAt = 0; // when the tools last showed how they stand
   let clockless = false, noteOf = () => '', aimOf = () => '', rulesOf = () => '';
   let tutor: Tutor | null = null; // set during the tutorial's paintings
   const eyesOff = new Set<Eye>();
@@ -203,6 +205,9 @@ async function main(): Promise<void> {
     shownBrief = '';
     // A painting with briefs keeps room for their card under the score.
     document.body.classList.toggle('briefs', !!round.spec.briefs);
+    $('cash').innerHTML = `${mode === 'arcade' ? tr`Sign it` : tr`Hang it now`} <kbd>${tr`Space`}</kbd>`;
+    $('cash').classList.toggle('hang', mode !== 'arcade');
+    wantsHung = hangTold = hungFresh = false;
     drawCards();
     drawLevels();
     closeCard();
@@ -217,7 +222,7 @@ async function main(): Promise<void> {
     const r0 = round;
     if (r0.forgeries) view.after(1.6, () => tip('forgeries', tr`Some pieces are <b>fakes</b>, a little off in colour. They never join. Drop one in the <b>bin for fakes</b> for paint and time; placing one is a mistake.`));
     else if (r0.sleeping.length) view.after(1.6, () => tip('living', tr`While you hold a piece, parts of the painting show a coloured outline. Finish one and it <b>comes alive</b>, helping you for the rest of the level.`));
-    else if (r0.commission.size) view.after(1.6, () => tip('commission', tr`While you hold a piece, the <b>commission</b> shows a gold outline. Place all of it with no mistakes and nothing grey for the patron’s prize.`));
+    else if (r0.commission.size) view.after(1.6, () => tip('commission', tr`While you hold a piece, the <b>commission</b> shows a gold outline. Place all of it yourself, with no mistakes, for the patron’s prize.`));
     if (ownedEyes().length) view.after(3, () => tip('eyes', `${tr`An <b>Eye</b> lights up pieces and the places they go. ${say(tr`Press <kbd>E</kbd>`, tr`Tap it`)} to turn it off and on.`}`));
   }
   const startRound = () => once(async () => {
@@ -273,13 +278,13 @@ async function main(): Promise<void> {
     if (mode !== 'practice') for (const e of events) {
       if (e.type === 'slam' && (mode !== 'duo' || e.by === undefined || e.by === duo.session?.me)) noteFeat('group', e.size); // for two, only your own
       else if (e.type === 'level' && e.missing === 0) noteFeat('spare', e.seconds);
-      else if (e.type === 'settled') noteFeat('spare', e.seconds); // the level that reaches the goal
+      else if (e.type === 'settled' && !hungFresh) noteFeat('spare', e.seconds); // the level that reaches the goal
     }
     for (const e of events) {
       if (e.type === 'slam') {
         // the score waits for the count, but never where the placement ends something: that is told at once
         if (count.counting && !events.some((x) => x.type === 'target' || x.type === 'level' || x.type === 'end' || x.type === 'settled' || x.type === 'painting')) count.owed += e.gained;
-        if (explaining && mode !== 'practice') tip('counted', say(tr`Click <b>the two numbers</b> to see how a placement was counted, step by step. The clock waits.`, tr`Tap <b>the two numbers</b> to see how a placement was counted, step by step. The clock waits.`));
+        if (explaining && mode !== 'practice') tip('counted', say(tr`Click <b>the two numbers</b> to see how a placement was counted, step by step. The clock waits.`, tr`Tap <b>the two numbers</b> to see how a placement was counted, step by step. The clock waits.`), true);
       } else if (e.type === 'join') { replay($('chips'), 'pop'); replay($('mult'), 'pop'); }
       else if (e.type === 'mistake') {
         if (e.forgery) { replay($('flash'), 'on'); tip('forgery', tr`That was a <b>fake</b>: it is marked now. Drop it in the <b>bin for fakes</b>.`); }
@@ -289,7 +294,8 @@ async function main(): Promise<void> {
       else if (e.type === 'target') {
         if (mode !== 'arcade' && closing) continue; // told with the level, or as it completes itself
         sounds.target();
-        if (mode === 'arcade') { $('cash').hidden = false; banner(tr`Goal reached!`, tr`Finish the painting for its bonus, or sign it`, 1.4, true); } else banner(tr`Goal reached!`, mode === 'practice' ? tr`In a campaign, the rest now places itself` : tr`Keep going for a better score`, 1.4, true);
+        if (mode === 'arcade') { $('cash').hidden = false; banner(tr`Goal reached!`, tr`Finish the painting for its bonus, or sign it`, 1.4, true); }
+        else banner(tr`Goal reached!`, mode === 'practice' ? tr`In a campaign, you could hang the painting now` : !round!.asks ? tr`Keep going for a better score` : mode === 'campaign' && round!.commissionOpen ? tr`Hang it now, or finish the commission` : mode === 'campaign' && !phone() ? tr`Hang it now, or paint to the end for $${END_PAY} more` : tr`Hang it now, or paint on`, 2.2, true);
       }
       else if (e.type === 'painting') finishPainting(e);
       else if (e.type === 'settled') settling(host, e);
@@ -356,19 +362,40 @@ async function main(): Promise<void> {
     bannerTimer = window.setTimeout(() => { b.hidden = true; }, seconds * 1000);
   }
   // Things worth knowing, each told once, when it first matters.
-  let tipTimer = 0;
-  function tip(id: string, html: string): void {
-    if (tutor || !playing || !$('tipbox').hidden || !firstTip(id)) return;
+  let tipTimer = 0, tipAt = -Infinity;
+  /** The player asked to hang the painting while a level was changing: it is done as soon as it can be. And: the way to hang it was told, which goes before other tips. */
+  let wantsHung = false, hangTold = false;
+  /** It was hung as a level had only just been dealt: its whole clock is no deed. */
+  let hungFresh = false;
+  /** Seconds of quiet before a tip that can wait: two in a row are not read. */
+  const QUIET = 20;
+  /** `calm`: nothing is lost if it comes later. */
+  function tip(id: string, html: string, calm = false): void {
+    if (tutor || !playing || !$('tipbox').hidden || (calm && performance.now() - tipAt < QUIET * 1000) || (round?.hangable && !hangTold) || !firstTip(id)) return;
+    tipAt = performance.now() + 7000;
     const box = $('tipbox');
     box.innerHTML = html;
-    // Never over the pieces: upright phones put it over the bar above the table (in CSS); elsewhere it covers the reference painting in the side column.
-    if (phone()) box.removeAttribute('style');
-    else {
-      const col = $('ticket').getBoundingClientRect(), ref = $('reference').getBoundingClientRect();
-      Object.assign(box.style, { left: `${col.left}px`, width: `${col.width}px`, top: `${ref.height ? ref.top : 8}px`, translate: 'none', maxWidth: 'none' });
-    }
     box.hidden = false;
+    placeTip(box, id);
     tipTimer = window.setTimeout(hideTip, 7000);
+  }
+  /** Never over the pieces, nor over the painting being copied (v0.124): on an upright phone over the two numbers and the tools, or
+   *  beside the painting where the two numbers are what it is about; elsewhere in the side column, where nothing else stands or else over the painting's name. */
+  function placeTip(box: HTMLElement, id = ''): void {
+    box.removeAttribute('style');
+    const ref = $('reference').getBoundingClientRect();
+    if (phone()) {
+      if (id !== 'counted' || !$('cash').hidden) { Object.assign(box.style, { top: `${$('ticket').getBoundingClientRect().top}px`, maxHeight: 'none' }); return; }
+      const left = ref.left < innerWidth / 2 ? ref.right + 6 : 8, right = ref.left < innerWidth / 2 ? 8 : innerWidth - ref.left + 6;
+      Object.assign(box.style, { left: `${left}px`, right: `${right}px`, padding: '5px 9px' });
+      if (box.scrollHeight > box.clientHeight + 1) box.removeAttribute('style'); // too much for the room beside it, in large words: the whole bar
+      return;
+    }
+    const col = $('ticket').getBoundingClientRect(), used = ['ticket', 'gauges', 'chain', 'brief', 'cash'].map((id) => $(id)).filter((e) => e.offsetParent !== null && !e.classList.contains('idle')).map((e) => e.getBoundingClientRect());
+    Object.assign(box.style, { left: `${col.left}px`, width: `${col.width}px`, translate: 'none', maxWidth: 'none', top: '0' });
+    const h = box.offsetHeight, foot = $('tools').getBoundingClientRect().top, under = Math.max(...used.map((r) => r.bottom)) + 8, plate = $('plate').getBoundingClientRect();
+    if (under + h > foot - 4 && ref.height && plate.top >= ref.bottom - 2) box.style.minHeight = `${plate.height}px`; // over the painting's name, all of it
+    box.style.top = `${under + h <= foot - 4 ? under : ref.height && plate.top >= ref.bottom - 2 ? plate.top : Math.max(8, Math.min(foot, $('cash').hidden ? foot : $('cash').getBoundingClientRect().top) - 6 - h)}px`; // and never over Hang it now
   }
   function hideTip(): void { clearTimeout(tipTimer); $('tipbox').hidden = true; }
   function replay(el: Element | null, cls: string): void {
@@ -379,11 +406,41 @@ async function main(): Promise<void> {
   }
   function setText(id: string, text: string): void { const el = $(id); if (el.textContent !== text) el.textContent = text; }
 
+  /** Hang it now: there from the moment the goal is reached, until the painting is hung. */
+  function hudHang(r: Round): void {
+    if (mode === 'arcade' || mode === 'practice' || mode === 'duo') return;
+    const can = playing && r.hangable, b = $('cash');
+    if (b.hidden === can) { b.hidden = !can; b.classList.remove('asked'); hideTip(); } // a tip placed before it came would cover it
+    if (!can) return;
+    if (wantsHung && !view.blocked && !r.between && !paused) cashIn();
+    else if (!hangTold && r.running && !view.blocked && $('banner').hidden) {
+      hangTold = true;
+      if (mode === 'campaign' && r.commissionOpen) tip('hang-patron', tr`<b>The goal is safe.</b> Paint on for the <b>commission</b> and <b>$${END_PAY}</b> more, or <b>hang it now</b> without them.`);
+      else tip('hang', mode === 'campaign' ? tr`<b>Nothing can be lost now.</b> Paint to the end for <b>$${END_PAY}</b> more, or <b>hang it now</b> and the rest places itself.` : tr`<b>Nothing can be lost now.</b> Paint on for a higher score, or <b>hang it now</b> and the rest places itself.`);
+    }
+  }
+  /** Each tool shows whether it is at rest, and how far it has come. */
+  function hudChips(): void {
+    chipsAt = performance.now();
+    const r = round, live = !!r && playing && !r.over;
+    for (const chip of $('curios').children as HTMLCollectionOf<HTMLElement>) {
+      const id = chip.dataset.id!, s = live ? toolState(r, id, run.level(id)) : null, key = s ? `${s.on}|${s.note}|${s.why}` : '';
+      if ((chip.dataset.state ?? '') === key) continue;
+      chip.dataset.state = key;
+      chip.classList.toggle('rest', !!s && !s.on);
+      const mark = chip.querySelector<HTMLElement>('.state')!, now = chip.querySelector<HTMLElement>('.now')!;
+      mark.textContent = s?.note ?? '';
+      now.textContent = s ? levelWords(s.why, mode === 'campaign' || mode === 'duo' || mode === 'custom') : '';
+    }
+  }
+
   let shownLinks = '', shownHeat = -1;
   function hud(dt: number): void {
     const r = round;
     if (!r) return;
     const ahead = view.forecast;
+    hudHang(r);
+    if (performance.now() - chipsAt > 160) hudChips();
     if (ahead && !count.counting) count.stop(); // the next piece is in hand: the numbers tell about it
     const told = r.score - count.owed;
     shownScore = Math.abs(told - shownScore) < 1 ? told : shownScore + (told - shownScore) * (1 - Math.exp(-dt * 9));
@@ -391,7 +448,7 @@ async function main(): Promise<void> {
     // Without a goal the bar follows the painting.
     const share = Number.isFinite(r.spec.target) ? shownScore / r.spec.target : r.layout.cells.filter((p) => r.table.clusterOf(p).locked).length / r.layout.cells.length;
     $('progress').style.transform = `scaleX(${Math.min(1, share)})`;
-    if (ahead) tip('ahead', tr`The number by the piece you hold is what <b>placing it now</b> scores. It falls as the speed bonus drains. A blue <b>+paint</b> on a loose piece is what joining it adds to the palette.`);
+    if (ahead) tip('ahead', tr`The number by the piece you hold is what <b>placing it now</b> scores. It falls as the speed bonus drains. A blue <b>+paint</b> on a loose piece is what joining it adds to the palette.`, true);
     if (!count.on) {
       setText('chips-name', ahead ? tr`Paint` : tr`Palette`); // held, all the paint it would score; at rest, what waits on the palette
       setText('chips', num(ahead ? Math.round(ahead.chips) : r.pot));
@@ -447,8 +504,8 @@ async function main(): Promise<void> {
     // Only what is held: room left over is shown in the shop.
     $('curios').innerHTML = run.curios.map((id) => {
       const c = curio(id);
-      const level = run.level(c.id), tip = `<span class="tip"><b class="who">${esc(c.name)} ${level > 1 ? pips(level) : ''}</b>${textOf(c, mode !== 'arcade', level)}${c.eye ? say(' (E)', '') : ''}</span>`;
-      const body = `<span class="icon">${tile(c.id, level)}</span><span class="name">${esc(c.name)}</span>${tip}`;
+      const level = run.level(c.id), tip = `<span class="tip"><b class="who">${esc(c.name)} ${level > 1 ? pips(level) : ''}</b>${textOf(c, mode !== 'arcade', level)}${c.eye ? say(' (E)', '') : ''}<b class="now"></b></span>`;
+      const body = `<span class="icon">${tile(c.id, level)}</span><i class="state"></i><span class="name">${esc(c.name)}</span>${tip}`;
       return c.eye ? `<button class="chip eye" data-id="${c.id}" data-eye="${c.eye}" aria-pressed="${!eyesOff.has(c.eye)}" style="--eye:#${EYE_COLORS[c.eye].toString(16)}">${body}</button>` : `<div class="chip" tabindex="0" data-id="${c.id}">${body}</div>`;
     }).join('');
     const bare = !!round?.spec.bare && !round.over; // a Master copy (v0.111): supplies wait for the next painting
@@ -457,6 +514,7 @@ async function main(): Promise<void> {
       return `<button class="chip${bare ? ' shut' : ''}" data-slot="${i}"${bare ? ' aria-disabled="true"' : ''}><span class="icon">${tile(b.id, level)}</span><span class="name">${esc(b.name)} <kbd>${i + 1}</kbd></span><span class="tip"><b class="who">${esc(b.name)} ${level > 1 ? pips(level) : ''}</b>${textOf(b, mode !== 'arcade', level)}</span></button>`;
     }).join('');
     if (mode === 'duo') duo.session?.decorate();
+    hudChips();
     squeeze();
   }
   /** Names make way when the tools would run under the supplies. */
@@ -519,6 +577,16 @@ async function main(): Promise<void> {
   addEventListener('contextmenu', (e) => { if (touch() && !(e.target as HTMLElement).closest('input, select, a, #guide')) e.preventDefault(); });
 
   function cashIn(): void {
+    if (round?.hangable && playing && !paused) {
+      wantsHung = view.blocked || round.between; // between two levels it waits a moment
+      $('cash').classList.toggle('asked', wantsHung);
+      if (wantsHung) return;
+      hideTip();
+      hungFresh = !round.running;
+      view.release();
+      view.apply(() => round!.hang());
+      return;
+    }
     if (round && playing && !paused && !view.blocked) for (const e of round.cashIn()) if (e.type === 'end') endRound(e.won);
   }
   $('cash').onclick = cashIn;

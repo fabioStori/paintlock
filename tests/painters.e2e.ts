@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hang } from './finish';
 import { turnTo } from './parts';
 
 // Presets open by their tools or by a deed in the way they play (v0.110).
@@ -63,6 +64,7 @@ test('deeds count in play, and a preset a deed opened is told on the next card',
     if (over) break;
     if (!(await slam(page))) await page.waitForTimeout(300);
   }
+  await hang(page);
   await page.waitForSelector('#card .unlock.big', { timeout: 60000, state: 'attached' });
   await turnTo(page, 'new');
   await expect(page.locator('#card .unlock.big').first()).toBeVisible();

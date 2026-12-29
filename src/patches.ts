@@ -3,6 +3,22 @@ export interface Patch { version: string; date: string; title: string; notes: st
 
 export const PATCHES: Patch[] = [
   {
+    version: 'v0.124', date: '29 December 2026', title: 'Hang it now, or paint on',
+    notes: [
+      'Reaching the goal of a campaign painting no longer ends it. Nothing can be lost from then on, and you choose: hang it now, with the button or Space, and the rest places itself; or paint on for as long as you like. Place every piece yourself and it pays $3 more.',
+      'A painting you finish hangs in your gallery even when its score falls short of the goal. The campaign still ends there.',
+      'Your first campaign begins at its canvases, with nothing to set up, and its first painting has no special rule. The paintings of the tutorial do not come up in it again.',
+      'After an early loss, one button starts again as a Sunday Painter: lower goals, longer clocks and a helper.',
+      'Tools show how they stand. One that can do nothing now fades, and a small mark counts for you: placements left, the multiplier so far, how close the next Stroke is. Point at a tool, or tap it, to read it in words.',
+      'The two canvases show different subjects when they can, and a slipped corner of the cloth gives a glimpse of the painting. One is often bold: a higher goal, and $4 more.',
+      'After the first boss the counter sells one more hook, for $18: room for one more tool for the rest of the campaign.',
+      'A won campaign is celebrated: its ten paintings go up on the gallery wall one by one, and the score is counted.',
+      'Smaller things: tips no longer cover the painting you copy from, nor each other. A picture lesson about a rule comes once in an act, not before every painting. New shelves are never the same two again. With a prize, a computer shows the whole shop at once. On a phone, the score a piece would make stays clear of the score card. In the tutorial’s shop, the shelf that is lit can be pressed.',
+      'A painting with pieces left grey hangs in its grey frame again: it had been shown in gold.',
+      'In Portuguese, the last marks on tools that were still in English are translated.',
+    ],
+  },
+  {
     version: 'v0.123', date: '28 December 2026', title: 'Every placement is counted aloud',
     notes: [
       'When you place pieces, you see the score being made: each piece’s paint flies to the blue number, then speed, flow and the size of the group are added, and each tool jumps in turn with what it gave. The points land last. It takes less than a second, a little longer in your first few games, and never holds you up: a quick second placement goes straight on.',

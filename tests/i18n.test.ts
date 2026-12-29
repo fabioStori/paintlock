@@ -56,7 +56,7 @@ describe('Portuguese', () => {
   });
 
   it('leaves no English word in the styles that cannot be changed', () => {
-    const words = ['style', 'shop', 'kit', 'menu', 'phone', 'setup', 'book', 'page', 'views', 'looks'].flatMap((f) => readFileSync(`src/${f}.css`, 'utf8').match(/content: ?['"][^'"]*[A-Za-z]{3}[^'"]*['"]/g) ?? []);
+    const words = ['style', 'shop', 'kit', 'menu', 'phone', 'setup', 'book', 'page', 'views', 'looks', 'gala'].flatMap((f) => readFileSync(`src/${f}.css`, 'utf8').match(/content: ?['"][^'"]*[A-Za-z]{3}[^'"]*['"]/g) ?? []);
     expect(words).toEqual(["content: 'Start'", "content: 'Back'"]); // the names on a controller's own buttons
   });
 

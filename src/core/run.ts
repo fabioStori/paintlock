@@ -118,11 +118,13 @@ export class Run {
     return true;
   }
 
+  /** The shelves put out last: new ones are never the same two. */
+  private put: readonly ShelfId[] = [];
   openShop(): void { this.rerollCost = 2; this.stock(); }
   reroll(): boolean {
     if (this.coins < this.rerollCost) return false;
     this.coins -= this.rerollCost++;
-    this.stock();
+    this.stock(undefined, undefined, undefined, true);
     return true;
   }
   /** A supply's level, 1 to 3. */
@@ -204,11 +206,15 @@ export class Run {
   }
 
   /** Puts out two shelves: one of curios, and either another or the boosters. Kinds of tool already owned come up more often. */
-  stock(pool: readonly Curio[] = PLAIN_POOL, rng = this.rng, allowed: readonly ShelfId[] = CURIO_SHELVES): void {
+  stock(pool: readonly Curio[] = PLAIN_POOL, rng = this.rng, allowed: readonly ShelfId[] = CURIO_SHELVES, again = false): void {
     const owned = new Set(this.curios.flatMap(shelvesOf));
     const full = this.weighted(CURIO_SHELVES.filter((s) => allowed.includes(s) && this.goods(s, pool).length >= 2), (s) => (owned.has(s) ? OWNED_SHELF : 1), rng);
-    const [first = 'boosters', other = 'boosters'] = full, second: ShelfId = rng() < 0.5 ? 'boosters' : other;
+    const first: ShelfId = full[0] ?? 'boosters', other: ShelfId = full[1] ?? 'boosters', was: readonly ShelfId[] = this.shelves.length ? this.shelves : this.put;
+    let second: ShelfId = rng() < 0.5 ? 'boosters' : other;
+    const same = (b: ShelfId) => was.length > 0 && [first, b].every((s) => was.includes(s)) && was.every((s) => s === first || s === b);
+    if (again && same(second)) second = [other, 'boosters' as ShelfId, ...full.slice(2)].find((b) => b !== first && !same(b)) ?? second; // paid for, so never the same two again
     this.shelves = first === second ? [first] : this.shuffled([first, second], rng);
+    this.put = this.shelves;
     this.shelf = null;
     this.offers = [];
   }

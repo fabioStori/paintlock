@@ -1,5 +1,5 @@
 // Plays the shipped campaign rules with simulated players, to set goals. node tools/campaign-check.mjs [runs]
-// Whole campaigns, with shopping: node tools/campaign-check.mjs whole [runs]. The daily challenge: node tools/campaign-check.mjs daily [days]
+// Whole campaigns, with shopping: node tools/campaign-check.mjs whole [runs]. PAINT=1: every painting is painted to its end after the goal, not hung at once. The daily challenge: node tools/campaign-check.mjs daily [days]
 // Bots do not see pictures, so sections, Eyes and marks are not judged here, only scores and clocks.
 import { Round } from '../src/core/round.ts'; import { Campaign, SPECIAL_GOAL, STANDARD } from '../src/core/campaign.ts';
 import { CURIOS, BOOSTERS, bossOf } from '../src/core/items.ts'; import { makeRng } from '../src/core/cut.ts'; import { PRESETS } from '../src/core/difficulty.ts'; import { startOf } from '../src/core/starts.ts';
@@ -43,7 +43,7 @@ const looksFor = (n, rng) => { const sky = .05 + rng() * .3; return Array.from({
 export function paint(camp, canvas, sk, rng, curios, boosters) {
   const layout = camp.layout(canvas), n = layout.rows * layout.cols, rand = () => Math.floor(rng() * 2 ** 24);
   const board = { rows: layout.rows, cols: layout.cols, seed: rand(), layout, cut: canvas.cut, looks: looksFor(n, rng) };
-  const r = new Round({ board, time: 1, target: camp.deals ? canvas.goal : 1e9, settle: camp.deals, curios, polish: camp.run.polish, alike: camp.helps.alike, helper: camp.helps.helper, gift: camp.helps.gift, ...(camp.bare ? { bare: true } : {}), boss: camp.boss()?.id ?? null, ...(camp.rulesAt() ? { rules: camp.rulesAt(), by: camp.ahead()?.by } : {}), memo: camp.deals ? camp.run.memo : {}, levels: camp.levels(canvas, Array.from({ length: n }, rand)), chainCap: camp.chainCap, kinds: camp.kinds(), ...(camp.paintMods() ? { start: camp.paintMods() } : {}) });
+  const r = new Round({ board, time: 1, target: camp.deals ? canvas.goal : 1e9, settle: camp.deals && process.env.PAINT ? 'ask' : camp.deals, curios, polish: camp.run.polish, alike: camp.helps.alike, helper: camp.helps.helper, gift: camp.helps.gift, ...(camp.bare ? { bare: true } : {}), boss: camp.boss()?.id ?? null, ...(camp.rulesAt() ? { rules: camp.rulesAt(), by: camp.ahead()?.by } : {}), memo: camp.deals ? camp.run.memo : {}, levels: camp.levels(canvas, Array.from({ length: n }, rand)), chainCap: camp.chainCap, kinds: camp.kinds(), ...(camp.paintMods() ? { start: camp.paintMods() } : {}) });
   if (!camp.deals) boosters = [...boosters]; let done = 0, used = 0;
   for (;;) { const t0 = r.clock; bot(r, sk, rng, boosters); if ([...r.active].every((p) => r.table.clusterOf(p).locked)) done++; used += t0 - r.clock; if (r.over) break; r.patch(); r.nextLevel(); }
   return { score: r.score, done, used, round: r };
@@ -67,11 +67,13 @@ export function whole(seed, sk, rules) {
     if (camp.phase === 'choice') { const two = camp.choices(); offered = two.some((c) => c.kind); const kind = two.find((c) => c.kind), other = two.find((c) => c !== kind && !c.special);
       // PLAIN=1: the door a kind was made from, left plain (its cut and painting, the plain goal, clocks and prize), for a like-for-like check
       const pick = kind && process.env.PLAIN && other ? { ...kind, kind: undefined, goal: other.goal, secs: [...other.secs], reward: other.reward } : kind;
-      camp.choose(pick ?? two.find((c) => !c.special) ?? two[0]); }
+      const bold = process.env.BOLD ? two.find((c) => c.bold) : undefined; // BOLD=1: always the bold canvas; else never
+      camp.choose(pick ?? bold ?? two.find((c) => !c.special && !c.bold) ?? two[0]); }
     const index = camp.index, o = paint(camp, camp.canvas, sk, rng, run.curios, run.boosters), end = camp.finish(o.round);
     log.push({ index, kind: camp.canvas.kind, offered, met: end.met, ratio: o.score / camp.canvas.goal, done: o.done, early: end.met && o.round.level < 2 });
     if (camp.phase !== 'shop') break;
     if (camp.gift.length) camp.take(camp.gift[0]);
+    if (process.env.HOOK && run.curios.length >= run.toolSlots) camp.buyHook(); // HOOK=1: one more tool, once the hooks are full
     for (let turn = 0; turn < 3; turn++) {
       const shelf = run.shelves.find((s) => s !== 'boosters') ?? run.shelves[0];
       if (shelf && run.curios.length < run.toolSlots) { camp.open(shelf); for (const x of [...run.offers].sort((a, b) => want(b) - want(a))) if (want(x) && (want(x) > 1 || turn > 0)) run.buy(x); }
@@ -88,6 +90,7 @@ if (process.argv[1]?.endsWith('campaign-check.mjs')) {
   // To try other goals: SCALE=1.2 or SCALE=1,1,1.1,... (one a painting)
   if (process.env.SCALE) { const k = process.env.SCALE.split(',').map(Number); STANDARD.forEach((p, i) => { p.goal = Math.round(p.goal * (k[i] ?? k[k.length - 1]) / 500) * 500; }); }
   if (process.env.ONLY) for (const k of Object.keys(PRESETS)) if (k !== process.env.ONLY) delete PRESETS[k];
+  if (process.env.WHO) for (const k of Object.keys(SKILL)) if (k !== process.env.WHO) delete SKILL[k]; // one kind of player: WHO=average
   const SHAPES = ['rect', 'outside', ...Object.keys(MASKS)];
   if (MODE === 'whole') for (const [name, rules] of Object.entries(PRESETS)) for (const [sn, sk] of Object.entries(SKILL)) {
     const all = Array.from({ length: N }, (_, s) => whole(s * 31 + 7, sk, rules));

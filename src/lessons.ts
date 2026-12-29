@@ -43,10 +43,17 @@ export function topicsAt(c: Campaign, on: ReadonlySet<TwistId>, i = c.index): To
   ];
 }
 const seen = (): unknown[] => { const v = stored<unknown>(SEEN, []); return Array.isArray(v) ? v : []; };
-/** What to show before a painting: its rules, every time, and anything else never shown before. */
+/** The rules told already in this act of this campaign (v0.124): not told again painting after painting. */
+const TOLD = 'paintlock.lessons-told';
+function toldAt(c: Campaign, i: number): readonly unknown[] {
+  const t = stored<{ seed?: number; act?: number; list?: unknown } | null>(TOLD, null);
+  return t && t.seed === c.seed && t.act === c.act(i) && Array.isArray(t.list) ? t.list : [];
+}
+export const markTold = (c: Campaign, topics: readonly Topic[], i = c.index): void => store(TOLD, { seed: c.seed, act: c.act(i), list: [...new Set([...toldAt(c, i), ...topics])] });
+/** What to show before a painting: a rule the first time an act brings it, all of a boss's while its encore is new, and anything else never shown before. */
 export function beforeAt(c: Campaign, on: ReadonlySet<TwistId>, i = c.index): Topic[] {
-  const list = seen();
-  return topicsAt(c, on, i).filter((t) => RULES.includes(t) || !list.includes(t));
+  const list = seen(), told = toldAt(c, i), boss = c.boss(i), encore = !!boss?.encore && !encoreSeen(boss.id);
+  return topicsAt(c, on, i).filter((t) => (RULES.includes(t) ? encore || !told.includes(t) : !list.includes(t)));
 }
 export function markSeen(topics: readonly Topic[]): void { store(SEEN, [...new Set([...seen(), ...topics])]); }
 /** Whether a boss's encore has been told. */
@@ -141,7 +148,7 @@ function lesson(t: Topic, at: At): Lesson {
         [svg(`<rect x="14" y="14" width="56" height="72" rx="6" fill="#f4ecd8" stroke="${INK}" stroke-width="2.5"/><rect x="90" y="14" width="56" height="72" rx="6" fill="#f4ecd8" stroke="${GOLD}" stroke-width="4"/>` + painting(98, 22, 40, 34) + word(118, 76, '$', GOLD, 18)),
           tr`Now and then a patron asks for a commission on one of the two canvases: a part painted from another work, for a prize.`],
         [svg(canvas(56, 10, 96, 80) + side(88, 26, 48, 32, GOLD) + piece(14, 44) + hand(22, 52) + arrow(36, 48, 90, 40)),
-          tr`While you hold a piece, the commission shows a gold outline. Place all of it with no mistakes, and nothing grey, for the prize.`],
+          tr`While you hold a piece, the commission shows a gold outline. Place all of it yourself, with no mistakes, before you hang the painting.`],
       ],
     };
     case 'briefs': {

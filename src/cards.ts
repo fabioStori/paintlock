@@ -1,6 +1,6 @@
 // What the cards say. Pure text: main.ts, campaign-ui.ts and custom-ui.ts wire the buttons.
 import { lang, list, num, plural, tr } from './i18n';
-import { ACT_ENDS, STANDARD, START_BOOSTERS, type Art, type Campaign, type Canvas, type CanvasKind, type Outcome, type Reward } from './core/campaign';
+import { ACT_ENDS, END_PAY, STANDARD, START_BOOSTERS, type Art, type Campaign, type Canvas, type CanvasKind, type Outcome, type Reward } from './core/campaign';
 import { COLLECTIONS, collection, EXHIBITION, EXHIBITION_OPENS, exhibitionOpen, paintingsIn, themedWon, type Collection } from './core/collections';
 import { ALL_BOSSES, BOARDS, boardName, SPLITS, type Custom } from './core/custom';
 import { CUT_NAMES, CUTS, type CutStyle } from './core/cut';
@@ -29,6 +29,8 @@ import { FRAME_ORDER, FRAMES, STEP_FRAMES, LOOK_ORDER, LOOKS, miniOf, swatches, 
 export const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export { list, num, plural };
 /** Where there are levels, clocks run per level. */
+/** A line that says "level", said of a round in Arcade. */
+export const levelWords = (t: string, levels: boolean): string => (lang !== 'en' ? t.replace(/\[([^|\]]*)\|([^\]]*)\]/g, levels ? '$1' : '$2') : levels ? t : t.replace(/\blevel\b/g, 'round'));
 export function textOf(x: Curio | Booster, levels: boolean, level = 1): string { return tint(plainText(x, levels, level)); }
 const N = '\\d+(?:[.,]\\d+)?', PAINT = new RegExp(`\\+${N}(?=(?: more)? (?:paint|de tinta))`, 'g'), TIMES = new RegExp(`[+×]${N}(?= (?:multiplier|no multiplicador))`, 'g'), TIMES_AFTER = new RegExp(`(multiplicador )(×${N})`, 'g');
 /** The amounts in a tool's words, in the colour of the number they go to: blue for paint, rose for the multiplier, solid where they multiply. */
@@ -82,10 +84,19 @@ function prizeWon(o: Outcome): string {
   return `<p class="prize">${tr`Prize: ${where}`}</p>`;
 }
 
-/** A canvas under a cloth: only its outline shows. */
-function covered(l: Layout): string {
-  const cells = l.cells.map((p) => `M${p % l.cols} ${Math.floor(p / l.cols)}h1v1h-1z`).join('');
-  return `<svg class="covered" viewBox="-.35 -.35 ${l.cols + 0.7} ${l.rows + 0.7}" aria-hidden="true"><path class="edge" d="${cells}"/><path class="cloth" d="${cells}"/><path class="fold" d="${cells}" fill="url(#cloth-fold)"/></svg>`;
+/** A canvas under a cloth: its outline, and where one corner of the cloth has slipped, a glimpse of the painting (v0.124). */
+function covered(l: Layout, src: string, i: number): string {
+  const { cols, rows } = l, cells = l.cells.map((p) => `M${p % cols} ${Math.floor(p / cols)}h1v1h-1z`).join(''), least = Math.min(cols, rows) * 0.52;
+  // the corner with the most canvas under it: a shaped canvas may have none there
+  const under = ([right, low]: readonly [boolean, boolean]) => l.cells.filter((p) => { const x = (p % cols) + 0.5, y = Math.floor(p / cols) + 0.5; return (right ? cols - x : x) + (low ? rows - y : y) < least; }).length;
+  const spots = ([[true, true], [false, true], [true, false], [false, false]] as const).map((s) => [s, under(s)] as const).sort((a, b) => b[1] - a[1]), [[right, low], n] = spots[0]!;
+  // a canvas in parts slips on its last part only
+  let run = 0;
+  while (run < cols && l.has((low ? rows - 1 : 0) * cols + (right ? cols - 1 - run : run))) run++;
+  const k = run ? Math.min(least, run) : least;
+  const X = right ? cols : 0, Y = low ? rows : 0, dx = right ? -k : k, dy = low ? -k : k, id = `slip-${i}`;
+  const slip = n < 3 ? '' : `<g clip-path="url(#${id}-shape)"><image href="${src}" width="${cols}" height="${rows}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><path class="flap" d="M${X + dx} ${Y}L${X + dx * 0.86} ${Y + dy * 0.86}L${X} ${Y + dy}Z"/></g>`;
+  return `<svg class="covered" viewBox="-.35 -.35 ${cols + 0.7} ${rows + 0.7}" aria-hidden="true"><defs><clipPath id="${id}-shape"><path d="${cells}"/></clipPath><clipPath id="${id}"><path d="M${X} ${Y}L${X + dx} ${Y}L${X} ${Y + dy}Z"/></clipPath></defs><path class="edge" d="${cells}"/><path class="cloth" d="${cells}"/><path class="fold" d="${cells}" fill="url(#cloth-fold)"/>${slip}</svg>`;
 }
 
 // ---- campaign
@@ -144,7 +155,7 @@ export function chooseHtml(o: OpenChoice, art: readonly Art[], base: string, hun
     } else {
       pic = `<span class="school-mark">${shelfIcon(c.key as ShelfId)}</span>`;
       // the tools it adds: not pairings, not already sold on a shelf that is open
-      const open = schools(), fresh = SHELVES[c.key as ShelfId].ids.filter((x) => !curio(x)?.pair && !(open && shelvesOf(x).some((k) => open.includes(k))));
+      const open = schools(), fresh = SHELVES[c.key as ShelfId].ids.filter((x) => !curio(x)?.pair && !(open && shelvesOf(x).some((k) => k !== c.key && open.includes(k)))); // the school itself may be open already: just chosen
       more = tr`${plural(fresh.length, 'new tool')} for the campaign’s shop`;
     }
     return `<button class="stock theme open-pick${chosen ? ' chosen' : ''}" data-open-pick="${id}" aria-pressed="${chosen}"${shut ? ' disabled' : ''}>${pic}<span><b>${esc(c.name)}</b><small>${esc(c.text)}</small><small class="way">${esc(more)}</small>${chosen ? `<small class="count">${tr`Open now`}</small>` : ''}</span></button>`;
@@ -270,12 +281,12 @@ export function choiceHtml(c: Campaign, pair: readonly Canvas[], base: string, b
     const l = c.layout(x), marks = needs.length ? c.marks(x) : {}, sizes = c.levelSizes(x);
     const eyes = needs.map((s) => { const n = marks[s]?.length ?? 0; return `<span class="${n ? 'has' : 'none'}">${tile(s)} ${n ? tr`${SUBJECT_NAMES[s]} on ${plural(n, 'piece')}` : tr`no ${SUBJECT_NAMES[s]} here`}</span>`; }).join('');
     const kind = x.split === 'outside' ? tr`Outside in` : SHAPE_NAMES[x.shape], cut = x.cut && x.cut !== 'classic' ? tr`, cut in ${CUT_NAMES[x.cut].toLowerCase()}` : '';
-    const a = c.art[x.art]!, sees = c.seeing, choosing = !!picks && sees >= 3 && !!x.prizes?.length;
+    const a = c.art[x.art]!, sees = c.seeing, choosing = !!picks && sees >= 3 && !!x.prizes?.length && !c.last;
     const at = choosing ? picks![i] ?? x.prizes!.findIndex((r) => samePrize(r, x.reward)) : -1;
-    const look = sees ? `<img class="covered seen${sees < 2 ? ' grey' : ''}" src="${base}${a.file}" alt="">` : covered(l);
-    const odd = x.special ? tr`Special canvas: a harder goal, a tool for a prize` : x.kind ? KIND_LINE[x.kind] : '';
-    const door = `<button class="door ${odd ? 'special' : ''}" data-door="${i}"${x.kind ? ` data-kind="${x.kind}"` : ''}>${look}<b>${esc(sees ? a.title : subjectName(a))}</b>${odd ? `<em class="odd">${odd}</em>` : ''}<span>${tr`${kind}, ${l.cells.length} pieces`}${cut}</span>
-      <small>${sizes.map((n, k) => tr`${n} in ${c.levelSecs(x)[k]}s`).join(' · ')}</small><span class="goal">${tr`Goal ${num(x.goal)}`}</span>${eyes}<span class="prize"><small>${choosing ? tr`Prize you chose, if you reach the goal` : tr`Prize if you reach the goal`}</small><span><i class="prize-word">${tr`Prize:`} </i>${prizeText(choosing ? prizeOf(x, at) : x.reward)}</span></span></button>`;
+    const look = sees ? `<img class="covered seen${sees < 2 ? ' grey' : ''}" src="${base}${a.file}" alt="">` : covered(l, base + a.file, i);
+    const odd = x.special ? tr`Special canvas: a harder goal, a tool for a prize` : x.kind ? KIND_LINE[x.kind] : x.bold ? tr`A bold canvas: a higher goal, and $${x.bold} more` : '';
+    const door = `<button class="door ${odd ? 'special' : ''}" data-door="${i}"${x.kind ? ` data-kind="${x.kind}"` : ''}>${look}<b>${esc(sees ? a.title : subjectName(a))}</b>${odd ? `<em class="odd${x.bold ? ' bold' : ''}">${odd}</em>` : ''}<span>${tr`${kind}, ${l.cells.length} pieces`}${cut}</span>
+      <small>${sizes.map((n, k) => tr`${n} in ${c.levelSecs(x)[k]}s`).join(' · ')}</small><span class="goal">${tr`Goal ${num(x.goal)}`}</span>${x.bold ? `<span class="bold-tag">${tr`Bold: $${x.bold} more`}</span>` : ''}${eyes}${c.last ? `<span class="prize"><span>${tr`Reach the goal and the campaign is won`}</span></span></button>` : `<span class="prize"><small>${choosing ? tr`Prize you chose, if you reach the goal` : tr`Prize if you reach the goal`}</small><span><i class="prize-word">${tr`Prize:`} </i>${prizeText(choosing ? prizeOf(x, at) : x.reward)}</span></span></button>`}`;
     if (!choosing) return door;
     return `<div class="door-col">${door}<div class="prize-picks" role="group" aria-label="${tr`Its prize`}">${x.prizes!.map((r, k) => `<button class="prize-pick" data-prize="${i}:${k}" aria-pressed="${k === at}">${prizeShort(r)}</button>`).join('')}</div></div>`;
   };
@@ -298,7 +309,7 @@ function aheadHtml(c: Campaign, boss: Boss | null): string {
 
 /** The pause card's account of where things stand. */
 export function standingHtml(c: Campaign, r: Round): string {
-  return `<p>${tr`<b>Painting ${c.index + 1} of ${STANDARD.length}, level ${r.level + 1} of ${r.spec.levels!.length}.</b> ${r.targetHit ? tr`The goal is reached.` : tr`${num(r.score)} of ${num(r.spec.target)} points so far.`}`}</p>
+  return `<p>${tr`<b>Painting ${c.index + 1} of ${STANDARD.length}, level ${r.level + 1} of ${r.spec.levels!.length}.</b> ${r.hangable ? tr`The goal is reached: hang the painting now, or paint it to the end for $${END_PAY} more.` + (r.commissionOpen ? tr` The commission is paid only if you place all of it yourself.` : '') : r.targetHit ? tr`The goal is reached.` : tr`${num(r.score)} of ${num(r.spec.target)} points so far.`}`}</p>
     ${routeHtml(c)}${r.targetHit ? '' : `<p>${tr`Miss the goal and the campaign ends.`}</p>`}<p>${tr`Quitting saves the campaign, and this level just as it is.`}</p>`;
 }
 
@@ -319,11 +330,11 @@ const scoreBar = (score: number, goal: number): string =>
 export interface Told { label: string; note?: string; patron?: string; pair?: string; /** The best placement, to see how it was counted. */ best?: Counted | null }
 export function resultHtml(c: Campaign, o: Outcome, a: Art, goal: number, img: string, unlock: LookId | null, boss: string | null, advice: string | null, told: Told, opened = ''): string {
   const p = o.pay, head = boss ? tr`${esc(boss)} is beaten!` : o.gold ? tr`Painting finished!` : tr`Painting saved!`;
-  const why = o.settled ? tr`You reached the goal of ${num(goal)}, so the rest of the painting placed itself and its time left is paid.` : tr`You reached the goal of ${num(goal)}.`;
+  const why = o.painted ? tr`You reached the goal of ${num(goal)} and painted it to the end.` : o.settled ? tr`You reached the goal of ${num(goal)}, so the rest of the painting placed itself and its time left is paid.` : tr`You reached the goal of ${num(goal)}.`;
   return `<div class="result">${hungArt(a, img, o.gold, '')}<div class="result-card">
     <span class="kit-label won">${tr`Goal reached`}</span><h2>${head}</h2>${viewsHtml('result', tr`The result`, [{ id: 'score', name: tr`Score`, html: `<p class="score-line"><b class="big-score">${num(o.score)}${tr`</b> points.`}</p>${scoreBar(o.score, goal)}
     <div class="result-tags">${p.total ? `<span>${note('coin', `+$${p.total}`)}</span>` : ''}<span class="hung-tag">${tr`Hung in your gallery`}${o.gold ? tr`, in gold` : ''}</span></div>${countedHtml(told.best, 'best')}${routeHtml(c)}` }, { id: 'pay', name: tr`Pay`, html: `<p class="why settled">${why}${o.gold ? '' : tr` Pieces missed when a clock ran out stay grey.`}</p>${advice ? tipHtml(advice) : ''}
-    ${payRows([[boss ? tr`Boss` : tr`Painting`, p.base], [tr`On pace`, p.pace], [tr`Time left`, p.time], [tr`Nothing left grey`, p.whole], [tr`No mistakes`, p.clean], [tr`Pay at ${c.rules.coins}%`, p.rules]])}
+    ${payRows([[boss ? tr`Boss` : tr`Painting`, p.base], [tr`On pace`, p.pace], [tr`Time left`, p.time], [tr`Nothing left grey`, p.whole], [tr`No mistakes`, p.clean], [tr`Painted to the end`, p.end], [tr`Bold canvas`, p.bold], [tr`Pay at ${c.rules.coins}%`, p.rules]])}
     ${prizeWon(o)}${told.patron ?? ''}` }, { id: 'new', name: tr`New`, html: `${unlock ? unlockHtml(unlock) : ''}${opened}${told.note ?? ''}` }, { id: 'pair', name: tr`Pair`, html: besideHtml('pair', told.pair ?? '') }, { id: 'story', name: tr`Story`, html: besideHtml('story', told.label) }])}
     <div class="row foot-row"><button class="big-btn" id="go">${tr`To the shop`}</button></div></div></div>`;
 }
@@ -338,17 +349,19 @@ export function wallLabel(a: Art, open: boolean): string {
 }
 export const noteHtml = (c: Collection, n: number, text: string): string => `<aside class="label note"><b class="kicker">${tr`${esc(c.name)} · note ${n} of ${c.notes!.length}`}</b><p>${esc(text)}</p></aside>`;
 
-export function overHtml(c: Campaign, o: Outcome, goal: number, unlock: LookId | null, base: string, keep: { from: readonly string[]; chosen: readonly string[]; n: number }, advice: string | null, label = '', tracks: Tracks | null = null, opened = '', choice = ''): string {
+export function overHtml(c: Campaign, o: Outcome, goal: number, unlock: LookId | null, base: string, keep: { from: readonly string[]; chosen: readonly string[]; n: number }, advice: string | null, label = '', tracks: Tracks | null = null, opened = '', choice = '', sunday = false, kept = false): string {
   const lost: [string, string][] = [[tr`Kept`, tr`Looks, beaten bosses, the gallery and your paintbox`], [tr`Starts over`, tr`Coins, supplies, the other tools, their polish and your place`]];
   const met = c.gallery.filter((h) => h.met !== false), gold = met.filter((h) => h.gold).length;
   const wall = `<div class="wall">${met.map((h) => { const a = c.art.find((x) => x.id === h.id)!; return `<figure class="hung ${h.gold ? 'gold' : 'patched'}"><img src="${base}${a.file}" alt="${esc(a.title)}"></figure>`; }).join('')}</div>`;
   const closing = c.rooms.length ? `<p class="callout">${tr`<b>The Exhibition is hung.</b> ${esc(list(c.rooms.map((id) => collection(id).name)))}: three collections, and their three bosses beaten. This is the end of the road. Every campaign stays open, and the paintbox and the gallery still have more to keep.`}</p>` : '';
-  const box = keepHtml(keep), kept = { id: 'keep', name: keep.n > 1 && keep.from.length > 1 ? tr`Keep tools` : tr`Keep a tool`, html: keep.from.length ? box : '' }, none = keep.from.length ? '' : box;
+  const box = keepHtml(keep), tools = { id: 'keep', name: keep.n > 1 && keep.from.length > 1 ? tr`Keep tools` : tr`Keep a tool`, html: keep.from.length ? box : '' }, none = keep.from.length ? '' : box;
   if (o.won) return `<div class="over"><h2>${c.rooms.length ? tr`The Exhibition is hung!` : tr`The gallery is complete!`}</h2>${routeHtml(c)}<p class="over-line">${tr`${plural(met.length, 'painting')} hung, ${gold} in gold frames. Campaign score ${num(c.score)}.`}</p>
-    ${viewsHtml('over', tr`What the campaign gave`, [{ id: 'campaign', name: tr`Paintings`, html: `${closing}${wall}${label}` }, { id: 'new', name: tr`New`, html: `${tracks ? trackNews(tracks) : ''}${unlock ? unlockHtml(unlock) : ''}${opened}` }, { id: 'opens', name: tr`Opens next`, html: choice }, kept, { id: 'tracks', name: tr`Progress`, html: `${none}${tracks ? tracksHtml(tracks) : ''}` }])}<div class="row foot-row"><button class="quiet" id="home">${tr`Back to the menu`}</button><button class="big-btn" id="go">${tr`New campaign`}</button></div></div>`;
+    ${viewsHtml('over', tr`What the campaign gave`, [{ id: 'campaign', name: tr`Paintings`, html: `${closing}${wall}${label}` }, { id: 'new', name: tr`New`, html: `${tracks ? trackNews(tracks) : ''}${unlock ? unlockHtml(unlock) : ''}${opened}` }, { id: 'opens', name: tr`Opens next`, html: choice }, tools, { id: 'tracks', name: tr`Progress`, html: `${none}${tracks ? tracksHtml(tracks) : ''}` }])}<div class="row foot-row"><button class="quiet" id="home">${tr`Back to the menu`}</button><button class="big-btn" id="go">${tr`New campaign`}</button></div></div>`;
+  const parts = [{ id: 'opens', name: tr`Opens next`, html: choice }, { id: 'new', name: tr`New`, html: opened }, tools, { id: 'campaign', name: tr`Campaign`, html: `${advice ? tipHtml(advice) : ''}${none}${tracks ? tracksHtml(tracks, lost) : dl(lost)}${met.length ? wall : ''}` }].filter((v) => v.html.trim());
+  if (sunday) parts[0]!.html = `<button class="quiet easier" id="sunday"><b>${tr`Try again as a Sunday Painter`}</b> <span>${tr`Lower goals, longer clocks, and a helper`}</span></button>${parts[0]!.html}`; // in the part seen first, so the others keep their room
   return `<div class="over"><h2>${o.ended ? tr`Campaign ended` : tr`${num(Math.max(1, goal - o.score))} short`}</h2>${routeHtml(c)}
-    <p class="over-line">${o.ended ? tr`You ended it with ${plural(met.length, 'painting')} hung, and a score of ${num(c.score)}.` : tr`${num(o.score)} of ${num(goal)}: the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.`}</p>
-    ${viewsHtml('over', tr`What the campaign gave`, [{ id: 'opens', name: tr`Opens next`, html: choice }, { id: 'new', name: tr`New`, html: opened }, kept, { id: 'campaign', name: tr`Campaign`, html: `${advice ? tipHtml(advice) : ''}${none}${tracks ? tracksHtml(tracks, lost) : dl(lost)}${met.length ? wall : ''}` }])}<div class="row foot-row"><button class="quiet" id="home">${tr`Back to the menu`}</button><button class="big-btn" id="go">${o.ended ? tr`New campaign` : tr`Try again`}</button></div></div>`;
+    <p class="over-line">${o.ended ? tr`You ended it with ${plural(met.length, 'painting')} hung, and a score of ${num(c.score)}.` : tr`${num(o.score)} of ${num(goal)}: the campaign ends at painting ${c.index + 1} of ${STANDARD.length}, with a score of ${num(c.score)}.`}${kept ? ` ${tr`You finished the painting, so it hangs in your gallery all the same, in a plain frame.`}` : ''}</p>
+    ${viewsHtml('over', tr`What the campaign gave`, parts)}<div class="row foot-row"><button class="quiet" id="home">${tr`Back to the menu`}</button><button class="big-btn" id="go">${o.ended ? tr`New campaign` : tr`Try again`}</button></div></div>`;
 }
 
 /** Which tools go into the paintbox for good. */
@@ -374,7 +387,7 @@ export function adviceFor(r: Round, run: Run): string | null {
 // ---- shop
 
 /** Something sold over the counter, at any visit. */
-export interface Service { id: 'sitting'; name: string; text: string; price: number; /** Why there is nothing more to buy. */ done: string | null }
+export interface Service { id: 'sitting' | 'hook'; name: string; text: string; price: number; /** Why there is nothing more to buy. */ done: string | null }
 export interface ShopView { title: string; rows: string; next: string; button: string; rerollCost: number; gift: readonly string[]; campaign: boolean; counter: readonly Service[] }
 
 const price = (cost: number, coins: number): string => `<span class="price ${cost > coins ? 'dear' : ''}">$${cost}</span>`;
@@ -568,7 +581,7 @@ export function galleryHtml(art: readonly Art[], hung: Record<string, Frame>, ba
     const f = stepFrame(steps[a.id], 0.5);
     return `<button class="plainbtn" data-label="${a.id}"><figure class="hung ${hung[a.id]}${f.fig}"><img src="${base}${a.file}" alt="" loading="lazy"${f.img}>${seals[a.id] ? `<span class="seal-on">${sealMark(seals[a.id]!, true)}</span>` : ''}<figcaption>${esc(a.title)}, ${esc(a.artist)}</figcaption></figure></button>`;
   }).join('');
-  return pageHtml(tr`Gallery`, { id: 'home', label: tr`Close` }, `<p>${tr`Reach a goal in the campaign to hang a painting; leave no piece grey for gold. Pick a collection to see its room; open a hung painting to read its label.`}</p>
+  return pageHtml(tr`Gallery`, { id: 'home', label: tr`Close` }, `<p>${tr`Reach a goal in the campaign, or finish a painting, to hang it; leave no piece grey for gold. Pick a collection to see its room; open a hung painting to read its label.`}</p>
     ${roomsHtml(art, hung, shown, won)}
     <div class="wall">${wall}</div>
     ${notes}${pastHtml(past)}<div class="row"><button class="quiet" id="record" title="${tr`A file of the campaigns and paintings played here, to send to whoever runs a playtest`}">${tr`Save play record`}</button></div>`, { sub: `<p class="page-sub">${tr`${n} of ${art.length} paintings hung, ${gold} in gold frames${framedN ? tr`, ${framedN} in frames of the ladder` : ''}${themed ? tr`, ${plural(themed, 'collection')} won` : ''}.`}</p>` });

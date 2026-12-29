@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hang } from './finish';
 
 // What opens as you play (v0.107). These start truly new: nothing opened, unlike every other test.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -64,8 +65,7 @@ test('a player from before keeps every way to play, and sees no Next to open', a
 
 test('the first painting hung opens the daily: told on the result card, marked New on the menu until tried', async ({ page }) => {
   const errors = await open(page, {}, '?target=200');
-  await page.click('#campaign');
-  await page.click('#go');
+  await page.click('#campaign'); // a first campaign begins at its canvases (v0.124)
   await page.click('[data-door="0"]');
   await started(page);
   for (let i = 0; i < 200; i++) {
@@ -73,6 +73,7 @@ test('the first painting hung opens the daily: told on the result card, marked N
     if (over) break;
     if (!(await slam(page))) await page.waitForTimeout(300);
   }
+  await hang(page);
   await page.waitForSelector('#card .opened', { timeout: 60000 });
   await expect(page.locator('#card .opened')).toContainText('Opens: The daily');
   await page.screenshot({ path: 'test-results/o-opened.png' });

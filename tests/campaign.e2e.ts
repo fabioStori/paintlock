@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hang, hangable, pastGala } from './finish';
 import { turnTo } from './parts';
 import { readAll } from './lessons';
 /** Everything is on the menu now (v0.106): nothing to walk to. */
@@ -38,16 +39,19 @@ const slam = async (page: Page) => {
   return true;
 };
 const level = async (page: Page) => { for (let i = 0; i < 60 && await slam(page); i++); };
-/** The rest of the levels by hand, to the result card. */
+/** The rest of the levels by hand, or until the goal is reached and it can be hung; to the result card. */
 const painting = async (page: Page) => {
   for (let i = 0; i < 3; i++) {
-    await level(page);
+    for (let k = 0; k < 60 && !(await hangable(page)) && await slam(page); k++);
+    if (await hangable(page)) { await hang(page); break; }
     const s = await state(page);
     if (s.over) break;
     await page.waitForFunction((l) => { const r = (window as any).__game.round; return r.level > l || r.over; }, s.level);
     if ((await state(page)).over) break;
     await started(page);
   }
+  await page.waitForSelector('#card h2 ~ .row #go, #gala-on', { state: 'visible' });
+  if (await page.locator('#gala-on').isVisible()) await pastGala(page);
   await page.waitForSelector('#card h2 ~ .row #go', { state: 'visible' });
   await page.waitForTimeout(600);
 };
@@ -61,21 +65,15 @@ const ROUNDING = 0.8;
 const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/${name}.png` });
 
 test('a first campaign: practice, two doors, three levels, the result, the shop and the next doors', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('set')) { sessionStorage.setItem('set', '1'); localStorage.removeItem('paintlock.campaign'); } });
   const errors = await open(page, '?seed=7&target=3000', false);
   await page.click('#campaign');
   await page.waitForSelector('#skip', { state: 'visible' });
   await page.click('#skip');
   await page.click('#go'); // the rules
-  await page.waitForSelector('.route'); // a newcomer is told how a campaign works first
-  expect(await page.locator('#card h2').textContent()).toBe('New campaign');
-  expect(await page.locator('#card').textContent()).toContain('miss the painting’s goal and the campaign ends');
-  await page.click('[data-to="difficulty"]');
-  expect(await page.locator('[data-level][aria-pressed=true]').getAttribute('data-level')).toBe('studio');
-  expect(await page.evaluate(() => localStorage.getItem('paintlock.save'))).toBeNull(); // not until it starts
-  await page.waitForTimeout(400);
-  await shot(page, 'c0-intro');
-  await page.click('#go');
-  await page.waitForSelector('[data-door]');
+  await page.waitForSelector('[data-door]'); // a newcomer's first campaign begins at once (v0.124)
+  await expect(page.locator('#card')).toContainText('Miss it and the campaign ends');
+  await expect(page.locator('#card')).toContainText('Studio Painter');
   expect(await page.locator('.route li').count()).toBe(10);
   expect(await page.locator('[data-door]').count()).toBe(2);
   await page.waitForTimeout(500);
@@ -192,7 +190,7 @@ test('save and quit comes back just where it was left in the level', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('past the goal the painting completes itself, and a win is kept when it is left meanwhile', async ({ page }) => {
+test('hung, the painting completes itself, and a win is kept when it is left meanwhile', async ({ page }) => {
   const errors = await open(page, '?seed=5&target=90000');
   await page.click('#campaign');
   await page.click('#go');
@@ -202,12 +200,12 @@ test('past the goal the painting completes itself, and a win is kept when it is 
   await page.waitForFunction(() => (window as any).__game.round.level === 1);
   await started(page);
   await page.evaluate(() => { const r = (window as any).__game.round; r.spec.target = r.score + 1; });
-  const win = async () => { await slam(page); const at = await page.evaluate(() => { const { round: r, view: v } = (window as any).__game; return { settled: r.settled, loose: r.loose().length, gliding: v.gliding }; }); expect(at).toMatchObject({ settled: true, loose: 0 }); expect(at.gliding).toBeGreaterThan(1); };
+  const win = async () => { await slam(page); await expect(page.locator('#cash')).toBeVisible(); await page.waitForTimeout(300); await page.keyboard.press('Space'); const at = await page.evaluate(() => { const { round: r, view: v } = (window as any).__game; return { settled: r.settled, loose: r.loose().length, gliding: v.gliding }; }); expect(at).toMatchObject({ settled: true, loose: 0 }); expect(at.gliding).toBeGreaterThan(1); };
   await win();
   // Read at once: on a slow machine the painting can complete itself within a second or two, and clear the save.
   const score = (await state(page)).score, save = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.save')!));
   expect(save.resume.score).toBe(score);
-  expect(await page.locator('#banner').textContent()).toContain('Goal reached!');
+  expect(await page.locator('#banner').textContent()).toContain('The rest places itself');
   expect(await page.locator('#levels .past').count()).toBe(3);
   // The table is stopped as the ending starts: on a slow machine it would be over before the test could leave it.
   await page.waitForFunction(() => {
@@ -583,11 +581,8 @@ test('no ideas on trial: a save with the old museum and briefs switched on still
 });
 
 test('presets: the Apprentice open, the rest locked until their tools are kept; a kept pair opens the Mosaicist, marked new, with Glue, Block and its rule', async ({ page }) => {
-  const errors = await open(page, '?seed=7', false);
+  const errors = await open(page, '?seed=7');
   await page.click('#campaign');
-  await page.waitForSelector('#skip', { state: 'visible' });
-  await page.click('#skip');
-  await page.click('#go'); // the rules
   await page.click('[data-to="painter"]');
   expect(await page.locator('[data-start]').count()).toBe(10); // bare, eight presets, Custom
   expect(await page.locator('[data-start="none"]').getAttribute('aria-pressed')).toBe('true');
@@ -634,11 +629,8 @@ test('the last boss hangs the campaign on one wall, the pictures large', async (
 });
 
 test('levels a painting: one level puts the whole painting on one clock, with a lower goal', async ({ page }) => {
-  const errors = await open(page, '?seed=7', false);
+  const errors = await open(page, '?seed=7');
   await page.click('#campaign');
-  await page.waitForSelector('#skip', { state: 'visible' });
-  await page.click('#skip');
-  await page.click('#go'); // the rules
   await page.click('[data-to="difficulty"]');
   expect(await page.locator('[data-levels="3"]').getAttribute('aria-pressed')).toBe('true');
   await page.click('[data-levels="1"]');

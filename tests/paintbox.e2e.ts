@@ -13,6 +13,7 @@ test('the paintbox: points from all you have done, and a tool packed polished', 
     localStorage.setItem('paintlock.looks', JSON.stringify({ bosses: 3 }));
     localStorage.setItem('paintlock.paintbox', JSON.stringify(['glue', 'hot', 'solo']));
     localStorage.setItem('paintlock.campaign', JSON.stringify({ difficulty: 'studio', own: null, collection: 'all' }));
+    localStorage.removeItem('paintlock.presets'); // a player from before v0.47: a packed paintbox goes on as Custom
     { localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true'); if (!localStorage.getItem('paintlock.settings')) localStorage.setItem('paintlock.settings', '{"lessons":false}'); };
   });
   await page.goto('/?seed=7');
@@ -81,7 +82,7 @@ test.describe('on a phone', () => {
       for (let i = 0; i < 40; i++) g['p' + i] = i < 20 ? 'gold' : 'patched';
       localStorage.setItem('paintlock.gallery', JSON.stringify(g));
       localStorage.setItem('paintlock.paintbox', JSON.stringify(['glue', 'hot', 'solo']));
-      localStorage.setItem('paintlock.campaign', JSON.stringify({ difficulty: 'sunday', own: null, collection: 'all' }));
+      localStorage.setItem('paintlock.campaign', JSON.stringify({ difficulty: 'sunday', own: null, collection: 'all' })); localStorage.removeItem('paintlock.presets'); // from before v0.47 too
       localStorage.setItem('paintlock.taught', 'true'); localStorage.setItem('paintlock.arcadeSkip', 'true');
       localStorage.setItem('paintlock.settings', '{"lessons":false}');
     });

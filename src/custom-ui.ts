@@ -99,7 +99,7 @@ export class CustomUi {
     const round = new Round({
       board: { rows, cols, seed, looks: picture.looks, layout, marks, cut: c.cut }, ...extra.spec,
       time: 0, target: c.goal || Infinity, curios: run.curios, alike: c.alike, boss: boss?.id ?? null, memo: run.memo, levels,
-      settle: !this.day, // a daily challenge goes on, for a better score
+      settle: this.day ? false : 'ask', // a daily challenge goes on, for a better score; here the player says when to hang it
     });
     Object.assign(this, { round, picture, art });
     host.show(run, 'custom');

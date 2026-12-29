@@ -581,7 +581,7 @@ export class TableView {
         const at = this.toScreen(c.x + mid[0], c.y + mid[1]);
         fx.word(`+${e.chips}`, at.x, at.y - 6, 'chips');
         if (e.grade && !round.settled) fx.cheer(this.look.cheers[e.grade], at.x, at.y - 44, e.grade);
-      } else if (e.type === 'slam') this.showSlam(e);
+      } else if (e.type === 'slam') this.showSlam(e, events.some((x) => x.type === 'target'));
       else if (e.type === 'mistake') {
         sounds.mistake();
         fx.shake(9);
@@ -654,7 +654,8 @@ export class TableView {
 
   /** Shows the points of the last placement, while they wait for its count. */
   private landing: (() => void) | null = null;
-  private showSlam(e: Extract<GameEvent, { type: 'slam' }>): void {
+  /** `goal`: it reaches the goal, and the banner that says so takes the place of the praise. */
+  private showSlam(e: Extract<GameEvent, { type: 'slam' }>, goal = false): void {
     this.landing?.(); // a second placement: the first one's points land now, not in the middle of this count
     const { fx, round } = this, reach = Math.min(3, round.mods.bombReach), cross = round.mods.crossComets > 0;
     sounds.slam(e.size, round.combo);
@@ -685,7 +686,7 @@ export class TableView {
     });
     fx.shake(2 + e.size * 1.6);
     const lead = e.pieces.filter((p) => !blasted.has(p)), mid = this.middle(lead), at = this.toScreen(mid[0], mid[1]);
-    if (e.grade && !round.settled) fx.cheer(this.look.cheers[e.grade], at.x, Math.min(at.y - 50, this.toScreen(0, -0.35).y), e.grade); // above the canvas, off the landing spots
+    if (e.grade && !round.settled && !goal) fx.cheer(this.look.cheers[e.grade], at.x, Math.min(at.y - 50, this.toScreen(0, -0.35).y), e.grade); // above the canvas, off the landing spots
     const counted = this.onSlam(e, lead), land = () => {
       if (this.landing !== land) return;
       this.landing = null;
@@ -1409,8 +1410,12 @@ export class TableView {
       const c = tag.label === 'own' ? cluster : r.table.clusters.get(+tag.label.slice(5));
       if (!c) { tag.visible = false; continue; }
       const top = Math.min(...c.members.map((p) => Math.floor(p / cols))), xs = c.members.filter((p) => Math.floor(p / cols) === top).map((p) => p % cols);
-      const x = (Math.min(...xs) + Math.max(...xs)) / 2 + 0.5, lift = tag.label === 'own' ? held.rise * held.risen : 0;
-      tag.position.set((c.x + x) * CELL, (c.y + top - lift - 0.15) * CELL - 40);
+      const x = (Math.min(...xs) + Math.max(...xs)) / 2 + 0.5, lift = tag.label === 'own' ? held.rise * held.risen : 0, y = (c.y + top - lift - 0.15) * CELL - 40;
+      // Never behind the bar above the table (v0.124): held that high, the label goes beside the piece, towards the middle of the screen.
+      const high = (this.insets.top + 4 - this.origin.y) / this.world.scale.y + tag.height / 2;
+      if (y >= high) { tag.position.set((c.x + x) * CELL, y); continue; }
+      const all = c.members.map((p) => p % cols), right = this.toScreen(c.x + x, 0).x < innerWidth / 2;
+      tag.position.set(right ? (c.x + Math.max(...all) + 1.12) * CELL + tag.width / 2 : (c.x + Math.min(...all) - 0.12) * CELL - tag.width / 2, high);
     }
   }
 

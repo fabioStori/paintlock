@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hang } from './finish';
 
 // Seals (v0.112): a collection won lends its way to another campaign, at about half strength, and stamps what is hung.
 test.describe.configure({ timeout: 150000 });
@@ -79,6 +80,7 @@ test('a seal is chosen on the setup, named as the campaign begins and on the pau
     if (over) break;
     if (!(await slam(page))) await page.waitForTimeout(300);
   }
+  await hang(page);
   await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('paintlock.sealed') ?? '{}')).length > 0, null, { timeout: 60000 });
   const sealed = await page.evaluate(() => JSON.parse(localStorage.getItem('paintlock.sealed')!));
   const id = Object.keys(sealed)[0]!;

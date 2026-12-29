@@ -18,6 +18,8 @@ const open = async (page: Page, setup: Record<string, string> = {}, query = '') 
   }, setup);
   await page.goto('/' + query);
   await page.waitForFunction(() => '__game' in window);
+  // a campaign set up once before, noted only now: found as the page loads, it would make this a player from before v0.107
+  await page.evaluate(() => { for (const [k, v] of [['presets', '[]'], ['campaign', '{}']]) if (localStorage.getItem('paintlock.' + k) === null) localStorage.setItem('paintlock.' + k, v!); });
   return errors;
 };
 const slam = async (page: Page) => {

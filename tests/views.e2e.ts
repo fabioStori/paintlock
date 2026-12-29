@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { hang, pastGala } from './finish';
 import { readAll } from './lessons';
 import { said } from './words';
 
@@ -39,6 +40,7 @@ const win = async (page: Page) => {
   await started(page);
   await page.evaluate(() => { (window as any).__game.round.spec.target = 1; });
   await slam(page);
+  await hang(page);
   await page.waitForSelector('#card .result #go', { timeout: 40_000 });
 };
 
@@ -154,12 +156,31 @@ for (const size of Object.keys(SIZES) as Size[]) {
     await started(page);
     await page.evaluate(() => { (window as any).__game.round.spec.target = 1; });
     await slam(page);
-    await slam(page);
+    await hang(page);
+    await page.waitForSelector('.gala.told .hung.up:nth-child(10)', { timeout: 60_000 });
+    await page.waitForTimeout(700); // its last words have come up
+    expect(await read(page, 'the celebration')).toEqual([]);
+    await pastGala(page);
     await page.waitForSelector('#card > .over .abyme', { timeout: 40_000, state: 'attached' });
     await page.waitForTimeout(3300); // the wall draws back into view
     expect(await read(page, 'the campaign won')).toEqual([]);
     expect(errors).toEqual([]);
     await page.context().close();
+  });
+
+  // finished, but short of its goal: the line about its plain frame, the Sunday Painter's button and three things to choose from (v0.124)
+  test(`a campaign lost with its painting finished fits ${size}, at every size of text`, async ({ browser }) => {
+    for (const text of [1, 1.15, 1.3]) {
+      const { page, errors } = await open(browser, size, '?seed=9&curios=glue,hot&auto=campaign', { 'paintlock.opened': '["daily","arcade","custom"]' }, text);
+      await page.click('[data-door="0"]');
+      await started(page);
+      await page.evaluate(() => { const r = (window as any).__game.round; r.spec.target = 1e7; r.level = r.spec.levels.length - 1; }); // its last level, so one section is enough
+      for (let i = 0; i < 80 && !(await page.evaluate(() => { const { round: r, view: v } = (window as any).__game, c = r.loose()[0]; if (!c || r.over || r.between) return r.over; r.running = true; r.table.move(c, 0.05, 0); v.apply(() => r.drop(c)); return r.over; })); i++) await page.waitForTimeout(20);
+      await page.waitForSelector('#card > .over #sunday', { timeout: 40_000 });
+      expect(await read(page, `lost at text ${text}`)).toEqual([]);
+      expect(errors).toEqual([]);
+      await page.context().close();
+    }
   });
 
   test(`a campaign lost late, with many tools to keep, fits ${size}`, async ({ browser }) => {
@@ -271,14 +292,17 @@ test('a font that comes after the card, as on a slow line, still leaves it fitti
   await page.click('[data-door="0"]');
   await started(page);
   // the title's own font comes late, and what stands in for it is so narrow that the title takes one line instead of two
-  let late = 0;
-  await page.route(/\.woff2?(\?|$)/, async (r) => { late++; await new Promise((go) => setTimeout(go, 2500)); await r.continue(); });
-  await page.addStyleTag({ content: '@font-face { font-family: Narrow; src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); size-adjust: 55%; } .result .result-art figcaption b { font-family: Fraunces, Narrow, sans-serif !important; }' });
+  let late = 0, release = () => {};
+  const card = new Promise<void>((go) => { release = go; });
+  // asked for only when the title is drawn, and sent once the card is up; the title is held narrow, so any painting's name wraps in it
+  await page.route('**/late.woff2', async (r) => { late++; await card; await r.fulfill({ path: 'node_modules/@fontsource/fraunces/files/fraunces-latin-600-normal.woff2' }); });
+  await page.addStyleTag({ content: '@font-face { font-family: Late; src: url(/late.woff2) format("woff2"); font-display: swap; } @font-face { font-family: Narrow; src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); size-adjust: 55%; } .result .result-art figcaption b { font-family: Late, Narrow, sans-serif !important; max-width: 240px; }' });
   await win(page);
-  const title = page.locator('#card .result-art figcaption b'), before = (await title.boundingBox())!.height;
+  const title = page.locator('#card .result-art figcaption b'), tall = () => title.evaluate((e) => (e as HTMLElement).offsetHeight), before = await tall();
+  release();
   await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 20_000 });
   await page.waitForTimeout(400);
-  expect([late > 0, (await title.boundingBox())!.height > before]).toEqual([true, true]); // it did come late, and the title grew
+  expect([late > 0, await tall() > before]).toEqual([true, true]); // it did come late, and the title grew
   expect(await read(page, 'the result')).toEqual([]);
   expect(errors).toEqual([]);
   await page.context().close();

@@ -84,9 +84,9 @@ export function commissionHtml(c: Commission, art: readonly Art[]): string {
   return a && isPart(c.area) ? `<span class="commission"><small>${tr`Commission: $${c.prize} if placed with no mistakes`}</small><span>${tr`With ${KIND_WORDS[c.area].a} from <i>${esc(a.title)}</i>, ${esc(a.artist)}`}</span></span>` : '';
 }
 /** How the commission went, for the card after the painting. */
-export function commissionResult(c: Commission, kept: boolean, spoiled: boolean): string {
+export function commissionResult(c: Commission, kept: boolean, spoiled: boolean, early = false): string {
   return kept ? `<p class="commission-done">${tr`<b>Commission done: +$${c.prize}.</b> The patron is pleased.`}</p>`
-    : `<p class="commission-done">${tr`The commission was not done: ${spoiled ? tr`a mistake was made with its pieces` : tr`some of its pieces stayed grey`}.`}</p>`;
+    : `<p class="commission-done">${tr`The commission was not done: ${spoiled ? tr`a mistake was made with its pieces` : early ? tr`you did not place all of its pieces yourself` : tr`some of its pieces stayed grey`}.`}</p>`;
 }
 
 export interface Framed { art: Art; gold: boolean; met: boolean }
